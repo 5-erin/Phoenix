@@ -16,7 +16,6 @@
 #include "component/Light.hpp"
 #include "component/Mesh.hpp"
 #include "Utilities.hpp"
-#include "FileRW.hpp"
 #include "Log.hpp"
 
 #include "datatype/BuiltinComponents.hpp"
@@ -525,22 +524,20 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
         return {};
     }
 
+    World& world = Engine::Get()->world;
     const nlohmann::json& gameObjectsNode = jsonData["GameObjects"];
 
-    std::vector<std::pair<int64_t,  ObjectHandle>> objects;
-    std::unordered_map<int64_t, ObjectHandle> objectsMap;
-    std::unordered_map<int64_t, int64_t> realIdToSceneId;
-    std::unordered_map<uint32_t, std::unordered_map<std::string, uint32_t>> objectProps;
+    std::unordered_map<uint32_t, Id> sceneIdToEntityId;
+    std::vector<Id> entities;
 
-    objects.reserve(gameObjectsNode.size());
-    realIdToSceneId.reserve(gameObjectsNode.size());
-
-    World& world = Engine::Get()->world;
+    sceneIdToEntityId.reserve(gameObjectsNode.size());
+    entities.reserve(gameObjectsNode.size());
 
     for (uint32_t itemIndex = 0; itemIndex < gameObjectsNode.size(); itemIndex++)
     {
         const nlohmann::json& item = gameObjectsNode[itemIndex];
         Id e = createEntityFromJsonItem(item, itemIndex, Version);
+        entities.push_back(e);
 
         /*
         if (const auto& link = item.find("$_sceneLink"); link != item.end())
@@ -572,27 +569,8 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
 
         std::string name = item.find("Name") != item.end() ? (std::string)item["Name"] : "<UNNAMED>";
 
-        if (item.find("$_objectId") == item.end())
-            SF_WARN("Object #{} was missing its '$_objectId' key", itemIndex);
-        else
-        {
-            uint32_t itemObjectId = item["$_objectId"];
-
-            if (const auto& prev = objectsMap.find(itemObjectId); prev != objectsMap.end())
-            {
-                SF_WARN(
-                    "Object #{} ('{}') shares an `$_objectId` ({}) with ID:{} ('{}'), it will be skipped",
-                    itemIndex, item.value("Name", "<UNNAMED>"), itemObjectId, prev->second->ObjectId, prev->second->Name
-                );
-                continue;
-            }
-
-            // objectsMap.insert(std::pair(itemObjectId, newObject));
-            // objects.push_back(std::pair(itemObjectId, newObject));
-            // realIdToSceneId.insert(std::pair(newObject->ObjectId, itemObjectId));
-        }
-
-        // objectProps[newObject->ObjectId] = {};
+        if (const auto& idIt = item.find("$_objectId"); idIt != item.end())
+            sceneIdToEntityId[(uint32_t)idIt.value()] = e;
 
         // https://json.nlohmann.me/features/iterators/#access-object-key-during-iteration
         for (auto propIt = item.begin(); propIt != item.end(); propIt++)
@@ -713,63 +691,22 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
     // TEMP
     ObjectHandle datamodel = GameObjectManager::s_Create(EntityComponent::DataModel);
     ObjectHandle workspace = GameObjectManager::s_Create(EntityComponent::Workspace);
-    objects.emplace_back(0, datamodel);
-    objects.emplace_back(1, workspace);
-    objectsMap[0] = datamodel;
-    objectProps[workspace->ObjectId] = { { "Parent", 0 } };
 
     datamodel->FindComponent<EcDataModel>()->LiveScripts = "scripts/ed/ecstest.luau";
+    workspace->SetParent(datamodel);
 
-    ZoneNamedN(fixupzone, "FixupObjectReferentProperties", true);
-
-    std::vector<ObjectHandle> rootObjects;
-
-    for (auto& it : objects)
+    for (uint32_t itemIndex = 0; itemIndex < gameObjectsNode.size(); itemIndex++)
     {
-        ObjectHandle& object = it.second;
+        const nlohmann::json& item = gameObjectsNode[itemIndex];
 
-        // !! IMPORTANT !!
-        // The `Parent` key *should not* be set for Root Nodes as their parent
-        // *is not part of the scene!*
-        // 04/09/2024
-        if (objectProps[object->ObjectId].find("Parent") == objectProps[object->ObjectId].end())
-            rootObjects.push_back(object);
-
-        for (const auto& [ propName, sceneRelativeId ] : objectProps[object->ObjectId])
+        if (const auto& parentIt = item.find("Parent"); parentIt != item.end())
         {
-            auto target = objectsMap.find(sceneRelativeId);
-
-            if (target != objectsMap.end())
-            {
-                try
-                {
-                    object->SetPropertyValue(propName, target->second->ToGenericValue());
-                }
-                catch (const std::runtime_error& err)
-                {
-                    std::string valueStr = target->second->GetFullName();
-
-                    SF_WARN(
-                        "Failed to set GameObject property {}.{} to '{}': {}",
-                        object->Name, propName, valueStr, err.what()
-                    );
-                }
-            }
-            else
-            {
-                SF_WARN(
-                    "'{}' refers to invalid scene-relative Object ID {} for property {}",
-                    object->Name,
-                    sceneRelativeId,
-                    propName
-                );
-
-                object->SetPropertyValue(propName, GameObject::s_ToGenericValue(nullptr));
-            }
+            Id e = entities.at(itemIndex);
+            world.add(e, pair(Ec::ChildOf, sceneIdToEntityId.at(parentIt.value())));
         }
     }
 
-    return rootObjects;
+    return { datamodel };
 }
 
 static std::vector<Id> loadSceneVersion3(const std::string& contents, float version, bool* success)
