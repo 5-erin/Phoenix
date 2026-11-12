@@ -38,6 +38,8 @@ end
 type QueryIteratorMeta<T...> = { read __iter: (QueryIterator<T...>) -> ((Id) -> (Id, T...), Id) }
 type QueryIterator<T...> = setmetatable<{}, QueryIteratorMeta<T...>>
 
+type phantom<T> = index<T, "_T">
+
 --- The ECS world.
 export type World = {
     --- Creates a new entity.
@@ -82,13 +84,11 @@ export type World = {
     --- Predicates are component or pair IDs, where pairs represent relationships.
     read query:
         & ((World) -> QueryIterator<>)
-        & (<A>(World, A) -> QueryIterator<index<A, "_T">>)
-        & (<A, B>(World, A, B) -> QueryIterator<index<A, "_T">, index<B, "_T">>)
-        & (<A, B, C>(World, A, B, C) -> QueryIterator<index<A, "_T">, index<B, "_T">, index<C, "_T">>)
-        & (<A, B, C, D>(World, A, B, C, D) -> QueryIterator<index<A, "_T">, index<B, "_T">, index<C, "_T">, index<D, "_T">>)
-        & (<A, B, C, D, E>(World, A, B, C, D, E) -> QueryIterator<index<A, "_T">, index<B, "_T">, index<C, "_T">, index<D, "_T">, index<E, "_T">>)
-        & (<A, B, C, D, E, F>(World, A, B, C, D, E, F) -> QueryIterator<index<A, "_T">, index<B, "_T">, index<C, "_T">, index<D, "_T">, index<E, "_T">, index<F, "_T">>)
-        & (<A, B, C, D, E, F, G>(World, A, B, C, D, E, F, G) -> QueryIterator<index<A, "_T">, index<B, "_T">, index<C, "_T">, index<D, "_T">, index<E, "_T">, index<F, "_T">, index<G, "_T">>),
+        & (<A>(World, A) -> QueryIterator<phantom<A>>)
+        & (<A, B>(World, A, B) -> QueryIterator<phantom<A>, phantom<B>>)
+        & (<A, B, C>(World, A, B, C) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>>)
+        & (<A, B, C, D>(World, A, B, C, D) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>, phantom<D>>)
+        & (<A, B, C, D, E>(World, A, B, C, D, E) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>, phantom<D>, phantom<E>>),
 }
 
 --- The ECS library.

@@ -53,7 +53,6 @@
 #include "asset/SceneFormat.hpp"
 #include "asset/MeshProvider.hpp"
 
-#include "datatype/ComponentDependencies.hpp"
 #include "component/Camera.hpp"
 
 #include "script/ScriptEngine.hpp"
@@ -71,6 +70,7 @@
 
 #include "datatype/Ecs.hpp"
 #include "datatype/BuiltinComponents.hpp"
+#include "componentsV2/Name.hpp"
 
 constexpr uint32_t MATERIAL_NEW_NAME_BUFSIZE = 64;
 constexpr uint32_t MATERIAL_TEXTUREPATH_BUFSIZE = 128;
@@ -2061,7 +2061,7 @@ static Id InsertObjectButtonHoveredOver = 0;
 static std::string displayedName(World& world, Id id)
 {
     if (std::optional<World::ComponentData> cd = world.find(id, Ec::Name))
-        return cd->cr->getData(cd->index).AsString();
+        return ((NameComponentRecord*)cd->cr)->data[cd->index];
     else
         return std::format("({:x})", id);
 }
@@ -4213,7 +4213,7 @@ static void renderProperties()
 
                     if (std::optional<World::ComponentData> cd = world.find(c, Ec::Name))
                     {
-                        ImGui::TextUnformatted(cd->cr->getData(cd->index).AsStringView().data());
+                        ImGui::TextUnformatted(((NameComponentRecord*)cd->cr)->data[cd->index].c_str());
                     }
                     else
                     {

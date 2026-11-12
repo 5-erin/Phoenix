@@ -5,6 +5,7 @@
 #include "datatype/BuiltinComponents.hpp"
 #include "componentsV2/Transform.hpp"
 #include "componentsV2/Mesh.hpp"
+#include "componentsV2/Name.hpp"
 
 Id pair(Id relation, Id target)
 {
@@ -71,19 +72,6 @@ void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue
     // Ditto.
     throw std::runtime_error("setData on LuauComponentRecord: Not implemented!");
 }
-
-struct NameComponentRecord : public ComponentRecord<std::string>
-{
-    Reflection::GenericValue getData(uint64_t index) override
-    {
-        return data[index];
-    }
-
-    void setData(uint64_t index, const Reflection::GenericValue& value) override
-    {
-        data[index] = value.AsString();
-    }
-};
 
 void World::initialize()
 {
