@@ -52,7 +52,7 @@ public:
         glm::vec4 TransformRow3;
         glm::vec4 TransformRow4;
         glm::vec3 Color;
-        float Transparency;
+        float Opacity;
     };
     static_assert(sizeof(InstanceDrawInfo) == ((4*4) + (3*1) + 1) * 4);
 

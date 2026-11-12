@@ -1,4 +1,3 @@
-#include <cfloat>
 #include <chrono>
 #include <nljson.hpp>
 #include <glad/gl.h>
@@ -735,7 +734,7 @@ static void finishAndUploadMesh(Mesh& mesh, MeshProvider::GpuMesh& gpuMesh, bool
     glEnableVertexAttribArray(9);
     glVertexAttribDivisor(9, 1);
 
-    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, instanceStride, (void*)offsetof(Renderer::InstanceDrawInfo, Transparency));
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, instanceStride, (void*)offsetof(Renderer::InstanceDrawInfo, Opacity));
 
     if (mesh.Bones.size() > 0)
     {

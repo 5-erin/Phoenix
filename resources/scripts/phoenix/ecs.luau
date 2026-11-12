@@ -113,7 +113,7 @@ type ecs = {
     --- Built-in Transform component.
     read Transform: Id<{ relative: Matrix, absolute: Matrix }>,
     --- Built-in Mesh component.
-    read Mesh: Id<{ asset: string, tint: Color, opacity: number }>,
+    read Mesh: Id<{ asset: string, material: string, tint: Color, opacity: number }>,
 }
 
 local function load(): ecs

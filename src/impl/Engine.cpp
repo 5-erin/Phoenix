@@ -23,10 +23,7 @@
 #include "component/ParticleEmitter.hpp"
 #include "component/InputService.hpp"
 #include "component/Environment.hpp"
-#include "component/Transform.hpp"
-#include "component/RigidBody.hpp"
 #include "component/Interface.hpp"
-#include "component/Animation.hpp"
 #include "component/Camera.hpp"
 #include "component/Sound.hpp"
 #include "component/Light.hpp"
@@ -667,150 +664,6 @@ static void accumulate(
     });
 }
 #endif
-
-static void traverseHierarchy(
-    Scene& RendererScene,
-    Physics::World& PhysicsWorld,
-    std::vector<EcParticleEmitter*>& ParticleEmitters,
-    GameObject* Root,
-    EcCamera* SceneCamera,
-    double DeltaTime,
-    EcDirectionalLight** Sun,
-    bool DebugCollisionAabbs,
-    bool AddToPhysicsWorld
-)
-{
-    ZoneScopedC(tracy::Color::LightGoldenrod);
-
-    static uint32_t boxframeMaterial = UINT32_MAX;
-    static uint32_t cubeMesh = MeshProvider::Get()->LoadFromPath("phoenix://meshes/Cube");
-
-    Root->ForEachChild([&](const ObjectHandle& object) -> bool
-    {
-        if (EcSound* sound = object->FindComponent<EcSound>(); sound && !Engine::Get()->IsHeadlessMode)
-            sound->Update(DeltaTime);
-
-        if (!object->GetEnabled())
-            return true; // continue
-
-        EcTransform* ct = object->FindComponent<EcTransform>();
-        // both useless without a Transform
-        EcMesh* cm = ct ? object->FindComponent<EcMesh>() : nullptr;
-        EcRigidBody* rb = ct ? object->FindComponent<EcRigidBody>() : nullptr;
-
-        if (rb)
-        {
-            if (rb->PhysicsDynamics && AddToPhysicsWorld)
-                PhysicsWorld.Dynamics.emplace_back(object);
-            else if (rb->PhysicsCollisions && AddToPhysicsWorld)
-                PhysicsWorld.Statics.emplace_back(object);
-
-            if (DebugCollisionAabbs && rb->PhysicsCollisions)
-            {
-                if (boxframeMaterial == UINT32_MAX)
-                    boxframeMaterial = MaterialManager::Get()->LoadFromPath("phoenix://materials/boxframe.mtl");
-
-                RendererScene.RenderList.push_back(RenderItem{
-                    .RenderMeshId = cubeMesh,
-                    .Transform = glm::translate(glm::mat4(1.f), rb->CollisionAabb.Position) * glm::scale(glm::mat4(1.f), rb->CollisionAabb.Size),
-                    .MaterialId = boxframeMaterial,
-                    .TintColor = glm::vec3(1.f, 1.f, 0.f),
-                    .Transparency = 0.f,
-                    .MetalnessFactor = 0.f,
-                    .RoughnessFactor = 0.f,
-                    .FaceCulling = FaceCullingMode::None,
-                    .CastsShadows = false
-                });
-            }
-        }
-
-        if (cm)
-        {
-            if (cm->Transparency > .95f || Engine::Get()->IsHeadlessMode)
-                return true; // continue
-
-            // TODO: frustum culling
-
-            RendererScene.RenderList.emplace_back(
-                cm->RenderMeshId,
-                ct->Transform,
-                cm->MaterialId,
-                cm->Tint,
-                cm->Transparency,
-                cm->MetalnessFactor,
-                cm->RoughnessFactor,
-                cm->FaceCulling,
-                cm->CastsShadows
-            );
-        }
-
-        EcDirectionalLight* directional = object->FindComponent<EcDirectionalLight>();
-        EcPointLight* point = object->FindComponent<EcPointLight>();
-        EcSpotLight* spot = object->FindComponent<EcSpotLight>();
-
-        if (directional)
-        {
-            RendererScene.LightingList.push_back(LightItem{
-                .Position = directional->Direction,
-                .LightColor = directional->LightColor * directional->Brightness,
-                .Type = LightType::Directional,
-                .Shadows = directional->Shadows
-            });
-
-            if (!*Sun && directional->Shadows)
-                *Sun = directional;
-        }
-
-        if (ct)
-        {
-            if (point)
-                RendererScene.LightingList.push_back(LightItem{
-                    .Position = (glm::vec3)ct->Transform[3],
-                    .LightColor = point->LightColor * point->Brightness,
-                    .Range = point->Range,
-                    .Type = LightType::Point,
-                    .Shadows = false, /* point->Shadows, */
-                });
-
-            if (spot)
-                RendererScene.LightingList.push_back(LightItem{
-                    .Position = (glm::vec3)ct->Transform[3],
-                    .LightColor = spot->LightColor * spot->Brightness,
-                    .Range = spot->Range,
-                    .SpotLightDirection = (glm::vec3)ct->Transform[2],
-                    .Angle = spot->Angle,
-                    .Type = LightType::Spot,
-                    .Shadows = false, /* spot->Shadows, */
-                });
-        }
-
-        if (EcAnimator* animator = object->FindComponent<EcAnimator>(); animator && animator->Animating)
-            animator->Step(DeltaTime);
-
-        if (!object->Children.empty())
-        {
-            traverseHierarchy(
-                RendererScene,
-                PhysicsWorld,
-                ParticleEmitters,
-                object.Dereference(),
-                SceneCamera,
-                DeltaTime,
-                Sun,
-                DebugCollisionAabbs,
-                AddToPhysicsWorld
-            );
-        }
-
-        if (EcParticleEmitter* emitter = object->FindComponent<EcParticleEmitter>())
-        {
-            emitter->Update(DeltaTime);
-            ParticleEmitters.push_back(emitter);
-        }
-
-        return true; // continue
-    });
-}
 
 static void traverseAndRenderUIHierarchy(
     GameObject* Root,
@@ -1605,58 +1458,19 @@ void Engine::Start()
                 CurrentScene.RenderList.push_back(RenderItem{
                     .RenderMeshId = mesh.assetId,
                     .Transform = trans.absolute,
-                    .MaterialId = MaterialManagerInstance.LoadFromPath("materials/Checkered.mtl"),
+                    .MaterialId = mesh.materialId,
                     .TintColor = mesh.tint,
-                    .Transparency = 1.f - mesh.opacity,
+                    .Opacity = mesh.opacity,
                 });
                 return true;
             });
-
-            // Aggregate mesh and light data into lists
-            traverseHierarchy(
-                CurrentScene,
-                physWorld,
-                particleEmittersRenderList,
-                m_Workspace.Referred(),
-                sceneCamera,
-                deltaTime,
-                &sun,
-                PhysicsInstance.DebugCollisionAabbs,
-                true
-            );
-
-            for (const BoundDataModel& bound : BoundDataModels)
-            {
-                EcDataModel* dm = bound.Object->FindComponent<EcDataModel>();
-
-                if (bound.Rendered && bound.Object != ForegroundDataModel && dm)
-                {
-                    dm->BindServices();
-                    const ObjectHandle& werk = bound.Object->FindChildWithComponent(EntityComponent::Workspace);
-
-                    if (werk)
-                    {
-                        traverseHierarchy(
-                            CurrentScene,
-                            physWorld,
-                            particleEmittersRenderList,
-                            werk.Dereference(),
-                            sceneCamera,
-                            deltaTime,
-                            &sun,
-                            PhysicsInstance.DebugCollisionAabbs,
-                            bound.Simulated
-                        );
-                    }
-                }
-            }
 
             // TODO weird skybox graphical corruption if we don't draw anything
             if (CurrentScene.RenderList.size() == 0)
                 CurrentScene.RenderList.push_back(RenderItem{
                     .RenderMeshId = 1,
                     .MaterialId = MaterialManagerInstance.LoadFromPath("phoenix://materials/Smooth.mtl"),
-                    .Transparency = 1.f
+                    .Opacity = 0.f
                 });
 
             if (PhysicsInstance.DebugSpatialHeat)
@@ -1674,7 +1488,7 @@ void Engine::Start()
                         .Transform = glm::translate(glm::scale(glm::mat4(1.f), glm::vec3(SPATIAL_HASH_GRID_SIZE)), (glm::vec3)it.first),
                         .MaterialId = MaterialManagerInstance.LoadFromPath("phoenix://materials/neon.mtl"),
                         .TintColor = glm::vec3(1.f, 0.f, 0.f),
-                        .Transparency = std::clamp(1.f - ((float)(it.second.size() + 5) / 64.f), 0.2f, 1.f),
+                        .Opacity = std::clamp(((float)(it.second.size() + 5) / 64.f), 1.0f, 0.2f),
                         .FaceCulling = FaceCullingMode::None
                     });
                 }

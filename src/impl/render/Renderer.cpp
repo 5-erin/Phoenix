@@ -404,7 +404,7 @@ void Renderer::DrawScene(
                 // yum
                 hash = renderData.RenderMeshId
                         + static_cast<uint64_t>(renderData.MaterialId * 500u)
-                        + (renderData.Transparency > 0.f ? 5000000ull : 0ull)
+                        + (renderData.Opacity < 1.f ? 5000000ull : 0ull)
                         + static_cast<uint64_t>(renderData.MetalnessFactor * 115)
                         + static_cast<uint64_t>(renderData.RoughnessFactor * 115);
 
@@ -424,7 +424,7 @@ void Renderer::DrawScene(
                 renderData.Transform[2],
                 renderData.Transform[3],
                 renderData.TintColor,
-                renderData.Transparency
+                renderData.Opacity
             );
         }
     }
@@ -605,7 +605,7 @@ void Renderer::m_SetMaterialData(const RenderItem& RenderData, bool DebugWirefra
 
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    if (RenderData.Transparency > 0.f || material.HasTranslucency)
+    if (RenderData.Opacity < 1.f || material.HasTranslucency)
         glEnable(GL_BLEND);
     else // the gosh darn grass model is practically 50% transparent
         glDisable(GL_BLEND);

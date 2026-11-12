@@ -16,7 +16,7 @@ in mat4 Frag_Transform;
 in vec4 Frag_RelativeToDirecLight;
 //in mat3 Frag_TBN;
 in vec3 Frag_CameraPosition;
-in float Frag_Transparency;
+in float Frag_Opacity;
 
 out vec4 FragColor;
 
@@ -25,11 +25,11 @@ void main()
 	if (Phoenix_IsShadowMap)
 		discard;
 
-	FragColor = vec4(Frag_Paint.xyz, 1.f - Frag_Transparency);
+	FragColor = vec4(Frag_Paint.xyz, Frag_Opacity);
 
-	if (Frag_Transparency > 0.f)
+	if (Frag_Opacity < 1.f)
 	{
-		FragColor = vec4(Frag_Paint.xyz, 1.f - Frag_Transparency);
+		FragColor = vec4(Frag_Paint.xyz, Frag_Opacity);
 		gl_FragDepth = 0;
 	}
 }

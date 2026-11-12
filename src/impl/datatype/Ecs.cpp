@@ -14,16 +14,16 @@ Id pair(Id relation, Id target)
     return target + (relation * EcsEntityMask) + EcsPairOffset;
 }
 
-Id pairFirst(Id p)
+Id pairFirst(Id pair)
 {
-    assert(isPair(p));
-    return (p - EcsPairOffset) / EcsEntityMask;
+    assert(isPair(pair));
+    return (pair - EcsPairOffset) / EcsEntityMask;
 }
 
-Id pairSecond(Id p)
+Id pairSecond(Id pair)
 {
-    assert(isPair(p));
-    return (p - EcsPairOffset) % EcsEntityMask;
+    assert(isPair(pair));
+    return (pair - EcsPairOffset) % EcsEntityMask;
 }
 
 bool isPair(Id id)
@@ -159,11 +159,11 @@ static void removeTargets(World& world, Id e, Id relation)
     }
 }
 
-static World::ComponentData addPair(World& world, Id e, Id p)
+static World::ComponentData addPair(World& world, Id e, Id pair)
 {
     LuauComponentRecord* cr = nullptr;
 
-    if (const auto& old = world.predicates.find(p); old != world.predicates.end())
+    if (const auto& old = world.predicates.find(pair); old != world.predicates.end())
     {
         if (!old->second->isLuau)
             throw std::runtime_error("Internal error: Pair was not a Luau record");
@@ -173,7 +173,7 @@ static World::ComponentData addPair(World& world, Id e, Id p)
     else
     {
         cr = new LuauComponentRecord;
-        world.predicates[p] = cr;
+        world.predicates[pair] = cr;
     }
 
     return { .cr = cr, .index = cr->insert(e) };

@@ -1,10 +1,9 @@
 #pragma once
 
-#include <unordered_set>
 #include <stdint.h>
 #include <glm/mat4x4.hpp>
 
-#include "component/Mesh.hpp"
+#include "asset/FaceCullingMode.hpp"
 #include "Memory.hpp"
 #include "Stl.hpp"
 
@@ -14,7 +13,7 @@ struct RenderItem
 	glm::mat4 Transform = { 1.f };
 	uint32_t MaterialId = UINT32_MAX;
 	glm::vec3 TintColor = { 1.f, 1.f, 1.f };
-	float Transparency = 0.f;
+	float Opacity = 1.f;
 	float MetalnessFactor = 0.f;
 	float RoughnessFactor = 0.f;
 

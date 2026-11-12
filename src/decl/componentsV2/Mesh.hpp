@@ -10,7 +10,7 @@ struct MeshComponent
     std::string asset = "phoenix://meshes/Cube";
     std::string material = "phoenix://materials/Checkered.mtl";
     uint32_t assetId = 0;
-    uint32_t materialId = UINT32_MAX;
+    uint32_t materialId = 0;
     Color tint = { 1.f, 1.f, 1.f };
 
     float opacity = 0.f;

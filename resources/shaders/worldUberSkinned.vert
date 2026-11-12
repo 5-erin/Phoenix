@@ -9,7 +9,7 @@ layout (location = 3) in vec2 VertexUV;
 // from Instanced Array
 layout (location = 4) in mat4 InstanceTransform;
 layout (location = 8) in vec3 InstanceColor;
-layout (location = 9) in float InstanceTransparency;
+layout (location = 9) in float InstanceOpacity;
 // skinned meshes
 layout (location = 10) in uvec4 JointsIndices;
 layout (location = 11) in vec4 JointsWeights;
@@ -75,7 +75,7 @@ void main()
 	data_out.VertexNormal = VertexNormal;
 	data_out.Paint = pain;//vec4(JointsIndices.xyz == vec3(0.f) ? vec3(1.f) : vec3(0.f), 1.f);
 	data_out.TextureUV = VertexUV;
-	data_out.Transparency = InstanceTransparency;
+	data_out.Opacity = InstanceOpacity;
 	data_out.RenderMatrix = Phoenix_RenderMatrix;
 	data_out.ModelPosition = vec3(skin * vec4(VertexPosition, 1.f));
 	data_out.WorldPosition = vec3(trans * vec4(data_out.ModelPosition, 1.0f));

@@ -21,7 +21,7 @@ world:set(childA, ecs.Name, "A")
 world:set(childB, ecs.Name, "B")
 world:set(descendant, ecs.Name, "descendant")
 
-world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", tint = Color.new(1, 0, 0), opacity = 1 })
+world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Checkered.mtl", tint = Color.new(1, 0, 0), opacity = 1 })
 
 world:add(descendant, ecs.pair(ecs.ChildOf, childA))
 

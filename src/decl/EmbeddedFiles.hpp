@@ -117,7 +117,7 @@ void main()
 #version 460 core
 
 uniform vec3 Phoenix_BackgroundColor;
-uniform float Phoenix_BackgroundTransparency;
+uniform float Phoenix_BackgroundOpacity;
 uniform bool Phoenix_IsImage = false;
 uniform sampler2D Phoenix_Image;
 
@@ -128,12 +128,12 @@ void main()
 {
     if (!Phoenix_IsImage)
     {
-        FragColor = vec4(Phoenix_BackgroundColor, 1.f - Phoenix_BackgroundTransparency);
+        FragColor = vec4(Phoenix_BackgroundColor, Phoenix_BackgroundOpacity);
     }
     else
     {
         vec4 imageCol = texture(Phoenix_Image, Frag_UV);
-        FragColor = vec4(vec3(imageCol) * Phoenix_BackgroundColor, imageCol.a - Phoenix_BackgroundTransparency);
+        FragColor = vec4(vec3(imageCol) * Phoenix_BackgroundColor, imageCol.a * Phoenix_BackgroundOpacity);
     }
 
     FragColor = vec4(pow(FragColor.xyz, vec3(1.f / 2.2f)), FragColor.a);
@@ -166,7 +166,7 @@ layout (location = 3) in vec2 VertexUV;
 // from Instanced Array
 layout (location = 4) in mat4 InstanceTransform;
 layout (location = 8) in vec3 InstanceColor;
-layout (location = 9) in float InstanceTransparency;
+layout (location = 9) in float InstanceOpacity;
 
 uniform mat4 Phoenix_RenderMatrix;
 
@@ -185,7 +185,7 @@ out DATA
 	vec2 TextureUV;
 	vec4 Paint;
 	mat4 RenderMatrix;
-	float Transparency;
+	float Opacity;
 
 	vec3 ModelPosition;
 	vec3 WorldPosition;
@@ -219,7 +219,7 @@ void main()
 	data_out.VertexNormal = VertexNormal;
 	data_out.Paint = pain;
 	data_out.TextureUV = VertexUV;
-	data_out.Transparency = InstanceTransparency;
+	data_out.Opacity = InstanceOpacity;
 	data_out.RenderMatrix = Phoenix_RenderMatrix;
 	data_out.ModelPosition = VertexPosition * getMatrixScale(trans);
 	data_out.WorldPosition = vec3(worldPos);
@@ -257,7 +257,7 @@ in mat4 Frag_Transform;
 in vec4 Frag_RelativeToDirecLight;
 //in mat3 Frag_TBN;
 in vec3 Frag_CameraPosition;
-in float Frag_Transparency;
+in float Frag_Opacity;
 
 out vec4 FragColor;
 
@@ -505,7 +505,7 @@ void main()
 	//Normal = normalize(Frag_TBN * Normal);
 	//Normal = normalize(Normal + (NormalSample * 2.f - 1.f));
 
-	Albedo.w -= Frag_Transparency;
+	Albedo.w *= Frag_Opacity;
 
 	Albedo = vec4(Albedo.xyz * Frag_Paint.xyz, Albedo.w * Frag_Paint.w);
 
@@ -608,7 +608,7 @@ out mat4 Frag_Transform;
 out vec4 Frag_RelativeToDirecLight;
 //out mat3 Frag_TBN;
 out vec3 Frag_CameraPosition;
-out float Frag_Transparency;
+out float Frag_Opacity;
 
 in DATA
 {
@@ -616,7 +616,7 @@ in DATA
 	vec2 TextureUV;
 	vec4 Paint;
 	mat4 RenderMatrix;
-	float Transparency;
+	float Opacity;
 
 	vec3 ModelPosition;
 	vec3 WorldPosition;
@@ -652,7 +652,7 @@ void main()
 	Frag_WorldPosition = data_in[0].WorldPosition;
 	Frag_VertexNormal = data_in[0].VertexNormal;
 	Frag_Paint = data_in[0].Paint;
-	Frag_Transparency = data_in[0].Transparency;
+	Frag_Opacity = data_in[0].Opacity;
 	Frag_TextureUV = data_in[0].TextureUV;
 	Frag_Transform = data_in[0].Transform;
 	Frag_RelativeToDirecLight = data_in[0].RelativeToDirecLight;
@@ -667,7 +667,7 @@ void main()
 	Frag_WorldPosition = data_in[1].WorldPosition;
 	Frag_VertexNormal = data_in[1].VertexNormal;
 	Frag_Paint = data_in[1].Paint;
-	Frag_Transparency = data_in[1].Transparency;
+	Frag_Opacity = data_in[1].Opacity;
 	Frag_TextureUV = data_in[1].TextureUV;
 	Frag_Transform = data_in[1].Transform;
 	Frag_RelativeToDirecLight = data_in[1].RelativeToDirecLight;
@@ -682,7 +682,7 @@ void main()
 	Frag_WorldPosition = data_in[2].WorldPosition;
 	Frag_VertexNormal = data_in[2].VertexNormal;
 	Frag_Paint = data_in[2].Paint;
-	Frag_Transparency = data_in[2].Transparency;
+	Frag_Opacity = data_in[2].Opacity;
 	Frag_TextureUV = data_in[2].TextureUV;
 	Frag_Transform = data_in[2].Transform;
 	Frag_RelativeToDirecLight = data_in[2].RelativeToDirecLight;
@@ -716,7 +716,7 @@ layout (location = 3) in vec2 VertexUV;
 // from Instanced Array
 layout (location = 4) in mat4 InstanceTransform;
 layout (location = 8) in vec3 InstanceColor;
-layout (location = 9) in float InstanceTransparency;
+layout (location = 9) in float InstanceOpacity;
 // skinned meshes
 layout (location = 10) in uvec4 JointsIndices;
 layout (location = 11) in vec4 JointsWeights;
@@ -740,7 +740,7 @@ out DATA
 	vec2 TextureUV;
 	vec4 Paint;
 	mat4 RenderMatrix;
-	float Transparency;
+	float Opacity;
 
 	vec3 ModelPosition;
 	vec3 WorldPosition;
@@ -782,7 +782,7 @@ void main()
 	data_out.VertexNormal = VertexNormal;
 	data_out.Paint = pain;//vec4(JointsIndices.xyz == vec3(0.f) ? vec3(1.f) : vec3(0.f), 1.f);
 	data_out.TextureUV = VertexUV;
-	data_out.Transparency = InstanceTransparency;
+	data_out.Opacity = InstanceOpacity;
 	data_out.RenderMatrix = Phoenix_RenderMatrix;
 	data_out.ModelPosition = vec3(skin * vec4(VertexPosition, 1.f));
 	data_out.WorldPosition = vec3(trans * vec4(data_out.ModelPosition, 1.0f));
@@ -926,7 +926,7 @@ void main()
 
 uniform sampler2D Phoenix_Image;
 
-uniform float Phoenix_Transparency;
+uniform float Phoenix_Opacity;
 uniform vec3 Phoenix_Tint = vec3(1.f, 1.f, 1.f);
 
 in vec2 Frag_TextureUV;
@@ -936,7 +936,7 @@ out vec4 FragColor;
 void main()
 {
 	vec4 color = texture(Phoenix_Image, Frag_TextureUV);
-	color.a -= Phoenix_Transparency;
+	color.a *= Phoenix_Opacity;
 
 	if (color.a < 0.05f)
 		discard;

@@ -3,6 +3,7 @@
 
 #include "componentsV2/Mesh.hpp"
 
+#include "asset/MaterialManager.hpp"
 #include "asset/MeshProvider.hpp"
 
 MeshComponentRecord::MeshComponentRecord()
@@ -19,7 +20,20 @@ MeshComponentRecord::MeshComponentRecord()
                 target.asset = newAsset;
                 target.assetId = MeshProvider::Get()->LoadFromPath(newAsset);
             },
-            .Type = Reflection::ValueType::String,
+            .Type = Reflection::ValueType::String
+        } },
+        { "material", Reflection::FieldDescriptor{
+            .Read = ECS_FIELD_READ(MeshComponentRecord, material),
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
+            {
+                MeshComponentRecord* mcr = (MeshComponentRecord*)cr;
+                MeshComponent& target = mcr->data[index];
+                std::string newMaterial = value.AsString();
+
+                target.material = newMaterial;
+                target.materialId = MaterialManager::Get()->LoadFromPath(newMaterial);
+            },
+            .Type = Reflection::ValueType::String
         } },
         { "tint", ECS_FIELD(MeshComponentRecord, tint, Color) },
         { "opacity", ECS_FIELD(MeshComponentRecord, opacity, Double) },
@@ -46,6 +60,12 @@ void MeshComponentRecord::setData(uint64_t index, const Reflection::GenericValue
             std::string asset = v.AsString();
             data[index].asset = asset;
             data[index].assetId = MeshProvider::Get()->LoadFromPath(asset);
+        }
+        if (field == "material")
+        {
+            std::string material = v.AsString();
+            data[index].asset = material;
+            data[index].materialId = MaterialManager::Get()->LoadFromPath(material);
         }
         else if (field == "tint")
             data[index].tint = v.AsColor();

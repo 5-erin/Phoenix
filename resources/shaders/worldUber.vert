@@ -8,7 +8,7 @@ layout (location = 3) in vec2 VertexUV;
 // from Instanced Array
 layout (location = 4) in mat4 InstanceTransform;
 layout (location = 8) in vec3 InstanceColor;
-layout (location = 9) in float InstanceTransparency;
+layout (location = 9) in float InstanceOpacity;
 
 uniform mat4 Phoenix_RenderMatrix;
 
@@ -61,7 +61,7 @@ void main()
 	data_out.VertexNormal = VertexNormal;
 	data_out.Paint = pain;
 	data_out.TextureUV = VertexUV;
-	data_out.Transparency = InstanceTransparency;
+	data_out.Opacity = InstanceOpacity;
 	data_out.RenderMatrix = Phoenix_RenderMatrix;
 	data_out.ModelPosition = VertexPosition * getMatrixScale(trans);
 	data_out.WorldPosition = vec3(worldPos);

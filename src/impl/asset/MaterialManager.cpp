@@ -180,6 +180,8 @@ void MaterialManager::Initialize()
 {
     ZoneScoped;
     s_Instance = this;
+
+    LoadFromPath("phoenix://materials/Checkered.mtl");
 }
 
 MaterialManager* MaterialManager::Get()

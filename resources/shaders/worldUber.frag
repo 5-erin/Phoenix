@@ -23,7 +23,7 @@ in mat4 Frag_Transform;
 in vec4 Frag_RelativeToDirecLight;
 //in mat3 Frag_TBN;
 in vec3 Frag_CameraPosition;
-in float Frag_Transparency;
+in float Frag_Opacity;
 
 out vec4 FragColor;
 
@@ -271,7 +271,7 @@ void main()
 	//Normal = normalize(Frag_TBN * Normal);
 	//Normal = normalize(Normal + (NormalSample * 2.f - 1.f));
 
-	Albedo.w -= Frag_Transparency;
+	Albedo.w *= Frag_Opacity;
 
 	Albedo = vec4(Albedo.xyz * Frag_Paint.xyz, Albedo.w * Frag_Paint.w);
 
