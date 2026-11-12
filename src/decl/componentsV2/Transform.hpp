@@ -3,19 +3,8 @@
 
 #include "datatype/Ecs.hpp"
 
-struct TransformComponent
+struct TransformComponentRecord : public ComponentRecord<glm::mat4>
 {
-    glm::mat4 relative = { 1.f };
-    glm::mat4 absolute = { 1.f };
-};
-
-struct TransformComponentRecord : public ComponentRecord<TransformComponent>
-{
-    TransformComponentRecord();
-
     Reflection::GenericValue getData(uint64_t index) override;
     void setData(uint64_t index, const Reflection::GenericValue& value) override;
-    const Reflection::FieldMap& getFields() override;
-
-    Reflection::FieldMap fields;
 };

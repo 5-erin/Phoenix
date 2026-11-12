@@ -111,7 +111,7 @@ type ecs = {
     --- Built-in ChildOf component.
     read ChildOf: Id<Id>,
     --- Built-in Transform component.
-    read Transform: Id<{ relative: Matrix, absolute: Matrix }>,
+    read Transform: Id<Matrix>,
     --- Built-in Mesh component.
     read Mesh: Id<{ asset: string, material: string, tint: Color, opacity: number }>,
 }

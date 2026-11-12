@@ -25,7 +25,7 @@ world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoen
 
 world:add(descendant, ecs.pair(ecs.ChildOf, childA))
 
-world:set(childA, ecs.Transform, { absolute = Matrix.translated(0, 1, 0), relative = Matrix.translated(1, 0, 0) })
+world:set(childA, ecs.Transform, Matrix.translated(0, 1, 0))
 world:set(childB, Strength, 50)
 world:set(descendant, Health, { Current = 40, Max = 50 })
 
@@ -118,29 +118,16 @@ schedule.frame(function(dt)
             imgui.sameline()
 
             imgui.setnextitemwidth(50)
-            local x, xChanged = imgui.inputnumber("##x", trans.absolute.Translation.x)
+            local x, xChanged = imgui.inputnumber("##x", trans.Translation.x)
             imgui.sameline()
             imgui.setnextitemwidth(50)
-            local y, yChanged = imgui.inputnumber("##y", trans.absolute.Translation.y)
+            local y, yChanged = imgui.inputnumber("##y", trans.Translation.y)
             imgui.sameline()
             imgui.setnextitemwidth(50)
-            local z, zChanged = imgui.inputnumber("##z", trans.absolute.Translation.z)
+            local z, zChanged = imgui.inputnumber("##z", trans.Translation.z)
 
             if xChanged or yChanged or zChanged then
-                trans.absolute = Matrix.translated(x, y, z)
-            end
-
-            imgui.setnextitemwidth(50)
-            x, xChanged = imgui.inputnumber("##lx", trans.relative.Translation.x)
-            imgui.sameline()
-            imgui.setnextitemwidth(50)
-            y, yChanged = imgui.inputnumber("##ly", trans.relative.Translation.y)
-            imgui.sameline()
-            imgui.setnextitemwidth(50)
-            z, zChanged = imgui.inputnumber("##lz", trans.relative.Translation.z)
-
-            if xChanged or yChanged or zChanged then
-                trans.relative = Matrix.translated(x, y, z)
+                world:set(sel, ecs.Transform, Matrix.translated(x, y, z))
             end
         end
 

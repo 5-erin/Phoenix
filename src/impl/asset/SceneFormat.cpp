@@ -595,10 +595,8 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
                 std::optional<World::ComponentData> cd = world.find(e, Ec::Transform);
                 assert(cd);
 
-                TransformComponent& tr = ((TransformComponentRecord*)cd->cr)->data[cd->index];
-
                 // TODO SetLocalSize
-                tr.relative = glm::scale(glm::mat4(1.f), getVector3FromJson(propIt.value()));
+                ((TransformComponentRecord*)cd->cr)->data[cd->index] = glm::scale(glm::mat4(1.f), getVector3FromJson(propIt.value()));
                 continue;
             }
 

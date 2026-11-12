@@ -1452,12 +1452,12 @@ void Engine::Start()
             const Id RenderableMeshesQuery[] = { Ec::Mesh, Ec::Transform };
             world.query(RenderableMeshesQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
             {
-                const TransformComponent& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
+                const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
                 const MeshComponent& mesh = ((MeshComponentRecord*)datas[0].cr)->data[datas[0].index];
 
                 CurrentScene.RenderList.push_back(RenderItem{
                     .RenderMeshId = mesh.assetId,
-                    .Transform = trans.absolute,
+                    .Transform = trans,
                     .MaterialId = mesh.materialId,
                     .TintColor = mesh.tint,
                     .Opacity = mesh.opacity,
