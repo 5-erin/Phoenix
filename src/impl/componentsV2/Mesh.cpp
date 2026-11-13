@@ -61,7 +61,7 @@ void MeshComponentRecord::setData(uint64_t index, const Reflection::GenericValue
             data[index].asset = asset;
             data[index].assetId = MeshProvider::Get()->LoadFromPath(asset);
         }
-        if (field == "material")
+        else if (field == "material")
         {
             std::string material = v.AsString();
             data[index].asset = material;

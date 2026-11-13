@@ -18,6 +18,7 @@ struct Ec_
         Name,
 
         Transform,
+        Camera,
         Mesh,
 
         afterEnd,
@@ -33,6 +34,7 @@ constexpr std::string_view EcNames[] = {
     "phoenix.ChildOf",
     "phoenix.Name",
     "phoenix.Transform",
+    "phoenix.Camera",
     "phoenix.Mesh",
 };
 

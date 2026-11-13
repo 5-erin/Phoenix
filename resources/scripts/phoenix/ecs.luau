@@ -48,9 +48,9 @@ export type World = {
     read component: <T>(self: World) -> Id<T>,
 
     --- Adds a component or pair (relationship) to an entity.
-    read add: <T>(self: World, e: ReadId, p: T & ReadId<nil>) -> (),
+    read add: <T>(self: World, e: ReadId, id: T & ReadId<nil>) -> (),
     --- Removes a component or pair (relationship) from an entity.
-    read remove: (self: World, e: ReadId, p: ReadId) -> (),
+    read remove: (self: World, e: ReadId, id: ReadId) -> (),
 
     --- Returns whether a Component exists on an Entity.
     read has: (self: World, e: ReadId, c: ReadId) -> boolean,
@@ -112,6 +112,8 @@ type ecs = {
     read ChildOf: Id<Id>,
     --- Built-in Transform component.
     read Transform: Id<Matrix>,
+    --- Built-in Camera component.
+    read Camera: Id<{ fieldOfView: number }>,
     --- Built-in Mesh component.
     read Mesh: Id<{ asset: string, material: string, tint: Color, opacity: number }>,
 }

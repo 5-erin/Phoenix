@@ -4,6 +4,7 @@
 #include "datatype/Ecs.hpp"
 #include "datatype/BuiltinComponents.hpp"
 #include "componentsV2/Transform.hpp"
+#include "componentsV2/Camera.hpp"
 #include "componentsV2/Mesh.hpp"
 #include "componentsV2/Name.hpp"
 
@@ -84,6 +85,7 @@ void World::initialize()
     Id childOf = component(new LuauComponentRecord);
     Id name = component(ncr);
     Id transform = component(new TransformComponentRecord);
+    Id camera = component(new CameraComponentRecord);
     Id mesh = component(new MeshComponentRecord);
 
     add(childOf, exclusive);
@@ -99,6 +101,7 @@ void World::initialize()
     assert(childOf == Ec::ChildOf);
     assert(name == Ec::Name);
     assert(transform == Ec::Transform);
+    assert(camera == Ec::Camera);
     assert(mesh == Ec::Mesh);
 
     (void)wildcard;
@@ -106,6 +109,7 @@ void World::initialize()
     (void)childOf;
     (void)name;
     (void)transform;
+    (void)camera;
     (void)mesh;
 }
 

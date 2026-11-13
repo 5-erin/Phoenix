@@ -24,6 +24,7 @@ world:set(descendant, ecs.Name, "descendant")
 world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Checkered.mtl", tint = Color.new(1, 0, 0), opacity = 1 })
 
 world:add(descendant, ecs.pair(ecs.ChildOf, childA))
+world:set(descendant, ecs.Camera, { fieldOfView = 70 })
 
 world:set(childA, ecs.Transform, Matrix.translated(0, 1, 0))
 world:set(childB, Strength, 50)
