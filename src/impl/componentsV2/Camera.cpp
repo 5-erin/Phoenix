@@ -7,6 +7,7 @@ CameraComponentRecord::CameraComponentRecord()
 {
     fields = {
         { "fieldOfView", ECS_FIELD(CameraComponentRecord, fieldOfView, Double) },
+        { "flycam", ECS_FIELD(CameraComponentRecord, flycam, Boolean) },
     };
 }
 
@@ -27,6 +28,8 @@ void CameraComponentRecord::setData(uint64_t index, const Reflection::GenericVal
 
         if (field == "fieldOfView")
             data[index].fieldOfView = (float)v.AsDouble();
+        else if (field == "flycam")
+            data[index].flycam = v.AsBoolean();
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });

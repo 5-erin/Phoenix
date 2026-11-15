@@ -71,6 +71,8 @@ public:
     std::vector<BoundDataModel> BoundDataModels;
 
     World world;
+    // TODO
+    Id camera;
 
     Renderer RendererContext;
     GLFWwindow* Window = nullptr;

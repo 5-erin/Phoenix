@@ -35,7 +35,6 @@
 #include "Engine.hpp"
 
 #include "asset/SceneFormat.hpp"
-#include "component/Transform.hpp"
 #include "component/Camera.hpp"
 #include "script/ScriptEngine.hpp"
 
@@ -45,6 +44,10 @@
 #include "Version.hpp"
 #include "FileRW.hpp"
 #include "Log.hpp"
+
+#include "componentsV2/Transform.hpp"
+#include "componentsV2/Camera.hpp"
+#include "datatype/BuiltinComponents.hpp"
 
 static bool PreviouslyPressingF11 = false;
 static bool WasRmbPressed = false;
@@ -60,28 +63,29 @@ static int s_ExitCode = 0;
 static void handleInputs(double deltaTime)
 {
     Engine* engine = Engine::Get();
-    GameObject* workspace = engine->ForegroundDataModel->FindChildWithComponent(EntityComponent::Workspace);
+    std::optional<World::ComponentData> trcd = engine->world.find(engine->camera, Ec::Transform);
+    std::optional<World::ComponentData> cmcd = engine->world.find(engine->camera, Ec::Camera);
 
-    if (!workspace)
+    if (!trcd || !cmcd)
         return;
 
-    EcCamera* camera = workspace->FindComponent<EcWorkspace>()->GetSceneCamera()->FindComponent<EcCamera>();
+    glm::mat4& transform = ((TransformComponentRecord*)trcd->cr)->data[trcd->index];
+    CameraComponent& camera = ((CameraComponentRecord*)cmcd->cr)->data[cmcd->index];
+
     GLFWwindow* window = engine->Window;
 
     double mouseX = 0.0;
     double mouseY = 0.0;
     glfwGetCursorPos(window, &mouseX, &mouseY);
 
-    if (camera->UseSimpleController && camera->Object->FindComponent<EcTransform>())
+    if (camera.flycam)
     {
         bool rmbPressed = (!GuiIO->WantCaptureMouse || UserInput::ShouldIgnoreUIInputSinking()) && UserInput::IsMouseButtonDown(GLFW_MOUSE_BUTTON_RIGHT);
 
-        glm::mat4 camTrans = camera->GetWorldTransform();
-
         const glm::vec3 WorldUp = { 0.f, 1.f, 0.f };
-        glm::vec3 camForward = -glm::vec3(camTrans[2]);
+        glm::vec3 camForward = -glm::vec3(transform[2]);
         glm::vec3 camRight = glm::normalize(glm::cross(camForward, WorldUp));
-        glm::vec3 camUp = glm::vec3(camTrans[1]);
+        glm::vec3 camUp = glm::vec3(transform[1]);
 
         if (!GuiIO->WantCaptureKeyboard || UserInput::ShouldIgnoreUIInputSinking())
         {
@@ -110,7 +114,7 @@ static void handleInputs(double deltaTime)
             if (UserInput::IsKeyDown(GLFW_KEY_E))
                 move += camUp * speed;
 
-            camTrans[3] += glm::vec4(move, 0.f);
+            transform[3] += glm::vec4(move, 0.f);
         }
 
         RmbTrigger = false;
@@ -153,12 +157,10 @@ static void handleInputs(double deltaTime)
             glm::vec3 right = glm::normalize(glm::cross(forward, WorldUp));
             glm::vec3 up = glm::cross(right, forward);
 
-            camTrans[0] = glm::vec4(right, 0.f);
-            camTrans[1] = glm::vec4(up, 0.f);
-            camTrans[2] = glm::vec4(-camForward, 0.f);
+            transform[0] = glm::vec4(right, 0.f);
+            transform[1] = glm::vec4(up, 0.f);
+            transform[2] = glm::vec4(-camForward, 0.f);
         }
-
-        camera->SetWorldTransform(camTrans);
     }
 
     PrevMouseX = mouseX;

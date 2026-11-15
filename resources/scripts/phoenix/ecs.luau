@@ -113,7 +113,7 @@ type ecs = {
     --- Built-in Transform component.
     read Transform: Id<Matrix>,
     --- Built-in Camera component.
-    read Camera: Id<{ fieldOfView: number }>,
+    read Camera: Id<{ fieldOfView: number, flycam: boolean }>,
     --- Built-in Mesh component.
     read Mesh: Id<{ asset: string, material: string, tint: Color, opacity: number }>,
 }

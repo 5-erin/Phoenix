@@ -23,6 +23,7 @@ struct UserdataTag_
         World,
         Query,
         Component,
+        Scene,
 
         count,
         tagLimit = 127,
@@ -49,6 +50,7 @@ const std::string_view UserdataTagNames[] = {
     "World",
     "Query",
     "Component",
+    "Scene",
 };
 
 static_assert(std::size(UserdataTagNames) == UserdataTag::count);

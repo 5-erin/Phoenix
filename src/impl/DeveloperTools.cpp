@@ -4134,6 +4134,14 @@ static std::optional<Reflection::GenericValue> renderProperty(Reflection::ValueT
 {
     switch (value.Type)
     {
+    case Reflection::ValueType::Boolean:
+    {
+        bool b = value.AsBoolean();
+        if (ImGui::Checkbox("##", &b))
+            return b;
+
+        break;
+    }
     case Reflection::ValueType::Double:
     {
         double num = value.AsDouble();

@@ -6,6 +6,7 @@
 struct CameraComponent
 {
     float fieldOfView = 90.f;
+    bool flycam = false;
 };
 
 struct CameraComponentRecord : ComponentRecord<CameraComponent>

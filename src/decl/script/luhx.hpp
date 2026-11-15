@@ -25,6 +25,8 @@ int luhxopen_base(lua_State*);
 int luhxopen_ecs(lua_State*);
 int luhxopen_world(lua_State*);
 
+int luhxopen_scene(lua_State*);
+
 int luhxopen_fs(lua_State*);
 int luhxopen_imgui(lua_State*);
 int luhxopen_json(lua_State*);
@@ -46,6 +48,7 @@ int luhxopen_Matrix(lua_State*);
 static const inline std::unordered_map<std::string_view, lua_CFunction> BuiltinLibraries = {
 	{ "ecs", luhxopen_ecs },
 	{ "world", luhxopen_world },
+	{ "scene", luhxopen_scene },
 	{ "fs", luhxopen_fs },
 	{ "imgui", luhxopen_imgui },
 	{ "json", luhxopen_json },

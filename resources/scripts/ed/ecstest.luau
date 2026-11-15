@@ -1,6 +1,7 @@
 -- ecstest.luau, 16/10/2026
 local schedule = require("@phoenix/schedule")
 local imgui = require("@phoenix/imgui")
+local scene = require("@phoenix/scene")
 local world = require("@phoenix/world")
 local ecs = require("@phoenix/ecs")
 
@@ -16,6 +17,7 @@ world:set(Strength, ecs.Name, "Strength")
 local childA = world:entity()
 local childB = world:entity()
 local descendant = world:entity()
+local camera = world:entity()
 
 world:set(childA, ecs.Name, "A")
 world:set(childB, ecs.Name, "B")
@@ -24,7 +26,6 @@ world:set(descendant, ecs.Name, "descendant")
 world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Checkered.mtl", tint = Color.new(1, 0, 0), opacity = 1 })
 
 world:add(descendant, ecs.pair(ecs.ChildOf, childA))
-world:set(descendant, ecs.Camera, { fieldOfView = 70 })
 
 world:set(childA, ecs.Transform, Matrix.translated(0, 1, 0))
 world:set(childB, Strength, 50)
@@ -32,6 +33,14 @@ world:set(descendant, Health, { Current = 40, Max = 50 })
 
 world:add(childA, ecs.pair(Likes, Health))
 world:add(childA, ecs.pair(Likes, Strength))
+
+world:set(camera, ecs.Transform, Matrix.identity)
+world:set(camera, ecs.Camera, { fieldOfView = 85 })
+
+scene.camera = camera
+
+-- TODO world:set should return this
+local cameraComponent = world:get(camera, ecs.Camera)
 
 print("")
 print("Names:")
@@ -67,16 +76,16 @@ for _, e in world:targetsOf(childA, Likes) do
 end
 
 local function renderEnt(e: ecs.Id)
-    return imgui.button(nameOf(e))
-end
-
-if true then
-    return
+    return imgui.button(nameOf(e) .. `##{ e }`)
 end
 
 local sel = nil
+local t = 0
 
 schedule.frame(function(dt)
+    t += dt
+    cameraComponent.fieldOfView = math.sin(t) * 5 + 90
+
     imgui.begin("Entity report")
 
     for e in world:query() do

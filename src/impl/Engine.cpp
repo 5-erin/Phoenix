@@ -38,6 +38,7 @@
 #include "Stl.hpp"
 
 #include "componentsV2/Transform.hpp"
+#include "componentsV2/Camera.hpp"
 #include "componentsV2/Mesh.hpp"
 #include "datatype/BuiltinComponents.hpp"
 
@@ -848,6 +849,32 @@ ImVec2 Engine::GetViewportInputRectSize() const
     return OverrideDefaultViewportInputRect ? OverrideViewportInputSize : ImVec2((float)WindowSizeX, (float)WindowSizeY);
 }
 
+struct Camera
+{
+    glm::mat4 transform = { 1.f };
+    float fieldOfView = 90.f;
+};
+
+static Camera getCamera(Engine* engine, World& world)
+{
+    std::optional<World::ComponentData> trcd = world.find(engine->camera, Ec::Transform);
+    std::optional<World::ComponentData> cmcd = world.find(engine->camera, Ec::Camera);
+
+    if (trcd && cmcd)
+    {
+        CameraComponent camera = ((CameraComponentRecord*)cmcd->cr)->data[cmcd->index];
+
+        return {
+            .transform = ((TransformComponentRecord*)trcd->cr)->data[trcd->index],
+            .fieldOfView = camera.fieldOfView,
+        };
+    }
+    else
+    {
+        return {};
+    }
+}
+
 void Engine::m_Render(double deltaTime, const std::vector<EcParticleEmitter*>& particleEmitters)
 {
     ZoneScoped;
@@ -866,17 +893,23 @@ void Engine::m_Render(double deltaTime, const std::vector<EcParticleEmitter*>& p
     const ObjectHandle& sceneCamObject = m_Workspace->FindComponent<EcWorkspace>()->GetSceneCamera();
     EcCamera* sceneCamera = sceneCamObject->FindComponent<EcCamera>();
 
+    const Camera camera = getCamera(this, world);
+    // TODO TEMP
+    // Also this is setting world transform when `TransformComponent` is relative transform.
+    sceneCamera->SetWorldTransform(camera.transform);
+    sceneCamera->FieldOfView = camera.fieldOfView;
+
     // we do this AFTER  `traverseHierarchy` in case any Scripts
     // update the camera transform
     glm::mat4 renderMatrix = sceneCamera->GetRenderMatrix(aspectRatio);
 
-    glm::mat4 camTrans = sceneCamera->GetWorldTransform();
+    const glm::mat4& camTrans = camera.transform;
 
     glm::mat4 view = glm::inverse(camTrans);
     view[3] = glm::vec4(0.f, 0.f, 0.f, 1.f);
 
     glm::mat4 projection = glm::perspective(
-        glm::radians(sceneCamera->FieldOfView),
+        glm::radians(camera.fieldOfView),
         aspectRatio,
         sceneCamera->NearPlane,
         sceneCamera->FarPlane
