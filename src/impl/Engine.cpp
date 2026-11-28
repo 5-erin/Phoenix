@@ -40,6 +40,7 @@
 #include "componentsV2/Transform.hpp"
 #include "componentsV2/Camera.hpp"
 #include "componentsV2/Mesh.hpp"
+#include "componentsV2/Light.hpp"
 #include "datatype/BuiltinComponents.hpp"
 
 static Engine* EngineInstance = nullptr;
@@ -1494,6 +1495,50 @@ void Engine::Start()
                     .MaterialId = mesh.materialId,
                     .TintColor = mesh.tint,
                     .Opacity = mesh.opacity,
+                });
+                return true;
+            });
+
+            const Id PointLightsQuery[] = { Ec::PointLight, Ec::Transform };
+            world.query(PointLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
+            {
+                const PointLightComponent& point = ((PointLightComponentRecord*)datas[0].cr)->data[datas[0].index];
+                const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
+
+                CurrentScene.LightingList.push_back(LightItem{
+                    .Position = glm::vec3(trans[3]),
+                    .LightColor = point.color * point.brightness,
+                    .Range = 1.f,
+                    .Type = LightType::Point,
+                });
+                return true;
+            });
+
+            const Id SpotLightsQuery[] = { Ec::SpotLight, Ec::Transform };
+            world.query(SpotLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
+            {
+                const SpotLightComponent& spot = ((SpotLightComponentRecord*)datas[0].cr)->data[datas[0].index];
+                const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
+
+                CurrentScene.LightingList.push_back(LightItem{
+                    .Position = glm::vec3(trans[3]),
+                    .LightColor = spot.color * spot.brightness,
+                    .Range = 1.f,
+                    .Angle = spot.spread,
+                    .Type = LightType::Spot,
+                });
+                return true;
+            });
+
+            const Id DirectionalLightsQuery[] = { Ec::DirectionalLight };
+            world.query(DirectionalLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
+            {
+                const DirectionalLightComponent& directional = ((DirectionalLightComponentRecord*)datas[0].cr)->data[datas[0].index];
+
+                CurrentScene.LightingList.push_back(LightItem{
+                    .Position = directional.direction,
+                    .LightColor = directional.color * directional.brightness,
+                    .Type = LightType::Directional,
                 });
                 return true;
             });

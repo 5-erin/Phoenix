@@ -4130,7 +4130,7 @@ static bool isInternalTagName(const std::string_view& name)
 
 static bool debugVariable(lua_State* L, bool CanEdit = true);
 
-static std::optional<Reflection::GenericValue> renderProperty(Reflection::ValueType type, const Reflection::GenericValue& value)
+static std::optional<Reflection::GenericValue> renderField(Reflection::ValueType type, const Reflection::GenericValue& value)
 {
     switch (value.Type)
     {
@@ -4155,6 +4155,14 @@ static std::optional<Reflection::GenericValue> renderProperty(Reflection::ValueT
         std::string str = value.AsString();
         if (ImGui::InputText("##", &str))
             return str;
+
+        break;
+    }
+    case Reflection::ValueType::Vector3:
+    {
+        float vec[3] = { value.Val.Vec3.x, value.Val.Vec3.y, value.Val.Vec3.z };
+        if (ImGui::InputFloat3("##", vec))
+            return glm::make_vec3(vec);
 
         break;
     }
@@ -4278,7 +4286,7 @@ static void renderProperties()
                                 ImGui::SameLine();
 
                                 const Reflection::GenericValue& inner = descriptor.Read(cd->cr, cd->index);
-                                std::optional<Reflection::GenericValue> newInner = renderProperty(descriptor.Type, inner);
+                                std::optional<Reflection::GenericValue> newInner = renderField(descriptor.Type, inner);
 
                                 if (newInner)
                                     descriptor.Write(cd->cr, cd->index, newInner.value());
@@ -4290,7 +4298,7 @@ static void renderProperties()
                         }
                         else
                         {
-                            std::optional<Reflection::GenericValue> newValue = renderProperty(value.Type, value);
+                            std::optional<Reflection::GenericValue> newValue = renderField(value.Type, value);
 
                             if (newValue)
                                 cd->cr->setData(cd->index, newValue.value());

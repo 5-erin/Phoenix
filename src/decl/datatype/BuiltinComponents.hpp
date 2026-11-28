@@ -20,6 +20,9 @@ struct Ec_
         Transform,
         Camera,
         Mesh,
+        PointLight,
+        SpotLight,
+        DirectionalLight,
 
         afterEnd,
         count = afterEnd - 1
@@ -36,6 +39,9 @@ constexpr std::string_view EcNames[] = {
     "phoenix.Transform",
     "phoenix.Camera",
     "phoenix.Mesh",
+    "phoenix.PointLight",
+    "phoenix.SpotLight",
+    "phoenix.DirectionalLight",
 };
 
 static_assert(std::size(EcNames) == Ec::count);

@@ -1790,7 +1790,8 @@ static int world_set(lua_State* L)
         cd.cr->setData(cd.index, ScriptEngine::ToGeneric(L, 4));
     }
 
-    return 0;
+    luhx_pushcomponent(L, cd.cr, cd.index);
+    return 1;
 }
 
 static int world_targetOf(lua_State* L)

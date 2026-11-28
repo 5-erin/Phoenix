@@ -7,6 +7,7 @@
 #include "componentsV2/Camera.hpp"
 #include "componentsV2/Mesh.hpp"
 #include "componentsV2/Name.hpp"
+#include "componentsV2/Light.hpp"
 
 Id pair(Id relation, Id target)
 {
@@ -87,6 +88,9 @@ void World::initialize()
     Id transform = component(new TransformComponentRecord);
     Id camera = component(new CameraComponentRecord);
     Id mesh = component(new MeshComponentRecord);
+    Id pointLight = component(new PointLightComponentRecord);
+    Id spotLight = component(new SpotLightComponentRecord);
+    Id directionalLight = component(new DirectionalLightComponentRecord);
 
     add(childOf, exclusive);
 
@@ -103,6 +107,9 @@ void World::initialize()
     assert(transform == Ec::Transform);
     assert(camera == Ec::Camera);
     assert(mesh == Ec::Mesh);
+    assert(pointLight == Ec::PointLight);
+    assert(spotLight == Ec::SpotLight);
+    assert(directionalLight == Ec::DirectionalLight);
 
     (void)wildcard;
     (void)exclusive;
@@ -111,6 +118,9 @@ void World::initialize()
     (void)transform;
     (void)camera;
     (void)mesh;
+    (void)pointLight;
+    (void)spotLight;
+    (void)directionalLight;
 }
 
 void World::shutdown()

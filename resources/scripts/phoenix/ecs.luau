@@ -64,7 +64,7 @@ export type World = {
     read get: <T>(self: World, e: ReadId, c: ReadId<T>) -> T,
 
     --- Sets component data on an entity. This will add the component if it is not present on `e`.
-    read set: <T>(self: World, e: ReadId, c: WriteId<T>, data: T) -> (),
+    read set: <T>(self: World, e: ReadId, c: WriteId<T>, data: T) -> T,
 
     --- Find all entities targeted by the relationship with this entity.
     read targetsOf: (self: World, e: ReadId, relation: ReadId) -> { ReadId },
@@ -116,6 +116,12 @@ type ecs = {
     read Camera: Id<{ fieldOfView: number, flycam: boolean }>,
     --- Built-in Mesh component.
     read Mesh: Id<{ asset: string, material: string, tint: Color, opacity: number }>,
+    --- Built-in Point Light component.
+    read PointLight: Id<{ color: Color, brightness: number }>,
+    --- Built-in Spot Light component.
+    read SpotLight: Id<{ color: Color, brightness: number, spread: number }>,
+    --- Built-in Directional Light component.
+    read DirectionalLight: Id<{ direction: vector, color: Color, brightness: number }>,
 }
 
 local function load(): ecs

@@ -488,6 +488,7 @@ static Reflection::GenericValue castJsonToGeneric(const std::string_view& propNa
     }
 }
 
+// kill with fire
 static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, float Version, bool* Success)
 {
     ZoneScoped;
@@ -592,11 +593,11 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
 
             if (propName == "localSize")
             {
-                std::optional<World::ComponentData> cd = world.find(e, Ec::Transform);
-                assert(cd);
+                World::ComponentData cd = world.add(e, Ec::Transform);
 
                 // TODO SetLocalSize
-                ((TransformComponentRecord*)cd->cr)->data[cd->index] = glm::scale(glm::mat4(1.f), getVector3FromJson(propIt.value()));
+                glm::mat4 already = cd.cr->getData(cd.index).AsMatrix();
+                ((TransformComponentRecord*)cd.cr)->data[cd.index] = glm::scale(already, getVector3FromJson(propIt.value()));
                 continue;
             }
 
@@ -609,8 +610,12 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
                 propName = "opacity";
             else if (propName == "Transform")
             {
-                propName = "absolute";
-                world.add(e, Ec::Transform);
+                World::ComponentData cd = world.add(e, Ec::Transform);
+
+                glm::mat4 already = cd.cr->getData(cd.index).AsMatrix();
+                cd.cr->setData(cd.index, getMatrixFromJson(propIt.value()) * already);
+
+                continue;
             }
 
             propName[0] = tolower(propName[0]);

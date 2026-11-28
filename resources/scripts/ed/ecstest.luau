@@ -18,6 +18,7 @@ local childA = world:entity()
 local childB = world:entity()
 local descendant = world:entity()
 local camera = world:entity()
+local sun = world:entity()
 
 world:set(childA, ecs.Name, "A")
 world:set(childB, ecs.Name, "B")
@@ -34,13 +35,15 @@ world:set(descendant, Health, { Current = 40, Max = 50 })
 world:add(childA, ecs.pair(Likes, Health))
 world:add(childA, ecs.pair(Likes, Strength))
 
+world:set(camera, ecs.Name, "Camera")
 world:set(camera, ecs.Transform, Matrix.identity)
-world:set(camera, ecs.Camera, { fieldOfView = 85 })
+world:set(camera, ecs.Camera, { fieldOfView = 85, flycam = true })
+world:set(camera, ecs.PointLight, { color = Color.new(1, 1, 1), brightness = 1 })
+
+world:set(sun, ecs.Name, "Sun")
+world:set(sun, ecs.DirectionalLight, { direction = vector.create(0.5, 0.5, 0.5), color = Color.new(251/255, 255/255, 111/255), brightness = 1 })
 
 scene.camera = camera
-
--- TODO world:set should return this
-local cameraComponent = world:get(camera, ecs.Camera)
 
 print("")
 print("Names:")
@@ -80,12 +83,8 @@ local function renderEnt(e: ecs.Id)
 end
 
 local sel = nil
-local t = 0
 
 schedule.frame(function(dt)
-    t += dt
-    cameraComponent.fieldOfView = math.sin(t) * 5 + 90
-
     imgui.begin("Entity report")
 
     for e in world:query() do
