@@ -1,7 +1,3 @@
-PHOENIXF
-#Asset Material
-#Date 13-5-2026
-
 {
   "ColorMap": "phoenix://textures/White",
   "HasTranslucency": false,

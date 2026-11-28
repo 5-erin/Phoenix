@@ -22,6 +22,6 @@ out vec4 FragColor;
 
 void main()
 {
-	// Bright magenta
-	FragColor = vec4(1.f, 0.f, 1.f, 1.f);
+    // Bright magenta
+    FragColor = vec4(1.f, 0.f, 1.f, 1.f);
 }

@@ -40,6 +40,15 @@ std::string FileRW::ReadFile(const std::string& ShortPath, bool* Success)
 
     if (ShortPath.starts_with("phoenix://"))
     {
+        bool hotSuccess = false;
+        std::string hot = ReadFile(ShortPath.substr(strlen("phoenix://")), &hotSuccess);
+
+        if (hotSuccess)
+        {
+            *Success = true;
+            return hot;
+        }
+
         if (const auto& embedded = EmbeddedFiles.find(ShortPath); embedded != EmbeddedFiles.end())
         {
             *Success = true;

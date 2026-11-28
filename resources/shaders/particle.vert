@@ -14,10 +14,10 @@ out vec2 Frag_TextureUV;
 
 void main()
 {
-	Frag_TextureUV = VertexUV;
+    Frag_TextureUV = VertexUV;
 
-	vec3 modelPosition = VertexPosition * vec3(Phoenix_Size);
-	vec3 worldPosition = Phoenix_Position + modelPosition;
+    vec3 modelPosition = VertexPosition * vec3(Phoenix_Size);
+    vec3 worldPosition = Phoenix_Position + modelPosition;
 
-	gl_Position = Phoenix_RenderMatrix * vec4(worldPosition, 1.f);
+    gl_Position = Phoenix_RenderMatrix * vec4(worldPosition, 1.f);
 }

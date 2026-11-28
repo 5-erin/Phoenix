@@ -9,7 +9,7 @@ uniform float Phoenix_BloomThreshold;
 
 void main()
 {
-	vec4 col = texture(Phoenix_PostProcessBuffer, Frag_UV);
+    vec4 col = texture(Phoenix_PostProcessBuffer, Frag_UV);
 
     if (col.r * 0.2126f + col.g * 0.7152f + col.b * 0.0722f >= Phoenix_BloomThreshold)
     {

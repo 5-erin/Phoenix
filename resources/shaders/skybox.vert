@@ -10,8 +10,8 @@ uniform mat4 Phoenix_RenderMatrix;
 
 void main()
 {
-	vec4 Position = Phoenix_RenderMatrix * vec4(VertexPosition, 1.0f);
+    vec4 Position = Phoenix_RenderMatrix * vec4(VertexPosition, 1.0f);
 
-	gl_Position = Position.xyww;
-	FragIn_Direction = VertexPosition.xyz;
+    gl_Position = Position.xyww;
+    FragIn_Direction = VertexPosition.xyz;
 }

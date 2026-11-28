@@ -28,21 +28,21 @@ vec2 RadialCoords(vec3 a_coords)
 
 void main()
 {
-	if (Phoenix_DebugOverdraw)
-	{
-		FragColor = vec4(0.f, 0.f, 0.f, 1.f);
-		return;
-	}
+    if (Phoenix_DebugOverdraw)
+    {
+        FragColor = vec4(0.f, 0.f, 0.f, 1.f);
+        return;
+    }
 
-	//FragColor = vec4(FragIn_Direction, 1.f);
+    //FragColor = vec4(FragIn_Direction, 1.f);
 
-	if (Phoenix_IsSkyboxEquirectangular)
-	{
-		vec2 equiUV = RadialCoords(FragIn_Direction);
-		FragColor = vec4(texture(Phoenix_SkyboxEquirectangular, equiUV).xyz, 1.f);
-	}
-	else
-	{
-		FragColor = texture(Phoenix_SkyboxCubemap, FragIn_Direction);
-	}
+    if (Phoenix_IsSkyboxEquirectangular)
+    {
+        vec2 equiUV = RadialCoords(FragIn_Direction);
+        FragColor = vec4(texture(Phoenix_SkyboxEquirectangular, equiUV).xyz, 1.f);
+    }
+    else
+    {
+        FragColor = texture(Phoenix_SkyboxCubemap, FragIn_Direction);
+    }
 }

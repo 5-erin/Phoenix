@@ -22,8 +22,8 @@ out vec4 FragColor;
 
 void main()
 {
-	if (Frag_TextureUV.x < 0.02f || Frag_TextureUV.y < 0.02f || Frag_TextureUV.x > 0.98f || Frag_TextureUV.y > 0.98f)
-		FragColor = texture(Phoenix_Material.ColorMap, Frag_TextureUV) * Frag_Paint;
-	else
-		discard;
+    if (Frag_TextureUV.x < 0.02f || Frag_TextureUV.y < 0.02f || Frag_TextureUV.x > 0.98f || Frag_TextureUV.y > 0.98f)
+        FragColor = texture(Phoenix_Material.ColorMap, Frag_TextureUV) * Frag_Paint;
+    else
+        discard;
 }

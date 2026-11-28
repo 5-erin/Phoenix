@@ -16,18 +16,18 @@ When Directional light, Position = Direction
 */
 struct LightObject
 {
-	int Type;
-	bool Shadows;
+    int Type;
+    bool Shadows;
 
-	// generic, applies to all light types (i.e., directional, point, spot lights)
-	vec3 Position;
-	vec3 Color;
+    // generic, applies to all light types (i.e., directional, point, spot lights)
+    vec3 Position;
+    vec3 Color;
 
-	// point lights and spotlights
-	float Range;
-	// spotlights
-	vec3 SpotLightDirection;
-	float Angle;
+    // point lights and spotlights
+    float Range;
+    // spotlights
+    vec3 SpotLightDirection;
+    float Angle;
 };
 
 uniform LightObject Phoenix_Lights[MAX_LIGHTS];
@@ -40,18 +40,18 @@ uniform sampler2D Phoenix_FramebufferTexture;
 
 uniform struct
 {
-	sampler2D ColorMap;
-	sampler2D MetallicRoughnessMap;
-	sampler2D NormalMap;
-	sampler2D EmissionMap;
-	float SpecularMultiplier;
-	float SpecularPower;
-	float MetalnessFactor;
-	float RoughnessFactor;
-	float EmissionStrength;
-	float AlphaCutoff;
-	bool HasNormalMap;
-	bool HasEmissionMap;
+    sampler2D ColorMap;
+    sampler2D MetallicRoughnessMap;
+    sampler2D NormalMap;
+    sampler2D EmissionMap;
+    float SpecularMultiplier;
+    float SpecularPower;
+    float MetalnessFactor;
+    float RoughnessFactor;
+    float EmissionStrength;
+    float AlphaCutoff;
+    bool HasNormalMap;
+    bool HasEmissionMap;
 } Phoenix_Material;
 
 uniform vec3 Phoenix_LightAmbient = vec3(0.3f);

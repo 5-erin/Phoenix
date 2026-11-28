@@ -1,8 +1,3 @@
-// This is used to shade the screen just before presenting it
-// You can write post-processing effects here - if you're that homosexual :3c
-// ...
-// Wait...
-
 #version 460 core
 
 in vec2 Frag_UV;
@@ -21,52 +16,58 @@ uniform float Phoenix_Time = 0.f;
 
 float roundTo(float n, float to)
 {
-	return floor((n / to) + 0.5f) * to;
+    return floor((n / to) + 0.5f) * to;
 }
 
 void main()
 {
-	if (!Phoenix_PostFxEnabled)
-	{
-		FragColor = texture(Phoenix_PostProcessBuffer, Frag_UV);
-		FragColor.rgb = pow(FragColor.rgb, vec3(1.f / Phoenix_Gamma));
-		return;
-	}
+    if (!Phoenix_PostFxEnabled)
+    {
+        FragColor = texture(Phoenix_PostProcessBuffer, Frag_UV);
+        FragColor.rgb = pow(FragColor.rgb, vec3(1.f / Phoenix_Gamma));
+        return;
+    }
 
-	ivec2 TextureSize = textureSize(Phoenix_PostProcessBuffer, 0);
+    ivec2 TextureSize = textureSize(Phoenix_PostProcessBuffer, 0);
 
-	// the size of the pixel relative to the screen
-	vec2 PixelScale = vec2(1.0f / TextureSize.x, 1.0f / TextureSize.y);
+    // the size of the pixel relative to the screen
+    vec2 PixelScale = vec2(1.0f / TextureSize.x, 1.0f / TextureSize.y);
 
-	vec2 UVOffset = vec2(0.f, 0.f);
+    vec2 UVOffset = vec2(0.f, 0.f);
 
-	vec2 sampleUV = Frag_UV + UVOffset;
+    vec2 sampleUV = Frag_UV + UVOffset;
 
-	if (sampleUV.x > 1.f || sampleUV.x < 0.f || sampleUV.y > 1.f || sampleUV.y < 0.f)
-	{
-		FragColor = vec4(0.f, 1.f, 0.f, 1.f);
-		return;
-	}
+    if (sampleUV.x > 1.f || sampleUV.x < 0.f || sampleUV.y > 1.f || sampleUV.y < 0.f)
+    {
+        FragColor = vec4(0.f, 1.f, 0.f, 1.f);
+        return;
+    }
 
-	vec2 actualSamplePixel = ivec2(sampleUV * TextureSize);
-	vec3 Color = texture(Phoenix_PostProcessBuffer, sampleUV).xyz;
+    vec2 actualSamplePixel = ivec2(sampleUV * TextureSize);
+    vec3 Color = texture(Phoenix_PostProcessBuffer, sampleUV).xyz;
 
-	if (Phoenix_BloomEnabled)
-	{
-		Color += texture(Phoenix_BloomResult, sampleUV).xyz;
-	}
+    if (Phoenix_BloomEnabled)
+    {
+        Color += texture(Phoenix_BloomResult, sampleUV).xyz;
+    }
 
-	// Reinhardt extended
-	/*
-	const float WhitePoint = 2.5f;
+    // Reinhardt extended
+    /*
+    const float WhitePoint = 2.5f;
 
-	float luminanceI = Color.r * 0.2126f + Color.g * 0.7152f + Color.b * 0.0722f;
-	float luminanceO = (luminanceI * (1 + (luminanceI/pow(WhitePoint, 2.f))))/(1+luminanceI);
+    float luminanceI = Color.r * 0.2126f + Color.g * 0.7152f + Color.b * 0.0722f;
+    float luminanceO = (luminanceI * (1 + (luminanceI/pow(WhitePoint, 2.f))))/(1+luminanceI);
 
-	Color = Color * (luminanceO / luminanceI);
-	*/
+    Color = Color * (luminanceO / luminanceI);
+    */
 
-	Color = pow(Color, vec3(1.f / Phoenix_Gamma));
+    // Color = pow(Color, vec3(1.f / Phoenix_Gamma) * ((sin(Phoenix_Time) + 4.f) / 2.f));
+    Color = pow(Color, vec3(1.f / Phoenix_Gamma));
 
-	FragColor = vec4(Color, 1.0f);
+    // float dist = sqrt(pow(sampleUV.x - .5f, 2.f) + pow(sampleUV.y - .5f, 2.f));
+    // float red = pow(dist, (-sin(Phoenix_Time) + 1.f) / 1.5f + 2.f);
+    // float pound = pow(abs(sin(4.f * Phoenix_Time)), 2.f * Phoenix_Time);
+    // Color += vec3(red * pound, 0.f, 0.f);
+
+    FragColor = vec4(Color, 1.0f);
 }
