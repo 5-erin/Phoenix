@@ -287,8 +287,8 @@ void Renderer::ChangeResolution(uint32_t NewWidth, uint32_t NewHeight)
 
     Framebuffer.ChangeResolution(Width, Height);
     PostProcessBuffer.ChangeResolution(Width, Height);
-    BloomSourceBuffer.ChangeResolution(Width / 2, Height / 2);
-    BloomResultBuffer.ChangeResolution(Width / 2, Height / 2);
+    BloomSourceBuffer.ChangeResolution(Width, Height);
+    BloomResultBuffer.ChangeResolution(Width, Height);
 }
 
 void Renderer::DrawScene(
