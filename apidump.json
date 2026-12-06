@@ -480,11 +480,13 @@
       "Mutex": {},
       "NumberGradient": {},
       "Query": {},
+      "Scene": {},
       "SharedBuffer": {},
       "VectorGradient": {},
       "World": {}
     },
     "Globals": {
+      "@phoenix/scene": "Scene",
       "@phoenix/world": "World",
       "_VMNAME": "string",
       "appendlog": "function",
@@ -492,16 +494,20 @@
     },
     "Libraries": {
       "@phoenix/ecs": {
+        "Camera": "Id",
+        "ChildOf": "Id",
+        "DirectionalLight": "Id",
+        "Exclusive": "Id",
+        "Mesh": "Id",
+        "Name": "Id",
+        "PointLight": "Id",
+        "SpotLight": "Id",
+        "Transform": "Id",
+        "Wildcard": "Id",
         "isPair": "function",
         "pair": "function",
         "pairFirst": "function",
-        "pairSecond": "function",
-        "phoenix.ChildOf": "Id",
-        "phoenix.Exclusive": "Id",
-        "phoenix.Mesh": "Id",
-        "phoenix.Name": "Id",
-        "phoenix.Transform": "Id",
-        "phoenix.Wildcard": "Id"
+        "pairSecond": "function"
       },
       "@phoenix/fs": {
         "copy": "function",
@@ -654,6 +660,17 @@
         "setglobal": "function",
         "spawn": "function",
         "wait": "function"
+      },
+      "@phoenix/tools": {
+        "allOpenTextFiles": "function",
+        "closeOpenTextFiles": "function",
+        "editTextFile": "function",
+        "getVisualBreakpoints": "function",
+        "isOpen": "function",
+        "names": "table",
+        "saveOpenTextFiles": "function",
+        "setOpen": "function",
+        "setVisualBreakpoints": "function"
       },
       "Enum": {
         "CollisionType": {

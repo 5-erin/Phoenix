@@ -2745,6 +2745,57 @@
             "Out": "number"
           }
         }
+      },
+      "@phoenix/tools": {
+        "TypeAliases": {
+          "Tool": {
+            "Description": "Valid tools.",
+            "Value": "\"Explorer\" | \"Properties\" | \"Materials\" | \"Shaders\" | \"Renderer\" | \"Info\" | \"Scripts\" | \"Documentation\""
+          },
+          "Breakpoint": {
+            "Description": "Breakpoint visualization in the text editor.",
+            "Value": "{\n    line: number,\n    enabled: boolean,\n    condition: string,\n    conditionEnabled: boolean,\n}"
+          }
+        },
+        "Description": "Developer tools.",
+        "Members": {
+          "allOpenTextFiles": {
+            "Description": "Returns a list of all open text files at the time of the function call.",
+            "Out": "{ string }"
+          },
+          "closeOpenTextFiles": {
+            "Description": "Closes all opened text files."
+          },
+          "editTextFile": {
+            "Description": "Open a text file in the text editor.",
+            "In": "path: string"
+          },
+          "getVisualBreakpoints": {
+            "Description": "Gets a list of all visual breakpoints on a text file at the time of the function call.",
+            "In": "file: string",
+            "Out": "{ Breakpoint }"
+          },
+          "setVisualBreakpoints": {
+            "Description": "Sets the visual breakpoints of a text file.",
+            "In": "file: string, breakpoints: { read Breakpoint }"
+          },
+          "isOpen": {
+            "Description": "Returns whether a specific tool is open.",
+            "In": "tool: Tool",
+            "Out": "boolean"
+          },
+          "names": {
+            "Description": "Returns a list of all tools.",
+            "Type": "{ Tool }"
+          },
+          "saveOpenTextFiles": {
+            "Description": "Saves all open text files."
+          },
+          "setOpen": {
+            "Description": "Sets a specific tool to be opened or closed.",
+            "In": "tool: Tool, open: boolean"
+          }
+        }
       }
     }
   }

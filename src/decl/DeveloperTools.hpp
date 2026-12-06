@@ -2,6 +2,8 @@
 // a simple toolset, build right into the engine
 #pragma once
 
+#include <string>
+
 #include "script/Debugging.hpp"
 #include "render/Renderer.hpp"
 

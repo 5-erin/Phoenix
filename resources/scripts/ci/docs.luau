@@ -295,6 +295,12 @@ local function dumpLibMembers(libm: { [string]: any }, t: { [string]: any }, lib
     local shortName = if isModule then string.sub(libname, #("@phoenix/") + 1) else libname
 
     if isModule then
+        if lib.TypeAliases then
+            for k, v in lib.TypeAliases do
+                definitionsFile ..= `--- { v.Description }\nexport type { k } = { v.Value }\n\n`
+            end
+        end
+
         definitionsFile ..= `--- { if typeof(lib.Description) == "table" then table.concat(lib.Description, "\n---\n--- ") else lib.Description }\n`
     end
 
@@ -306,14 +312,6 @@ local function dumpLibMembers(libm: { [string]: any }, t: { [string]: any }, lib
 
     local str = ""
     local first = true
-
-    if libname == "debug" then
-        definitionsFile = string.sub(definitionsFile, 1, #definitionsFile - 2)
-        first = false
-
-        definitionsFile ..= "\ttraceback: ((msg: string?, level: number?) -> string) & (co: thread, msg: string?, level: number?) -> string,\n"
-                            .. "\tinfo: (level: number, s: string) -> string,\n"
-    end
 
     local orderedMembers = keysOf(t)
     table.sort(orderedMembers)
