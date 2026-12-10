@@ -26,7 +26,6 @@
 #include "component/Interface.hpp"
 #include "component/Camera.hpp"
 #include "component/Sound.hpp"
-#include "component/Light.hpp"
 #include "script/ScriptEngine.hpp"
 #include "render/TextureSlots.hpp"
 #include "DeveloperTools.hpp"
@@ -475,22 +474,19 @@ void Engine::Initialize(int ThreadCount, bool Headless)
     Log.Info("Engine initialized");
 }
 
-#if 0
 static void accumulate(
-    Scene& RendererScene,
-    Physics::World& PhysicsWorld,
-    std::vector<EcParticleEmitter*>& ParticleEmitters,
-    uint32_t DataModel,
-    EcCamera* SceneCamera,
-    double DeltaTime,
-    EcDirectionalLight** Sun,
-    bool DebugCollisionAabbs,
-    bool AddToPhysicsWorld
+    World& world,
+    Scene& scene,
+    Physics::World& physicsWorld,
+    double deltaTime,
+    const DirectionalLightComponent** sun,
+    bool debugCollisionAabbs,
+    bool addToPhysicsWorld
 )
 {
     ZoneScopedC(tracy::Color::LightGoldenrod);
-    GameObjectManager* objectManager = GameObjectManager::Get();
-    const std::span<IComponentManager*> managers = objectManager->ComponentManagers;
+
+    #if 0
 
     managers[EntityComponent::Sound]->ForEachComponent([&](BaseComponent* c)
     {
@@ -544,104 +540,86 @@ static void accumulate(
         return true;
     });
 
-    IComponentManager* ctm = objectManager->ComponentManagers[EntityComponent::Transform];
+    #endif
 
-    managers[EntityComponent::Mesh]->ForEachComponent([&](BaseComponent* c)
+    // TODO: Don't in headless.
+    const Id RenderableMeshesQuery[] = { Ec::Mesh, Ec::Transform };
+    world.query(RenderableMeshesQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
     {
-        EcMesh* cm = (EcMesh*)c;
+        const MeshComponent& mesh = ((MeshComponentRecord*)datas[0].cr)->data[datas[0].index];
+        const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
 
-        if (isActive(c, DataModel) && cm->Transparency <= 0.95f && !Engine::Get()->IsHeadlessMode)
+        if (mesh.opacity >= 0.05f)
         {
-            if (std::optional<uint32_t> ctid = ctm->GetAttachedId(c->Object))
-            {
-                EcTransform* ct = (EcTransform*)ctm->GetComponent(ctid.value());
-
-                // TODO: frustum culling
-                RendererScene.RenderList.emplace_back(
-                    cm->RenderMeshId,
-                    ct->Transform,
-                    cm->MaterialId,
-                    cm->Tint,
-                    cm->Transparency,
-                    cm->MetalnessFactor,
-                    cm->RoughnessFactor,
-                    cm->FaceCulling,
-                    cm->CastsShadows
-                );
-            }
-        }
-
-        return true;
-    });
-
-    managers[EntityComponent::DirectionalLight]->ForEachComponent([&](BaseComponent* c)
-    {
-        if (isActive(c, DataModel))
-        {
-            EcDirectionalLight* directional = (EcDirectionalLight*)c;
-
-            RendererScene.LightingList.push_back(LightItem{
-                .Position = directional->Direction,
-                .LightColor = directional->LightColor * directional->Brightness,
-                .Type = LightType::Directional,
-                .Shadows = directional->Shadows
+            scene.RenderList.push_back(RenderItem{
+                .RenderMeshId = mesh.assetId,
+                .Transform = trans,
+                .MaterialId = mesh.materialId,
+                .TintColor = mesh.tint,
+                .Opacity = mesh.opacity,
+                .MetalnessFactor = 0.f,
+                .RoughnessFactor = 0.f,
+                .FaceCulling = mesh.culling,
+                .CastsShadows = mesh.castsShadows,
             });
-
-            if (!*Sun && directional->Shadows)
-                *Sun = directional;
         }
 
         return true;
     });
 
-    // TODO: Needs queries!
-    managers[EntityComponent::PointLight]->ForEachComponent([&](BaseComponent* c)
+    const Id PointLightsQuery[] = { Ec::PointLight, Ec::Transform };
+    world.query(PointLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
     {
-        if (isActive(c, DataModel))
-        {
-            EcPointLight* point = (EcPointLight*)c;
-            EcTransform* ct = (EcTransform*)c->Object->FindComponent(EntityComponent::Transform);
+        const PointLightComponent& point = ((PointLightComponentRecord*)datas[0].cr)->data[datas[0].index];
+        const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
 
-            if (ct)
-            {
-                RendererScene.LightingList.push_back(LightItem{
-                    .Position = (glm::vec3)ct->Transform[3],
-                    .LightColor = point->LightColor * point->Brightness,
-                    .Range = point->Range,
-                    .Type = LightType::Point,
-                    .Shadows = false, /* point->Shadows, */
-                });
-            }
-        }
-
+        scene.LightingList.push_back(LightItem{
+            .Position = glm::vec3(trans[3]),
+            .LightColor = point.color * point.brightness,
+            .Range = 1.f,
+            .Type = LightType::Point,
+            .Shadows = false, /* point.shadows, */
+        });
         return true;
     });
 
-    // TODO: Needs queries!
-    managers[EntityComponent::SpotLight]->ForEachComponent([&](BaseComponent* c)
+    const Id SpotLightsQuery[] = { Ec::SpotLight, Ec::Transform };
+    world.query(SpotLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
     {
-        if (isActive(c, DataModel))
-        {
-            EcSpotLight* spot = (EcSpotLight*)c;
-            EcTransform* ct = (EcTransform*)c->Object->FindComponent(EntityComponent::Transform);
+        const SpotLightComponent& spot = ((SpotLightComponentRecord*)datas[0].cr)->data[datas[0].index];
+        const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
 
-            if (ct)
-            {
-                RendererScene.LightingList.push_back(LightItem{
-                    .Position = (glm::vec3)ct->Transform[3],
-                    .LightColor = spot->LightColor * spot->Brightness,
-                    .Range = spot->Range,
-                    .SpotLightDirection = (glm::vec3)ct->Transform[2],
-                    .Angle = spot->Angle,
-                    .Type = LightType::Spot,
-                    .Shadows = false, /* spot->Shadows, */
-                });
-            }
-        }
+        scene.LightingList.push_back(LightItem{
+            .Position = glm::vec3(trans[3]),
+            .LightColor = spot.color * spot.brightness,
+            .Range = 1.f,
+            .SpotLightDirection = (glm::vec3)trans[2],
+            .Angle = spot.spread,
+            .Type = LightType::Spot,
+            .Shadows = false, /* spot.shadows, */
+        });
+        return true;
+    });
+
+    const Id DirectionalLightsQuery[] = { Ec::DirectionalLight };
+    world.query(DirectionalLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
+    {
+        const DirectionalLightComponent& directional = ((DirectionalLightComponentRecord*)datas[0].cr)->data[datas[0].index];
+
+        scene.LightingList.push_back(LightItem{
+            .Position = directional.direction,
+            .LightColor = directional.color * directional.brightness,
+            .Type = LightType::Directional,
+            .Shadows = true, /* directional.shadows, */
+        });
+
+        if (true /* directional.shadows, */ && !*sun)
+            *sun = &directional;
 
         return true;
     });
 
+    #if 0
     managers[EntityComponent::Animator]->ForEachComponent([&](BaseComponent* c)
     {
         if (isActive(c, DataModel))
@@ -664,8 +642,9 @@ static void accumulate(
 
         return true;
     });
+
+    #endif
 }
-#endif
 
 static void traverseAndRenderUIHierarchy(
     GameObject* Root,
@@ -1473,7 +1452,7 @@ void Engine::Start()
         // (really need a generic `Ref` system)
         sceneCamera = sceneCamObject->FindComponent<EcCamera>();
 
-        EcDirectionalLight* sun = nullptr;
+        const DirectionalLightComponent* sun = nullptr;
         {
             TIME_SCOPE_AS("TraverseHierarchy");
 
@@ -1483,65 +1462,7 @@ void Engine::Start()
             physWorld.Statics.clear();
             particleEmittersRenderList.clear();
 
-            const Id RenderableMeshesQuery[] = { Ec::Mesh, Ec::Transform };
-            world.query(RenderableMeshesQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
-            {
-                const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
-                const MeshComponent& mesh = ((MeshComponentRecord*)datas[0].cr)->data[datas[0].index];
-
-                CurrentScene.RenderList.push_back(RenderItem{
-                    .RenderMeshId = mesh.assetId,
-                    .Transform = trans,
-                    .MaterialId = mesh.materialId,
-                    .TintColor = mesh.tint,
-                    .Opacity = mesh.opacity,
-                });
-                return true;
-            });
-
-            const Id PointLightsQuery[] = { Ec::PointLight, Ec::Transform };
-            world.query(PointLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
-            {
-                const PointLightComponent& point = ((PointLightComponentRecord*)datas[0].cr)->data[datas[0].index];
-                const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
-
-                CurrentScene.LightingList.push_back(LightItem{
-                    .Position = glm::vec3(trans[3]),
-                    .LightColor = point.color * point.brightness,
-                    .Range = 1.f,
-                    .Type = LightType::Point,
-                });
-                return true;
-            });
-
-            const Id SpotLightsQuery[] = { Ec::SpotLight, Ec::Transform };
-            world.query(SpotLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
-            {
-                const SpotLightComponent& spot = ((SpotLightComponentRecord*)datas[0].cr)->data[datas[0].index];
-                const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
-
-                CurrentScene.LightingList.push_back(LightItem{
-                    .Position = glm::vec3(trans[3]),
-                    .LightColor = spot.color * spot.brightness,
-                    .Range = 1.f,
-                    .Angle = spot.spread,
-                    .Type = LightType::Spot,
-                });
-                return true;
-            });
-
-            const Id DirectionalLightsQuery[] = { Ec::DirectionalLight };
-            world.query(DirectionalLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
-            {
-                const DirectionalLightComponent& directional = ((DirectionalLightComponentRecord*)datas[0].cr)->data[datas[0].index];
-
-                CurrentScene.LightingList.push_back(LightItem{
-                    .Position = directional.direction,
-                    .LightColor = directional.color * directional.brightness,
-                    .Type = LightType::Directional,
-                });
-                return true;
-            });
+            accumulate(world, CurrentScene, physWorld, deltaTime, &sun, PhysicsInstance.DebugCollisionAabbs, true);
 
             // TODO weird skybox graphical corruption if we don't draw anything
             if (CurrentScene.RenderList.size() == 0)
@@ -1607,18 +1528,22 @@ void Engine::Start()
                 }
             }
 
-            glm::vec3 sunDirection = sun->Direction;
+            glm::vec3 sunDirection = sun->direction;
 
+            // glm::mat4 sunOrtho = glm::ortho(
+            //     -sun->ShadowViewSizeH, sun->ShadowViewSizeH, -sun->ShadowViewSizeV, sun->ShadowViewSizeV,
+            //     sun->ShadowViewNearPlane, sun->ShadowViewFarPlane
+            // );
             glm::mat4 sunOrtho = glm::ortho(
-                -sun->ShadowViewSizeH, sun->ShadowViewSizeH, -sun->ShadowViewSizeV, sun->ShadowViewSizeV,
-                sun->ShadowViewNearPlane, sun->ShadowViewFarPlane
+                -100.f, 100.f, -100.f, 100.f,
+                0.1f, 700.f
             );
             glm::mat4 sunView = glm::lookAt(
-                glm::normalize(sunDirection) * sun->ShadowViewDistance,
+                glm::normalize(sunDirection) * 200.f /* sun->ShadowViewDistance */,
                 glm::vec3(0.f, 0.f, 0.f), glm::vec3(0.f, 1.f, 0.f)
             );
-            sunView[3] = glm::vec4(glm::vec3(sunView[3]) + sun->ShadowViewOffset, 1.f);
-            if (sun->ShadowViewMoveWithCamera)
+            sunView[3] = glm::vec4(glm::vec3(sunView[3]) + glm::vec3() /* sun->ShadowViewOffset */, 1.f);
+            if (true /* sun->ShadowViewMoveWithCamera */)
                 sunView[3] = glm::vec4(glm::vec3(sunView[3]) - glm::vec3(sceneCamera->GetWorldTransform()[3]), 1.f);
 
             glm::mat4 sunRenderMatrix = sunOrtho * sunView;
