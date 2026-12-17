@@ -26,10 +26,8 @@ void CameraComponentRecord::setData(uint64_t index, const Reflection::GenericVal
     {
         const std::string_view field = k.AsStringView();
 
-        if (field == "fieldOfView")
-            data[index].fieldOfView = (float)v.AsDouble();
-        else if (field == "flycam")
-            data[index].flycam = v.AsBoolean();
+        if (const auto& it = fields.find(field); it != fields.end())
+            it->second.Write(this, index, v);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });

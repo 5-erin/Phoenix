@@ -501,6 +501,7 @@
         "Mesh": "Id",
         "Name": "Id",
         "PointLight": "Id",
+        "RigidBody": "Id",
         "SpotLight": "Id",
         "Transform": "Id",
         "Wildcard": "Id",

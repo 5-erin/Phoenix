@@ -55,22 +55,8 @@ void MeshComponentRecord::setData(uint64_t index, const Reflection::GenericValue
     {
         std::string_view field = k.AsStringView();
 
-        if (field == "asset")
-        {
-            std::string asset = v.AsString();
-            data[index].asset = asset;
-            data[index].assetId = MeshProvider::Get()->LoadFromPath(asset);
-        }
-        else if (field == "material")
-        {
-            std::string material = v.AsString();
-            data[index].asset = material;
-            data[index].materialId = MaterialManager::Get()->LoadFromPath(material);
-        }
-        else if (field == "tint")
-            data[index].tint = v.AsColor();
-        else if (field == "opacity")
-            data[index].opacity = v.AsDouble();
+        if (const auto& it = fields.find(field); it != fields.end())
+            it->second.Write(this, index, v);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
