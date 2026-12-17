@@ -15,7 +15,7 @@
 #include "datatype/GameObject.hpp"
 #include "datatype/Components.hpp"
 #include "datatype/Event.hpp"
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 
 #include "script/ScriptEngine.hpp"
 #include "geometry/Physics.hpp"

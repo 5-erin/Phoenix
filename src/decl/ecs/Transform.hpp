@@ -1,7 +1,7 @@
 // Transform.hpp, 24/10/2026
 #include <glm/mat4x4.hpp>
 
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 
 struct TransformComponentRecord : public ComponentRecord<glm::mat4>
 {

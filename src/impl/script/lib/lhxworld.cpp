@@ -1,7 +1,7 @@
 // lhxworld.cpp, 17/10/2026
 #include "script/luhx.hpp"
 #include "script/UserdataTags.hpp"
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 #include "Engine.hpp"
 
 int luhxopen_world(lua_State* L)

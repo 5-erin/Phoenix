@@ -4,8 +4,8 @@
 #include "script/luhx.hpp"
 #include "script/LightUserdataTags.hpp"
 #include "script/UserdataTags.hpp"
-#include "datatype/Ecs.hpp"
-#include "datatype/BuiltinComponents.hpp"
+#include "ecs/Ecs.hpp"
+#include "ecs/BuiltinComponents.hpp"
 
 static int ecs_pair(lua_State* L)
 {

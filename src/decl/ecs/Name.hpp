@@ -3,7 +3,7 @@
 
 #include <string>
 
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 
 struct NameComponentRecord : public ComponentRecord<std::string>
 {

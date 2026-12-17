@@ -68,9 +68,9 @@
 #include "FileRW.hpp"
 #include "Log.hpp"
 
-#include "datatype/Ecs.hpp"
-#include "datatype/BuiltinComponents.hpp"
-#include "componentsV2/Name.hpp"
+#include "ecs/Ecs.hpp"
+#include "ecs/BuiltinComponents.hpp"
+#include "ecs/Name.hpp"
 
 constexpr uint32_t MATERIAL_NEW_NAME_BUFSIZE = 64;
 constexpr uint32_t MATERIAL_TEXTUREPATH_BUFSIZE = 128;

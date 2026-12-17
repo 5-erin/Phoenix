@@ -45,9 +45,9 @@
 #include "FileRW.hpp"
 #include "Log.hpp"
 
-#include "componentsV2/Transform.hpp"
-#include "componentsV2/Camera.hpp"
-#include "datatype/BuiltinComponents.hpp"
+#include "ecs/Transform.hpp"
+#include "ecs/Camera.hpp"
+#include "ecs/BuiltinComponents.hpp"
 
 static bool PreviouslyPressingF11 = false;
 static bool WasRmbPressed = false;

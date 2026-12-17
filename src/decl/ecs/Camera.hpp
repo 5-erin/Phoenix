@@ -1,7 +1,7 @@
 // Camera.hpp, 12/11/2026
 #pragma once
 
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 
 struct CameraComponent
 {

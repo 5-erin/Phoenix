@@ -18,9 +18,9 @@
 #include "Utilities.hpp"
 #include "Log.hpp"
 
-#include "datatype/BuiltinComponents.hpp"
+#include "ecs/BuiltinComponents.hpp"
 #include "geometry/DecomposeTRS.hpp"
-#include "componentsV2/Transform.hpp"
+#include "ecs/Transform.hpp"
 #include "Engine.hpp"
 
 #define SF_WARN(err, ...) Log.WarningF( \

@@ -1,7 +1,7 @@
 // Mesh.cpp, 06/11/2026
 #include <format>
 
-#include "componentsV2/Mesh.hpp"
+#include "ecs/Mesh.hpp"
 
 #include "asset/MaterialManager.hpp"
 #include "asset/MeshProvider.hpp"

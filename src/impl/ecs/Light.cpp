@@ -1,7 +1,7 @@
 // Light.cpp, 28/11/2026
 #include <format>
 
-#include "componentsV2/Light.hpp"
+#include "ecs/Light.hpp"
 
 PointLightComponentRecord::PointLightComponentRecord()
 {

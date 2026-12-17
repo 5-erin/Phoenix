@@ -1,5 +1,5 @@
 // Name.cpp, 12/11/2026
-#include "componentsV2/Name.hpp"
+#include "ecs/Name.hpp"
 
 Reflection::GenericValue NameComponentRecord::getData(uint64_t index)
 {

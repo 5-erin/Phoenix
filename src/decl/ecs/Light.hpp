@@ -1,5 +1,5 @@
 // Light.hpp, 28/11/2026
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 #include "datatype/Color.hpp"
 
 struct PointLightComponent

@@ -1,7 +1,7 @@
 // Mesh.hpp, 06/11/2026
 #pragma once
 
-#include "datatype/Ecs.hpp"
+#include "ecs/Ecs.hpp"
 #include "datatype/Color.hpp"
 #include "asset/FaceCullingMode.hpp"
 

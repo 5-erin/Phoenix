@@ -1,7 +1,7 @@
 // Camera.cpp, 12/11/2026
 #include <format>
 
-#include "componentsV2/Camera.hpp"
+#include "ecs/Camera.hpp"
 
 CameraComponentRecord::CameraComponentRecord()
 {

@@ -1,13 +1,13 @@
 // Ecs.cpp, 17/10/2026
 #include <format>
 
-#include "datatype/Ecs.hpp"
-#include "datatype/BuiltinComponents.hpp"
-#include "componentsV2/Transform.hpp"
-#include "componentsV2/Camera.hpp"
-#include "componentsV2/Mesh.hpp"
-#include "componentsV2/Name.hpp"
-#include "componentsV2/Light.hpp"
+#include "ecs/Ecs.hpp"
+#include "ecs/BuiltinComponents.hpp"
+#include "ecs/Transform.hpp"
+#include "ecs/Camera.hpp"
+#include "ecs/Mesh.hpp"
+#include "ecs/Name.hpp"
+#include "ecs/Light.hpp"
 
 Id pair(Id relation, Id target)
 {

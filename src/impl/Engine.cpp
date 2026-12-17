@@ -36,11 +36,11 @@
 #include "Log.hpp"
 #include "Stl.hpp"
 
-#include "componentsV2/Transform.hpp"
-#include "componentsV2/Camera.hpp"
-#include "componentsV2/Mesh.hpp"
-#include "componentsV2/Light.hpp"
-#include "datatype/BuiltinComponents.hpp"
+#include "ecs/Transform.hpp"
+#include "ecs/Camera.hpp"
+#include "ecs/Mesh.hpp"
+#include "ecs/Light.hpp"
+#include "ecs/BuiltinComponents.hpp"
 
 static Engine* EngineInstance = nullptr;
 
