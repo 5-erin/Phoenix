@@ -53,3 +53,14 @@ int luhx_makemodule(lua_State* L, const luaL_Reg *l)
 
     return 1;
 }
+
+std::string_view luhx_checkstring(lua_State* L, int numArg)
+{
+    if (lua_type(L, numArg) != LUA_TSTRING)
+        luaL_error(L, "Expected argument %i to be a string, got %s instead", numArg, luaL_typename(L, numArg));
+
+    size_t l = 0;
+    const char* k = luaL_checklstring(L, numArg, &l);
+
+    return std::string_view(k, l);
+}

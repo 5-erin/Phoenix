@@ -15,7 +15,8 @@ local State = require("@ed/State")
 
 local task = require("@std/task")
 
-local imgui = phoenix.imgui
+local engine = require("@phoenix/engine")
+local imgui = require("@phoenix/imgui")
 
 type LogMessageComponent = {
     String: string,
@@ -475,13 +476,13 @@ Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
     end
 
     if State.CurrentStage == "ProjectPlaying" and Message:find("Script VM was timed-out") and Preferences.CancelPlaytestWhenScriptTimesOut then
-        Engine:ShowMessageBox("Playtest cancelled", "The playtest was cancelled because of a script timing-out.\nYou may disable this behavior in Editor Settings.", "ok", "error")
+        engine.showMessageBox("Playtest cancelled", "The playtest was cancelled because of a script timing-out.\nYou may disable this behavior in Editor Settings.", "ok", "error")
         task.defer(State.ChangeStageTo, "ProjectEditing")
     end
 
-    local source = ExtraTags:match("Script:.+,") or ExtraTags:match("SourceChunkName:.+,")
+    local source = string.match(ExtraTags, "Script:.+,") or string.match(ExtraTags, "SourceChunkName:.+,")
     if source then
-        source = source:sub(#("Script:") + 1, assert((source:find(","))) - 1)
+        source = string.sub(source, #("Script:") + 1, assert((string.find(source, ","))) - 1)
     end
 
     local line = 1

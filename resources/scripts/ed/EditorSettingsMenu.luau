@@ -1,8 +1,6 @@
 -- EditorSettings.luau, 04/06/2026
 local EditorSettings = {}
 
-local Engine = game:GetService("Engine")
-
 local SPYWARE_SETTINGS_URL = "https://github.com/5-erin/Phoenix/issues/30"
 
 local DefaultThemes = require("@ed/DefaultThemes")
@@ -13,8 +11,10 @@ local Theme = require("@ed/Theme")
 
 local fs = require("@std/fs")
 
-local imgui = phoenix.imgui
-local json = phoenix.json
+local engine = require("@phoenix/engine")
+local imgui = require("@phoenix/imgui")
+local json = require("@phoenix/json")
+local xfs = require("@phoenix/fs")
 
 local SettingsSectionHorizontalSize = 0
 local LastUpdatedThemes = 0
@@ -297,9 +297,9 @@ local function renderProjectSection()
     imgui.setitemtooltip(Preferences.ProjectsDirectory)
 
     if imgui.button("Change") then
-        local newDir = phoenix.fs.promptopenfolder("Select Projects directory", Preferences.ProjectsDirectory)
+        local newDir = xfs.promptopenfolder("Select Projects directory", Preferences.ProjectsDirectory)
 
-        if newDir and phoenix.fs.resolvepathabsolute(newDir) ~= phoenix.fs.resolvepathabsolute(Preferences.ProjectsDirectory) then
+        if newDir and xfs.resolvepathabsolute(newDir) ~= xfs.resolvepathabsolute(Preferences.ProjectsDirectory) then
             local moveSuccess, err = pcall(function()
                 for _, entry in fs.listDirectory(Preferences.ProjectsDirectory) do
                     if entry.type ~= "dir" then
@@ -314,9 +314,9 @@ local function renderProjectSection()
             end)
 
             if not moveSuccess then
-                Engine:ShowMessageBox(
+                engine.showMessageBox(
                     "Failed to move projects",
-                    `Failed to move your projects from '{ phoenix.fs.resolvepathabsolute(Preferences.ProjectsDirectory) }' to '{ phoenix.fs.resolvepathabsolute(newDir) }'.\n\nError: { err }\n\n`
+                    `Failed to move your projects from '{ xfs.resolvepathabsolute(Preferences.ProjectsDirectory) }' to '{ xfs.resolvepathabsolute(newDir) }'.\n\nError: { err }\n\n`
                     .. `Your Projects directory has not been updated.`,
                     "ok",
                     "error"

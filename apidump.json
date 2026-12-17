@@ -509,6 +509,10 @@
         "pairFirst": "function",
         "pairSecond": "function"
       },
+      "@phoenix/engine": {
+        "headless": "boolean",
+        "showMessageBox": "function"
+      },
       "@phoenix/fs": {
         "copy": "function",
         "cwd": "function",
@@ -671,6 +675,10 @@
         "saveOpenTextFiles": "function",
         "setOpen": "function",
         "setVisualBreakpoints": "function"
+      },
+      "@phoenix/version": {
+        "commit": "string",
+        "readable": "string"
       },
       "Enum": {
         "CollisionType": {

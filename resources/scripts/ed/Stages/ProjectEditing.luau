@@ -20,8 +20,9 @@ local Output = require("@ed/Output")
 local State = require("@ed/State")
 local Types = require("@ed/Types")
 
-local json = phoenix.json
-local fs = phoenix.fs
+local engine = require("@phoenix/engine")
+local json = require("@phoenix/json")
+local fs = require("@phoenix/fs")
 
 local ProjectClosedByDataModelConnection = nil
 local LastSelectedInEditMode = {}
@@ -348,7 +349,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
 
     assert(State.Project.DataModel)
     if not Preferences.ClosingProjectSaveRequiresConfirmation
-        or Engine:ShowMessageBox("Save?", "Save datamodel before closing the current project?", "yesno", "question", 1) == 1
+        or engine.showMessageBox("Save?", "Save datamodel before closing the current project?", "yesno", "question", 1) == 1
     then
         State:SaveProject()
     end

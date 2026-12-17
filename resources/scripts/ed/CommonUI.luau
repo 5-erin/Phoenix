@@ -27,11 +27,13 @@ local State = require("@ed/State")
 local Theme = require("@ed/Theme")
 local Git = require("@ed/Git")
 
+local version = require("@phoenix/version")
+local engine = require("@phoenix/engine")
+local imgui = require("@phoenix/imgui")
+local json = require("@phoenix/json")
+
 local task = require("@std/task")
 local fs = require("@std/fs")
-
-local imgui = phoenix.imgui
-local json = phoenix.json
 
 local HoveringOverMenuBar = false
 local HoveringOverRibbonTab = false
@@ -549,7 +551,7 @@ local function findEnginePath(): string?
         return commandPath
     end
 
-    local choice = Engine:ShowMessageBox("Export", "The Engine executable could not be detected automatically. Please select the Engine executable file.", "okcancel", "warning", 1)
+    local choice = engine.showMessageBox("Export", "The Engine executable could not be detected automatically. Please select the Engine executable file.", "okcancel", "warning", 1)
     if choice == 0 then
         return nil
     else
@@ -662,7 +664,7 @@ local function exportProject()
             print("Export button clicked")
 
             if fs.type(exportTo) == "dir" then
-                local chosenOption = Engine:ShowMessageBox(
+                local chosenOption = engine.showMessageBox(
                     "Export will overwrite",
                     `The directory:\n\n{ exportTo }\n\nalready exists. Are you sure you want to overwrite it? This will erase all of its content!`,
                     "yesno",
@@ -707,7 +709,7 @@ local function exportProject()
         configFile, substitutions = string.gsub(configFile, phoenix.fs.resolvepathabsolute(Configuration.StdPath), "./std")
 
         if substitutions == 0 then
-            Engine:ShowMessageBox("Potential error", "@std was not linked, no possible substitutions were found in the resources/scripts/.config.luau file")
+            engine.showMessageBox("Potential error", "@std was not linked, no possible substitutions were found in the resources/scripts/.config.luau file")
         end
 
         fs.writeStringToFile(configPath, configFile)
@@ -721,7 +723,7 @@ local function exportProject()
     end
 
     if enginePath:find("x64/Debug") and enginePath:find(".exe") then
-        Engine:ShowMessageBox(
+        engine.showMessageBox(
             "Windows Debug build",
             "Windows Debug builds cannot be distributed without additional dependencies"
         )
@@ -772,7 +774,7 @@ local function getLatestGitHubCommit()
 
         latestCommit = commit
 
-        if latestCommit ~= Engine.CommitHash then
+        if latestCommit ~= version.commit then
             canUpdate = true
         end
     else
@@ -918,7 +920,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
                         end
 
                         if newProjectName ~= State.Project.Name and imgui.button("Save new name") then
-                            local buttonSelection = Engine:ShowMessageBox("Rename project?", "Are you sure you want to rename the project?", "yesno")
+                            local buttonSelection = engine.showMessageBox("Rename project?", "Are you sure you want to rename the project?", "yesno")
 
                             if buttonSelection == 1 then
                                 local prevName = State.Project.Name
@@ -949,7 +951,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
                         imgui.text("Project icon:")
 
                         if imgui.imagebutton("Icon", "@project/icon.png", vector.create(150, 150)) then
-                            local buttonSelection = Engine:ShowMessageBox(
+                            local buttonSelection = engine.showMessageBox(
                                 "Change icon?",
                                 "Change the project icon? Note that the original icon file will be overwritten!",
                                 "yesno",
@@ -1229,17 +1231,17 @@ function CommonUI.RenderMainMenuBar(dt: number)
         textCentered("Phoenix", cursor, cxavail)
         cursor += vector.create(0, tts.y + 2 * sf)
 
-        textCentered(Engine.Version, cursor, cxavail)
+        textCentered(version.readable, cursor, cxavail)
         cursor += vector.create(0, tts.y + 15 * sf)
 
         imgui.setcursorposition(getCenteredX(cursor.x, cxavail, imgui.textsize(Configuration.GitHubUrl).x), cursor.y)
         imgui.urllink(Configuration.GitHubUrl)
         cursor += vector.create(0, tts.y + 2 * sf)
 
-        local commitText = `{ Engine.CommitTag } ({ Engine.CommitHash:sub(1, 8) })`
+        local commitText = `{ version.readable } at { string.sub(version.commit, 1, 8) }`
 
         imgui.setcursorposition(getCenteredX(cursor.x, cxavail, imgui.textsize(commitText).x), cursor.y)
-        imgui.urllink(commitText, `{ Configuration.GitHubUrl }/commit/{ Engine.CommitHash }`)
+        imgui.urllink(commitText, `{ Configuration.GitHubUrl }/commit/{ version.commit }`)
         cursor += vector.create(0, tts.y + 16 * sf)
 
         if not isFetchingLatestCommitData and not latestCommit then
@@ -1248,7 +1250,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
         end
 
         if latestCommit then
-            if latestCommit ~= Engine.CommitHash then
+            if latestCommit ~= version.commit then
                 textCentered("There is a newer version available.", cursor, cxavail)
                 cursor += vector.create(0, tts.y + 2 * sf)
 
@@ -1263,13 +1265,13 @@ function CommonUI.RenderMainMenuBar(dt: number)
 
                 if canUpdate and imgui.button(buttonText) then
                     if State.CurrentStage ~= "SelectProject" then
-                        Engine:ShowMessageBox("Update", "You must close the current project to update")
+                        engine.showMessageBox("Update", "You must close the current project to update")
                     elseif fs.exists("./update.zip") then
-                        Engine:ShowMessageBox("Update", "Delete or rename the 'update.zip' file in the Editor's installation directory to proceed", "ok", "error")
+                        engine.showMessageBox("Update", "Delete or rename the 'update.zip' file in the Editor's installation directory to proceed", "ok", "error")
                     else
                         imgui.closecurrentpopup()
                         --State:ChangeStageTo("Update")
-                        Engine:ShowMessageBox("W.I.P.", "Not in usable state after refactor :>")
+                        engine.showMessageBox("W.I.P.", "Not in usable state after refactor :>")
                     end
                 else
                     imgui.dummy()

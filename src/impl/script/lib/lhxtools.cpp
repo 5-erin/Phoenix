@@ -15,20 +15,9 @@ static const std::unordered_map<std::string_view, bool*> Tools = {
     { "Documentation", &DeveloperTools::DocumentationShown }
 };
 
-static std::string_view checkString(lua_State* L, int numArg)
-{
-    if (lua_type(L, numArg) != LUA_TSTRING)
-        luaL_error(L, "Expected argument %i to be a string, got %s instead", numArg, luaL_typename(L, numArg));
-
-    size_t l = 0;
-    const char* k = luaL_checklstring(L, numArg, &l);
-
-    return std::string_view(k, l);
-}
-
 int tools_isOpen(lua_State* L)
 {
-    std::string_view name = checkString(L, 1);
+    std::string_view name = luhx_checkstring(L, 1);
 
     if (const auto& it = Tools.find(name); it != Tools.end())
     {
@@ -41,7 +30,7 @@ int tools_isOpen(lua_State* L)
 
 int tools_setOpen(lua_State* L)
 {
-    std::string_view name = checkString(L, 1);
+    std::string_view name = luhx_checkstring(L, 1);
     bool open = luaL_checkboolean(L, 2);
 
     if (const auto& it = Tools.find(name); it != Tools.end())
@@ -55,7 +44,7 @@ int tools_setOpen(lua_State* L)
 
 int tools_editTextFile(lua_State* L)
 {
-    std::string_view path = checkString(L, 1);
+    std::string_view path = luhx_checkstring(L, 1);
     int line = luaL_optinteger(L, 2, 1);
     bool focus = luaL_optboolean(L, 3, false);
 
@@ -92,7 +81,7 @@ int tools_allOpenTextFiles(lua_State* L)
 
 int tools_getVisualBreakpoints(lua_State* L)
 {
-    std::string_view file = checkString(L, 1);
+    std::string_view file = luhx_checkstring(L, 1);
 
     const std::vector<DebugBreakpoint> breakpoints = DeveloperTools::GetDocumentBreakpoints(std::string(file));
     lua_createtable(L, breakpoints.size(), 0);
@@ -122,7 +111,7 @@ int tools_getVisualBreakpoints(lua_State* L)
 
 int tools_setVisualBreakpoints(lua_State* L)
 {
-    std::string_view file = checkString(L, 1);
+    std::string_view file = luhx_checkstring(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
 
     for (int i = 0; (i = lua_rawiter(L, -2, i)) != -1;)
@@ -141,7 +130,7 @@ int tools_setVisualBreakpoints(lua_State* L)
         else if (field == "enabled")
             bp.Enabled = luaL_checkboolean(L, -1);
         else if (field == "condition")
-            bp.Condition = std::string(checkString(L, -1));
+            bp.Condition = std::string(luhx_checkstring(L, -1));
         else if (field == "conditionEnabled")
             bp.ConditionEnabled = luaL_checkboolean(L, -1);
         else

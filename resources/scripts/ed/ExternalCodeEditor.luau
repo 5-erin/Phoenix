@@ -13,11 +13,12 @@ local EditorSettingsMenu = require("@ed/EditorSettingsMenu")
 local ErrorMessage = require("@ed/ErrorMessage")
 local Preferences = require("@ed/Preferences")
 
-local json = phoenix.json
+local engine = require("@phoenix/engine")
+local json = require("@phoenix/json")
 
 function ExternalCodeEditor.Open(ProjectName: string)
     if not Preferences.CodeEditorPath or #Preferences.CodeEditorPath == 0 then
-        Engine:ShowMessageBox(
+        engine.showMessageBox(
             "Configure Code Editor",
             "You have not configured what Code Editor you would like the Editor to use.\n"
             .. "You can set the command to launch your desired Code Editor in Editor Settings.\n"

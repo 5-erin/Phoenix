@@ -1,4 +1,5 @@
 -- stages/Update.luau, 29/05/2026
+-- This can wait.
 local Update = {}
 
 local Renderer = game:GetService("Renderer")

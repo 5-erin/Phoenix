@@ -14,10 +14,11 @@ local Output = require("@ed/Output")
 local State = require("@ed/State")
 local Theme = require("@ed/Theme")
 
-local imgui = phoenix.imgui
-local task = phoenix.task
-local json = phoenix.json
-local fs = phoenix.fs
+local engine = require("@phoenix/engine")
+local imgui = require("@phoenix/imgui")
+local task = require("@phoenix/task")
+local json = require("@phoenix/json")
+local fs = require("@phoenix/fs")
 
 function SelectProject.Enter(_prev)
     if not fs.isfile(Configuration.RecentProjectsPath) then
@@ -137,7 +138,7 @@ local function renderProjectSelectorTiles(Projects: { string } | { State.CachedP
 end
 
 local function promptDeleteProject(Name)
-    local buttonSelection = Engine:ShowMessageBox(
+    local buttonSelection = engine.showMessageBox(
         "Are you sure?",
         `Are you sure you want to delete '{ Name }'? This cannot be undone.`,
         "yesno",

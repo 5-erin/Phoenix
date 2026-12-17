@@ -11,9 +11,11 @@ local Configuration = require("@ed/Configuration")
 local Preferences = require("@ed/Preferences")
 local Types = require("@ed/Types")
 
-local imgui = phoenix.imgui
-local json = phoenix.json
-local fs = phoenix.fs
+local version = require("@phoenix/version")
+local engine = require("@phoenix/engine")
+local imgui = require("@phoenix/imgui")
+local json = require("@phoenix/json")
+local fs = require("@phoenix/fs")
 
 export type CachedProjectInfo = {
     Name: string,
@@ -101,8 +103,8 @@ local function createNewProject_(State: StateType)
         RootScene = "scenes/root.world",
         Created = {
             Time = os.time(),
-            EngineCommit = Engine.CommitHash,
-            EngineVersion = Engine.Version,
+            EngineCommit = version.commit,
+            EngineVersion = version.readable,
         },
         Saved = {
             EditorBuild = Configuration.EditorBuild,
@@ -383,7 +385,7 @@ local function openProject_(State: StateType, ManualPath: string?)
         imgui.endpopup()
 
         if not atLeastOneProject then
-            Engine:ShowMessageBox("No projects", "You do not have any projects")
+            engine.showMessageBox("No projects", "You do not have any projects")
             return
         end
 
@@ -393,7 +395,7 @@ local function openProject_(State: StateType, ManualPath: string?)
     local projectPath = `{ Preferences.ProjectsDirectory }/{ assert(path) }`
 
     if fs.isfile(`{ projectPath }/phoenix.lock`) then
-        local choice = Engine:ShowMessageBox(
+        local choice = engine.showMessageBox(
             "Conflict",
             "The project appears to already be open in another instance of the Editor.\n "
                 .. "Would you like to open the project anyway?",
@@ -433,7 +435,7 @@ local function openProject_(State: StateType, ManualPath: string?)
 
     if not objects then
         error = error or "Unknown error"
-        Engine:ShowMessageBox("Project Error", `Couldn't open project '{ path }': { error }`, "ok", "error")
+        engine.showMessageBox("Project Error", `Couldn't open project '{ path }': { error }`, "ok", "error")
 
         return
     end
@@ -510,7 +512,7 @@ end
 
 local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
     if not datamodel then
-        Engine:ShowMessageBox("Save failed", "Failed to save: No datamodel", "ok", "error")
+        engine.showMessageBox("Save failed", "Failed to save: No datamodel", "ok", "error")
         return
     end
 
@@ -531,8 +533,8 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
             assert(typeof(conf) == "table", `config was a { typeof(conf) } and not a table`);
 
             conf.Saved = {
-                EngineCommit = Engine.CommitHash,
-                EngineVersion = Engine.Version,
+                EngineCommit = version.commit,
+                EngineVersion = version.readable,
                 EditorBuild = Configuration.EditorBuild,
             }
             fs.write("@project/phoenix.conf", json.encode(conf :: JsonEncodable));
@@ -541,8 +543,8 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
             assert(typeof(edconf) == "table", `editor config was a { typeof(conf) } and not a table`);
 
             edconf.Saved = {
-                EngineCommit = Engine.CommitHash,
-                EngineVersion = Engine.Version,
+                EngineCommit = version.commit,
+                EngineVersion = version.readable,
                 Time = os.time(),
             }
             fs.write("@project/phoenix.editor", json.encode(edconf :: JsonEncodable))
@@ -562,7 +564,7 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
     local path = firstAttempt
 
     while true do
-        if Engine:ShowMessageBox(
+        if engine.showMessageBox(
             "Retry?",
             `Failed to save to {if path then fs.resolvepathabsolute(path) else "path"} because of error: { errorMessage }\n\n Select another path and retry?`,
             "yesno",
@@ -614,7 +616,7 @@ local State: StateType = {
         tryToSave(editingDatamodel, "@_projres/scenes/root.world")
 
         if State.CurrentStage == "ProjectPlaying" then
-            if Engine:ShowMessageBox("Also save Playtest state?", "Would you also like to save the state of the Playtest world as a separate file?", "yesno", "question", 1) == 1 then
+            if engine.showMessageBox("Also save Playtest state?", "Would you also like to save the state of the Playtest world as a separate file?", "yesno", "question", 1) == 1 then
                 tryToSave(State.Project.DataModel)
             end
         end
@@ -627,7 +629,7 @@ local State: StateType = {
             local errorMessage = "Failed to open project: " .. tostring(err)
             warn("Failed to open project: " .. tostring(err))
 
-            Engine:ShowMessageBox("Failed to open project", errorMessage, "ok", "error")
+            engine.showMessageBox("Failed to open project", errorMessage, "ok", "error")
             State.CurrentStage = "SelectProject"
         end, State, ManualPath)
 
@@ -640,7 +642,7 @@ local State: StateType = {
             PlayerInput.Cursor = Enum.Cursor.NotAllowed
 
             xpcall(createNewProject_, function(err)
-                Engine:ShowMessageBox("Failed to create project", "Failed to create new project: " .. tostring(err), "ok", "error")
+                engine.showMessageBox("Failed to create project", "Failed to create new project: " .. tostring(err), "ok", "error")
             end, State)
 
             PlayerInput.Cursor = Enum.Cursor.Arrow

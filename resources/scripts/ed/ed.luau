@@ -1,20 +1,17 @@
 -- ed.luau, 14/09/2025
-local AssetManager = game:GetService("AssetManager")
-local PlayerInput = game:GetService("PlayerInput")
-local History = game:GetService("History")
-local Logging = game:GetService("Logging")
-local Engine = game:GetService("Engine")
-
 local process = require("@std/process")
 local task = require("@std/task")
 local fs = require("@std/fs")
 
-local imgui = phoenix.imgui
-local json = phoenix.json
+local version = require("@phoenix/version")
+local engine = require("@phoenix/engine")
+local imgui = require("@phoenix/imgui")
+local json = require("@phoenix/json")
+local xfs = require("@phoenix/fs")
 
-phoenix.fs.definealias("_editres", "./resources")
-phoenix.fs.definealias("_etextures", "@_editres/textures")
-phoenix.fs.definealias("base", "./resources")
+xfs.definealias("_editres", "./resources")
+xfs.definealias("_etextures", "@_editres/textures")
+xfs.definealias("base", "./resources")
 
 local PluginManager = require("@ed/PluginManager")
 local ErrorMessage = require("@ed/ErrorMessage")
@@ -45,7 +42,7 @@ for k, v in Preferences do
     end
 end
 
-if not Engine.IsHeadless then
+if not engine.headless then
     ApplyTheme(Preferences.Theme)
 end
 
@@ -81,10 +78,10 @@ local function checkIfLatestVersionBuilt()
         commitHashFetchResult = commitHashFetchResult:sub(1, 40)
     end
 
-    if #commitHashFetchResult == 40 and commitHashFetchResult ~= Engine.CommitHash then
-        Engine:ShowMessageBox(
+    if #commitHashFetchResult == 40 and commitHashFetchResult ~= version.commit then
+        engine.showMessageBox(
             "Version mismatch",
-            `Your source files are on commit { commitHashFetchResult:sub(1, 8) }, but the Engine is running on commit { Engine.CommitHash:sub(1, 8) }.\n`
+            `Your source files are on commit { commitHashFetchResult:sub(1, 8) }, but the Engine is running on commit { string.sub(version.commit, 1, 8) }.\n`
                 .. "You may need to re-build the Engine. Behaviour of the Updater may be incorrect."
         )
     end
@@ -99,7 +96,7 @@ local function onError(err)
     end
 
     Logging:Write(errorMessage, Enum.LogType.Error)
-    Engine:ShowMessageBox("Editor Error", errorMessage, "ok", "error")
+    engine.showMessageBox("Editor Error", errorMessage, "ok", "error")
 
     if State.Project.DataModel then
         local s, e = AssetManager:SaveScene({ State.Project.DataModel }, "scenes/autosave.world")
@@ -195,7 +192,7 @@ local function stageUpdate(State, DeltaTime)
 end
 
 local EditorFrameConnection = game.OnFrameBegin:Connect(function(dt)
-    if Engine.IsHeadless then
+    if engine.headless then
         return
     end
 
@@ -289,15 +286,15 @@ if loadProjectIndex then
     if not name then
         Logging:Write("`--project` specified without the project name!", Enum.LogType.Error)
     else
-        local checkPath = phoenix.fs.resolvepathabsolute(`{ Preferences.ProjectsDirectory }/{ name }`)
+        local checkPath = xfs.resolvepathabsolute(`{ Preferences.ProjectsDirectory }/{ name }`)
 
         if fs.type(checkPath) == "dir" then
             State:OpenProject(name)
         else
-            if Engine.IsHeadless then
+            if engine.headless then
                 game:Close(1)
             else
-                Engine:ShowMessageBox(
+                engine.showMessageBox(
                     "Project not found",
                     `'{ name }' passed through the '--project' launch argument was not found in your Projects directory.`
                     .. `\nTried path: '{ checkPath }'`,

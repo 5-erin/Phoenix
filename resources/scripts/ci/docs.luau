@@ -325,7 +325,7 @@ local function dumpLibMembers(libm: { [string]: any }, t: { [string]: any }, lib
 
         local v = libm[k]
 
-        if not v or not v.Description then
+        if not v or (not v.Description and typeof(v) ~= "string") then
             docWarn(`Missing docs for { libname }.{ k }`)
             continue
         end
@@ -378,14 +378,16 @@ local function dumpLibMembers(libm: { [string]: any }, t: { [string]: any }, lib
                 end
             end
         else
-            if not v.Type or typeof(v.Type) ~= "string" then
-                docWarn(`Error with member {k}`)
-                return str, definitionsFile
+            local ty = if typeof(v) == "string" then t[k] else v.Type
+
+            if ty == "table" or ty == "function" then
+                docWarn(`'{ libname }.{ k }' has invalid type '{ ty }'`)
             end
-            str ..= `\`\`\`luau\n{libname}.{ k }: { v.Type }\n\`\`\`\n`
+
+            str ..= `\`\`\`luau\n{libname}.{ k }: { ty }\n\`\`\`\n`
 
             if not hasWholeDefinition then
-                definitionsFile ..= `    read { k }: { v.Type },\n`
+                definitionsFile ..= `    read { k }: { ty },\n`
             end
         end
 
