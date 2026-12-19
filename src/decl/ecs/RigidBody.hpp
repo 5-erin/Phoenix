@@ -8,11 +8,14 @@ enum class Collider : uint8_t
     Cube,          // Cube
     Sphere,        // Sphere
     Hulls,         // Hulls file
-    MeshComponent  // Use the mesh from the attached `Mesh` component directly (usually a bad idea)
+    MeshComponent, // Use the mesh from the attached `Mesh` component directly (usually a bad idea)
+    count
 };
 
 struct RigidBodyComponent
 {
+    void loadHullsFile();
+
     glm::vec3 linearVelocity = {};
     glm::vec3 angularVelocity = {};
 
@@ -28,9 +31,16 @@ struct RigidBodyComponent
         glm::vec3 size = { 1.f, 1.f, 1.f };
     } aabb;
 
-    std::vector<glm::vec3> spatialHashPoints;
+    std::string hullsFile;
 
-    std::string hulls;
+    struct Hull
+    {
+        glm::mat4 transform = { 1.f };
+        uint32_t mesh = UINT32_MAX;
+    };
+
+    std::vector<Hull> hulls;
+
     Collider collider = Collider::Cube;
 
     bool dynamics = false;
