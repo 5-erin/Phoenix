@@ -4128,10 +4128,13 @@ static bool isInternalTagName(const std::string_view& name)
     return name.find("Phoenix_") == 0;
 }
 
-static bool debugVariable(lua_State* L, bool CanEdit = true);
+static bool debugVariable(lua_State* L, bool CanEdit = true, bool withName = true);
 
-static std::optional<Reflection::GenericValue> renderField(Reflection::ValueType type, const Reflection::GenericValue& value)
+static std::optional<Reflection::GenericValue> renderFieldValue(Reflection::ValueType type, const Reflection::GenericValue& value, float halfWidth)
 {
+    ImGui::SetCursorPosX(halfWidth);
+    ImGui::SetNextItemWidth(halfWidth);
+
     switch (value.Type)
     {
     case Reflection::ValueType::Boolean:
@@ -4139,6 +4142,14 @@ static std::optional<Reflection::GenericValue> renderField(Reflection::ValueType
         bool b = value.AsBoolean();
         if (ImGui::Checkbox("##", &b))
             return b;
+
+        break;
+    }
+    case Reflection::ValueType::Integer:
+    {
+        int i = (int)value.AsInteger();
+        if (ImGui::InputInt("##", &i))
+            return i;
 
         break;
     }
@@ -4155,6 +4166,14 @@ static std::optional<Reflection::GenericValue> renderField(Reflection::ValueType
         std::string str = value.AsString();
         if (ImGui::InputText("##", &str))
             return str;
+
+        break;
+    }
+    case Reflection::ValueType::Vector2:
+    {
+        float vec[2] = { value.Val.Vec3.x, value.Val.Vec3.y };
+        if (ImGui::InputFloat2("##", vec))
+            return glm::make_vec2(vec);
 
         break;
     }
@@ -4178,7 +4197,9 @@ static std::optional<Reflection::GenericValue> renderField(Reflection::ValueType
     {
         glm::mat4 mtx = value.AsMatrix();
         glm::vec3 trans = {};
-        DecomposeTRS(mtx, &trans);
+        glm::quat rot = {};
+        glm::vec3 sca = {};
+        DecomposeTRS(mtx, &trans, &rot, &sca);
 
         if (ImGui::InputFloat3("##", glm::value_ptr(trans)))
             return glm::translate(glm::mat4(1.f), trans);
@@ -4189,6 +4210,7 @@ static std::optional<Reflection::GenericValue> renderField(Reflection::ValueType
         ImGui::TextUnformatted(value.ToString().c_str());
     }
 
+    ImGui::Separator();
     return std::nullopt;
 }
 
@@ -4213,6 +4235,7 @@ static void renderProperties()
         Engine* engine = Engine::Get();
         World& world = engine->world;
         Id e = Selections[0];
+        float halfWidth = ImGui::GetContentRegionAvail().x / 2.f;
 
         ImGui::Text("ID: %lx", e);
 
@@ -4250,10 +4273,13 @@ static void renderProperties()
 
                         if (lcr->owner)
                         {
+                            ImGui::SetCursorPosX(halfWidth);
+                            ImGui::SetNextItemWidth(halfWidth);
+
                             lua_pushliteral(lcr->owner, "");
                             lua_getref(lcr->owner, lcr->data[cd->index]);
 
-                            if (debugVariable(lcr->owner, true))
+                            if (debugVariable(lcr->owner, true, false))
                             {
                                 lua_unref(lcr->owner, lcr->data[cd->index]);
 
@@ -4263,6 +4289,7 @@ static void renderProperties()
                             }
 
                             lua_pop(lcr->owner, 2);
+                            ImGui::Separator();
                         }
                         else
                         {
@@ -4282,11 +4309,11 @@ static void renderProperties()
                             {
                                 ImGui::PushID(field.data());
 
-                                ImGui::Text("%s:", field.data());
+                                ImGui::TextUnformatted(field.data());
                                 ImGui::SameLine();
 
                                 const Reflection::GenericValue& inner = descriptor.Read(cd->cr, cd->index);
-                                std::optional<Reflection::GenericValue> newInner = renderField(descriptor.Type, inner);
+                                std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
 
                                 if (newInner)
                                     descriptor.Write(cd->cr, cd->index, newInner.value());
@@ -4298,7 +4325,7 @@ static void renderProperties()
                         }
                         else
                         {
-                            std::optional<Reflection::GenericValue> newValue = renderField(value.Type, value);
+                            std::optional<Reflection::GenericValue> newValue = renderFieldValue(value.Type, value, halfWidth);
 
                             if (newValue)
                                 cd->cr->setData(cd->index, newValue.value());
@@ -5928,7 +5955,7 @@ const LuauCoroutineStatusDisplayInfo LuauCoroutineStatuses[] = {
     { "ERR",   "ERR\nFinished with error",                       ImVec4(1.f, 0.f, 0.f, 1.f) }
 };
 
-static bool debugVariable(lua_State* L, bool CanEdit)
+static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
 {
     ZoneScoped;
     luaL_checkstack(L, 2, "debugVariable");
@@ -6086,13 +6113,17 @@ static bool debugVariable(lua_State* L, bool CanEdit)
 
         ImGui::PushID(varname.c_str());
 
-        // checking Dear ImGui issues apparently this can return true? 4833
-        bool opened_what = ImGui::TreeNodeEx(
-            varname.c_str(),
-            NodeFlags | ImGuiTreeNodeFlags_Leaf,
-            "%s: %s",
-            varname.c_str(), valueString.c_str()
-        );
+        // checking Dear ImGui issues apparently leaf `TreeNodeEx` can return true? 4833
+        bool opened_what = false;
+        if (withName)
+        {
+            opened_what = ImGui::TreeNodeEx(
+                varname.c_str(),
+                NodeFlags | ImGuiTreeNodeFlags_Leaf,
+                "%s: %s",
+                varname.c_str(), valueString.c_str()
+            );
+        }
 
         if (ImGui::IsItemClicked() && targetEntity)
             Selections = { targetEntity };
@@ -6102,7 +6133,8 @@ static bool debugVariable(lua_State* L, bool CanEdit)
 
         if (editableValue)
         {
-            ImGui::SameLine();
+            if (withName)
+                ImGui::SameLine();
 
             switch (lua_type(L, -1))
             {
