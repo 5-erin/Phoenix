@@ -7,9 +7,10 @@ local task = require("@std/task")
 local fs = require("@std/fs")
 
 local json = require("@phoenix/json")
+local log = require("@phoenix/log")
 
 task.delay(60, function()
-    warn("Docgen appears to have hung - exiting")
+    log.warn("Docgen appears to have hung - exiting")
     game:Close(1)
 end)
 
@@ -47,7 +48,7 @@ local enums = enumsPrologue .. "\n\n"
 local docgenWarned = false
 
 local function docWarn(message)
-    warn(message)
+    log.warn(message)
     docgenWarned = true
 end
 
@@ -171,8 +172,6 @@ end
 declare extern type EnumItem with
 end
 
-declare function ______leakgenericshack<T>(_: T): T
-
 --[[
 export type HistoryEvent = {
     Type: "Component",
@@ -216,15 +215,6 @@ declare plugin: {
     ProjectWorkspace: GameObject & EcWorkspace,
 }?
 ]]--
-
-export type DebugBreakpointInfo = {
-    Enabled: boolean,
-    Line: number,
-    ConditionEnabled: boolean,
-    Condition: string,
-}
-
-type LoggingLogValue = { String: string, Value: unknown }
 
 declare extern type ComponentDefinition with
 end
@@ -470,6 +460,7 @@ local function dumpReflectionApi(t, d, cn)
             table.sort(orderedProps)
 
             for _, n in orderedProps do
+                n = tostring(n)
                 local v = t.Properties[n]
 
                 if not d.Properties or not d.Properties[n] then
@@ -512,6 +503,7 @@ local function dumpReflectionApi(t, d, cn)
             table.sort(orderedFuncs)
 
             for _, n in orderedFuncs do
+                n = tostring(n)
                 local v = t.Methods[n]
 
                 if not d.Methods or not d.Methods[n] then
@@ -650,6 +642,7 @@ local function dumpReflectionApi(t, d, cn)
             table.sort(orderedEvents)
 
             for _, n in orderedEvents do
+                n = tostring(n)
                 local v = t.Events[n]
                 local desc = d.Events and (if typeof(d.Events[n]) == "table" then d.Events[n].Description else d.Events[n])
 
@@ -657,6 +650,7 @@ local function dumpReflectionApi(t, d, cn)
                     docWarn(`Missing doc comment for Event '{ cn }.{ n }'`)
                     continue
                 end
+                desc = tostring(desc)
 
                 local argsSig = ""
                 local argTypesSig = "()"

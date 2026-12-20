@@ -10,8 +10,8 @@ export type Kind = "Info" | "Warning" | "Error"
 type log = {
     --- Log an error
     read error: (message: string) -> (),
-    --- Registers a callback to be invoked whenever a message is log
-    read onMessaged: (when: number, kind: Kind, message: string, extraTags: string, Values: { Value }) -> (),
+    --- Registers a callback to be invoked whenever a message is log, returning a function that will disconnect the callback
+    read onMessaged: <R...>(f: (when: number, kind: Kind, message: string, extraTags: string, values: { Value }) -> R...) -> () -> (),
     --- Log a warning
     read warn: (message: string) -> (),
     --- Log a message

@@ -101,8 +101,6 @@ end
 declare extern type EnumItem with
 end
 
-declare function ______leakgenericshack<T>(_: T): T
-
 --[[
 export type HistoryEvent = {
     Type: "Component",
@@ -146,15 +144,6 @@ declare plugin: {
     ProjectWorkspace: GameObject & EcWorkspace,
 }?
 ]]--
-
-export type DebugBreakpointInfo = {
-    Enabled: boolean,
-    Line: number,
-    ConditionEnabled: boolean,
-    Condition: string,
-}
-
-type LoggingLogValue = { String: string, Value: unknown }
 
 declare extern type ComponentDefinition with
 end
@@ -265,6 +254,7 @@ end
 
 declare extern type World with
 end
+
 
 
 

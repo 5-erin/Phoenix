@@ -629,6 +629,21 @@
         "windowposition": "function",
         "windowsize": "function"
       },
+      "@phoenix/input": {
+        "cursorIcon": "function",
+        "cursorMode": "function",
+        "cursorPosition": "function",
+        "isKeyPressed": "function",
+        "isMouseButtonPressed": "function",
+        "onKeyEvent": "function",
+        "onMouseEvent": "function",
+        "onScroll": "function",
+        "resetViewportInputRect": "function",
+        "setCursorIcon": "function",
+        "setCursorMode": "function",
+        "setViewportInputRect": "function",
+        "viewportInputRect": "function"
+      },
       "@phoenix/json": {
         "encode": "function",
         "parse": "function"

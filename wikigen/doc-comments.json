@@ -2598,6 +2598,63 @@
           }
         }
       },
+      "@phoenix/input": {
+        "Description": "Checking player inputs",
+        "Members": {
+          "cursorIcon": {
+            "Description": "Returns the current cursor icon",
+            "Type": "() -> EnumCursor"
+          },
+          "cursorMode": {
+            "Description": "Returns the current cursor mode, which controls its behavior",
+            "Type": "() -> EnumCursorMode"
+          },
+          "cursorPosition": {
+            "Description": "Returns the current cursor position",
+            "Type": "() -> vector"
+          },
+          "isKeyPressed": {
+            "Description": "Returns whether the specified key (e.g. `Enum.Key.A`, `Enum.Key.One`) is currently being pressed",
+            "Type": "(key: EnumKey) -> boolean"
+          },
+          "isMouseButtonPressed": {
+            "Description": "Returns whether the specified mouse button (`Enum.MouseButton.Left/Middle/Right`) is currently being pressed",
+            "Type": "(button: EnumMouseButton) -> boolean"
+          },
+          "onKeyEvent": {
+            "Description": "Registers a callback to be invoked whenever a key changes state, returning a function that will disconnect the callback",
+            "Type": "<R...>(f: (event: KeyInputEvent) -> R...) -> () -> ()"
+          },
+          "onMouseEvent": {
+            "Description": "Registers a callback to be invoked whenever a mouse button, returning a function that will disconnect the callback",
+            "Type": "<R...>(f: (event: MouseButtonInputEvent) -> R...) -> () -> ()"
+          },
+          "onScroll": {
+            "Description": "Registers a callback to be invoked whenever a scroll event occurs, returning a function that will disconnect the callback",
+            "Type": "<R...>(f: (event: ScrollInputEvent) -> R...) -> () -> ()"
+          },
+          "resetViewportInputRect": {
+            "Description": "Resets the engine's understanding of where the viewport is on screen back to the default (occupying the entire window)",
+            "Type": "() -> ()"
+          },
+          "setCursorIcon": {
+            "Description": "Sets the cursor's system icon",
+            "Type": "(icon: EnumCursor) -> ()"
+          },
+          "setCursorMode": {
+            "Description": "Sets the cursor's mode, which controls its behavior",
+            "Type": "(mode: EnumCursorMode) -> ()"
+          },
+          "setViewportInputRect": {
+            "Description": "Configures the engine to act as through the Viewport is at the given position with the given size. Does *not* change where the viewport is actually rendered",
+            "Type": "(position: vector, size: vector) -> ()"
+          },
+          "viewportInputRect": {
+            "Description": "Gets the input rectangle area, returning its position and size",
+            "Type": "() -> (vector, vector)"
+          }
+        }
+      },
       "@phoenix/json": {
         "Description": "Encoding and decoding JSON files",
         "Members": {
@@ -2638,8 +2695,8 @@
             "Type": "(message: string) -> ()"
           },
           "onMessaged": {
-            "Description": "Registers a callback to be invoked whenever a message is log",
-            "Type": "(when: number, kind: Kind, message: string, extraTags: string, Values: { Value }) -> ()"
+            "Description": "Registers a callback to be invoked whenever a message is log, returning a function that will disconnect the callback",
+            "Type": "<R...>(f: (when: number, kind: Kind, message: string, extraTags: string, values: { Value }) -> R...) -> () -> ()"
           },
           "warn": {
             "Description": "Log a warning",
