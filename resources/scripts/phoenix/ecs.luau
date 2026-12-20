@@ -40,6 +40,8 @@ type QueryIterator<T...> = setmetatable<{}, QueryIteratorMeta<T...>>
 
 type phantom<T> = index<T, "_T">
 
+export type Entity = ReadId
+
 --- The ECS world.
 export type World = {
     --- Creates a new entity.

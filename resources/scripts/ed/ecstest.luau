@@ -1,5 +1,6 @@
 -- ecstest.luau, 16/10/2026
 local schedule = require("@phoenix/schedule")
+local input = require("@phoenix/input")
 local imgui = require("@phoenix/imgui")
 local scene = require("@phoenix/scene")
 local world = require("@phoenix/world")
@@ -7,8 +8,9 @@ local ecs = require("@phoenix/ecs")
 
 local Likes = world:component()
 
-local Health = world:component<<{ Current: number, read Max: number }>>()
+local Health = world:component<<{ current: number, read max: number }>>()
 local Strength = world:component<<number>>()
+local Heretic = world:component<<{ attackTime: number, attackDirection: vector, lastAttacked: number, spotted: number }>>()
 
 world:set(Likes, ecs.Name, "Likes")
 world:set(Health, ecs.Name, "Health")
@@ -24,26 +26,48 @@ world:set(childA, ecs.Name, "A")
 world:set(childB, ecs.Name, "B")
 world:set(descendant, ecs.Name, "descendant")
 
-world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Checkered.mtl", tint = Color.new(1, 0, 0), opacity = 1 })
+local floorMesh = world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Checkered.mtl", tint = Color.new(1, 1, 1), opacity = 1 })
 
 world:add(descendant, ecs.pair(ecs.ChildOf, childA))
 
-world:set(childA, ecs.Transform, Matrix.translated(0, 1, 0))
+world:set(childA, ecs.Transform, Matrix.translated(0, -1, 0) * Matrix.scaled(25, 1, 25))
 world:set(childB, Strength, 50)
-world:set(descendant, Health, { Current = 40, Max = 50 })
+world:set(descendant, Health, { current = 40, max = 50 })
 
 world:add(childA, ecs.pair(Likes, Health))
 world:add(childA, ecs.pair(Likes, Strength))
 
 world:set(camera, ecs.Name, "Camera")
 world:set(camera, ecs.Transform, Matrix.identity)
-world:set(camera, ecs.Camera, { fieldOfView = 85, flycam = true })
+world:set(camera, ecs.Camera, { fieldOfView = 90, flycam = false })
 world:set(camera, ecs.PointLight, { color = Color.new(1, 1, 1), brightness = 1 })
 
 world:set(sun, ecs.Name, "Sun")
-world:set(sun, ecs.DirectionalLight, { direction = vector.create(0.5, 0.5, 0.5), color = Color.new(251/255, 255/255, 111/255), brightness = 1 })
+world:set(sun, ecs.DirectionalLight, { direction = vector.create(0.5, 0.5, 0.5), color = Color.new(1, 1, 1), brightness = 1 })
 
 scene.camera = camera
+
+local LAMB_SPEED = 4
+local DASH_LENGTH = 0.5
+local ATTACK_LENGTH = 0.3
+local HERETIC_COUNT = 5
+
+local theLamb = world:entity()
+world:set(theLamb, ecs.Transform, Matrix.identity)
+local lambHealth = { current = 5, max = 5 }
+world:set(theLamb, Health, lambHealth)
+local lambMesh = world:set(theLamb, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Smooth.mtl", tint = Color.new(1, 1, 1), opacity = 1 })
+local actionDirection = vector.create(0, 0, -1)
+local attackTime = ATTACK_LENGTH
+local dashingTime = DASH_LENGTH
+
+for i = 1, HERETIC_COUNT do
+    local her = world:entity()
+    world:set(her, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Smooth.mtl", tint = Color.new(1, 0, 0), opacity = 1 })
+    world:set(her, ecs.Transform, Matrix.translated(math.random(-12.5, 12.5), 0, math.random(-12.5, 12.5)))
+    world:set(her, Health, { max = 2, current = 2 })
+    world:set(her, Heretic, { attackTime = ATTACK_LENGTH, attackDirection = vector.zero, lastAttacked = os.clock(), spotted = 0 })
+end
 
 print("")
 print("Names:")
@@ -84,7 +108,142 @@ end
 
 local sel = nil
 
+local function attack()
+    local lambWhere = world:get(theLamb, ecs.Transform).Translation
+
+    for e, _, herTrans, herHealth, herMesh in world:query(Heretic, ecs.Transform, Health, ecs.Mesh) do
+        local herWhere = herTrans.Translation
+        if vector.magnitude(herWhere - lambWhere) < 2.5 and vector.dot(vector.normalize(herWhere - lambWhere), vector.normalize(actionDirection)) > 0 then
+            herHealth.current -= 1
+            herMesh.tint = Color.new(herMesh.tint.R / 2, herMesh.tint.G / 2, herMesh.tint.B / 2)
+
+            if herHealth.current <= 0 then
+                world:set(e, ecs.Transform, Matrix.translated(0, 100, 0))
+            end
+        end
+    end
+end
+
+local function tickLamb(dt: number)
+    local move = vector.zero
+
+    if input.isKeyPressed(Enum.Key.W) then
+        move += vector.create(0, 0, -1)
+    end
+
+    if input.isKeyPressed(Enum.Key.S) then
+        move += vector.create(0, 0, 1)
+    end
+
+    if input.isKeyPressed(Enum.Key.A) then
+        move += vector.create(-1, 0, 0)
+    end
+
+    if input.isKeyPressed(Enum.Key.D) then
+        move += vector.create(1, 0, 0)
+    end
+
+    if dashingTime >= DASH_LENGTH and attackTime >= ATTACK_LENGTH then
+        if move ~= vector.zero then
+            actionDirection = move
+        end
+    end
+
+    if dashingTime >= DASH_LENGTH then
+        if input.isKeyPressed(Enum.Key.Space) then
+            lambMesh.asset =  "phoenix://meshes/Sphere"
+            dashingTime = 0
+        end
+    else
+        dashingTime += dt
+
+        if dashingTime >= DASH_LENGTH then
+            lambMesh.asset = "phoenix://meshes/Cube"
+        else
+            move = actionDirection * 4
+        end
+    end
+
+    if attackTime >= ATTACK_LENGTH then
+        if input.isKeyPressed(Enum.Key.E) then
+            lambMesh.asset = "phoenix://meshes/Pyramid"
+            attackTime = 0
+            attack()
+        end
+    else
+        attackTime += dt
+
+        if attackTime >= ATTACK_LENGTH then
+            lambMesh.asset = "phoenix://meshes/Cube"
+        else
+            move = actionDirection * 0.75
+        end
+    end
+
+    local lambNow = world:get(theLamb, ecs.Transform) + move * LAMB_SPEED * dt
+    world:set(theLamb, ecs.Transform, lambNow)
+    world:set(camera, ecs.Transform, Matrix.lookAt(lambNow.Translation + vector.create(0, 5, 5), lambNow.Translation))
+end
+
+local function tickHeretics(dt: number)
+    if lambHealth.current <= 0 then
+        return
+    end
+
+    local lambWhere = world:get(theLamb, ecs.Transform).Translation
+    local anyAlive = false
+
+    for e, her, herTrans, herHealth, herMesh in world:query(Heretic, ecs.Transform, Health, ecs.Mesh) do
+        if herHealth.current <= 0 then
+            continue
+        end
+        anyAlive = true
+
+        local toLamb = lambWhere - herTrans.Translation
+        local lambDir = vector.normalize(toLamb)
+
+        if her.attackTime >= ATTACK_LENGTH then
+            local distance = vector.magnitude(toLamb)
+            if distance < 2 and os.clock() - her.lastAttacked > 1 and her.spotted > 1 then
+                her.lastAttacked = os.clock()
+                her.attackDirection = lambDir
+                her.attackTime = 0
+                herMesh.asset = "phoenix://meshes/Pyramid"
+                lambHealth.current -= 1
+
+                if lambHealth.current <= 0 then
+                    lambMesh.opacity = 0.5
+                    floorMesh.tint = Color.new(0.8, 0, 0)
+                end
+
+            elseif distance < 5 then
+                if distance > 1.5 then
+                    world:set(e, ecs.Transform, herTrans + lambDir * LAMB_SPEED * dt)
+                end
+
+                her.spotted += dt
+            else
+                her.spotted = 0
+            end
+        else
+            her.attackTime += dt
+            world:set(e, ecs.Transform, herTrans + her.attackDirection * LAMB_SPEED * 0.75 * dt)
+
+            if her.attackTime >= ATTACK_LENGTH then
+                herMesh.asset = "phoenix://meshes/Cube"
+            end
+        end
+    end
+
+    if not anyAlive then
+        floorMesh.tint = Color.new(0, 1, 0)
+    end
+end
+
 schedule.frame(function(dt)
+    tickLamb(dt)
+    tickHeretics(dt)
+
     imgui.begin("Entity report")
 
     for e in world:query() do
@@ -147,9 +306,9 @@ schedule.frame(function(dt)
 
             imgui.text("Current:")
             imgui.sameline()
-            health.Current = imgui.inputnumber("##current", health.Current)
+            health.current = imgui.inputnumber("##current", health.current)
 
-            imgui.text(`Max: { health.Max }`)
+            imgui.text(`Max: { health.max }`)
 
             imgui.indent(-20)
         end
