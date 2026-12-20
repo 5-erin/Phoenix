@@ -189,7 +189,9 @@ int luhxopen_tools(lua_State* L)
         nameIndex++;
     }
 
+    lua_setreadonly(L, -1, true);
     lua_setfield(L, -2, "names");
 
+    lua_setreadonly(L, -1, true);
     return 1;
 }

@@ -38,6 +38,7 @@ int luhxopen_profiler(lua_State*);
 int luhxopen_tools(lua_State*);
 int luhxopen_engine(lua_State*);
 int luhxopen_version(lua_State*);
+int luhxopen_log(lua_State*);
 
 #define LUHX_ENUMLIBNAME "Enum"
 int luhxopen_Enum(lua_State*);
@@ -63,6 +64,7 @@ static const inline std::unordered_map<std::string_view, lua_CFunction> BuiltinL
 	{ "tools", luhxopen_tools },
 	{ "engine", luhxopen_engine },
 	{ "version", luhxopen_version },
+	{ "log", luhxopen_log },
 };
 
 #define LUHX_GAMEOBJECTLIBNAME "GameObject"
@@ -87,6 +89,7 @@ Id luhx_checkid(lua_State* L, int idx);
 void luhx_pushid(lua_State* L, Id id);
 
 std::string_view luhx_checkstring(lua_State* L, int idx);
+#define luhx_optstring(L, n, d) luaL_opt(L, luhx_checkstring, n, d)
 
 struct ComponentRecordBase;
 

@@ -1,10 +1,9 @@
 -- stages/ProjectPlaying.luau, 29/05/2026
 local ProjectPlaying = {}
 
-local DeveloperTools = game:GetService("DeveloperTools")
-local ScriptEngine = game:GetService("ScriptEngine")
-local PlayerInput = game:GetService("PlayerInput")
-local Engine = game:GetService("Engine")
+local profiler = require("@phoenix/profiler")
+local tools = require("@phoenix/tools")
+local log = require("@phoenix/log")
 
 local Configuration = require("@ed/Configuration")
 local Preferences = require("@ed/Preferences")
@@ -30,7 +29,7 @@ DeveloperTools.DebuggerRequestedStop:Connect(function()
     if State.CurrentStage == "ProjectPlaying" then
         State.ChangeStageTo("ProjectEditing")
     else
-        warn(`Got debugger stop signal while in { State.CurrentStage }`)
+        log.warn(`Got debugger stop signal while in { State.CurrentStage }`)
     end
 end)
 
@@ -38,16 +37,16 @@ ScriptEngine.BreakpointMoved:Connect(function(Script, OriginalLine, NewLine)
     local scriptBreakpoints = ProjectEditing.Breakpoints[Script]
 
     if not scriptBreakpoints then
-        warn(`Breakpoint { Script } moved from { OriginalLine } -> { NewLine }, but breakpoints were never applied?`)
+        log.warn(`Breakpoint { Script } moved from { OriginalLine } -> { NewLine }, but breakpoints were never applied?`)
         return
     end
 
     local breakpoint = scriptBreakpoints[OriginalLine]
     scriptBreakpoints[OriginalLine] = nil
     scriptBreakpoints[NewLine] = breakpoint
-    breakpoint.Line = NewLine
+    breakpoint.line = NewLine
 
-    DeveloperTools:SetDocumentBreakpoints(Script, valuesOf(scriptBreakpoints))
+    tools.setVisualBreakpoints(Script, valuesOf(scriptBreakpoints))
 end)
 
 function ProjectPlaying.Enter(_prev)
@@ -91,7 +90,7 @@ function ProjectPlaying.Enter(_prev)
                 end
             end
 
-            DeveloperTools:SetDocumentBreakpoints(scriptPath, valuesOf(breakpointsForScript))
+            tools.setVisualBreakpoints(scriptPath, valuesOf(breakpointsForScript))
         end
     else
         ScriptEngine:DetachDebuggerFromVM(Configuration.PlaytestVMName)
@@ -137,13 +136,13 @@ function ProjectPlaying.Leave(_new)
 end
 
 function ProjectPlaying.Render(DeltaTime: number)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     CommonUI.RenderMainMenuBar(DeltaTime)
     CommonUI.RenderViewport(DeltaTime)
     CoreTools.Update(State.Project, { KeepGizmoInView = false }, State.ViewportRenderPosition, State.ViewportRenderSize, DeltaTime)
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 return ProjectPlaying

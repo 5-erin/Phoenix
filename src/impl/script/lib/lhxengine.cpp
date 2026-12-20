@@ -7,7 +7,7 @@
 #include "Engine.hpp"
 #include "Log.hpp"
 
-int engine_showMessageBox(lua_State* L)
+static int engine_showMessageBox(lua_State* L)
 {
     std::string title = std::string(luhx_checkstring(L, 1));
     std::string message = std::string(luhx_checkstring(L, 2));

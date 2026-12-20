@@ -2620,6 +2620,37 @@
           }
         }
       },
+      "@phoenix/log": {
+        "TypeAliases": {
+          "Kind": {
+            "Description": "Kinds of log messages.",
+            "Value": "\"Info\" | \"Warning\" | \"Error\""
+          },
+          "Value": {
+            "Description": "A logged value.",
+            "Value": "{ read string: string, read value: unknown }"
+          }
+        },
+        "Description": "Engine logging",
+        "Members": {
+          "error": {
+            "Description": "Log an error",
+            "Type": "(message: string) -> ()"
+          },
+          "onMessaged": {
+            "Description": "Registers a callback to be invoked whenever a message is log",
+            "Type": "(when: number, kind: Kind, message: string, extraTags: string, Values: { Value }) -> ()"
+          },
+          "warn": {
+            "Description": "Log a warning",
+            "Type": "(message: string) -> ()"
+          },
+          "write": {
+            "Description": "Log a message",
+            "Type": "(message: string, kind: Kind, extraTags: string?) -> ()"
+          }
+        }
+      },
       "@phoenix/parallel": {
         "Description": "Parallelization of Luau",
         "Members": {
@@ -2778,7 +2809,7 @@
           },
           "editTextFile": {
             "Description": "Open a text file in the text editor.",
-            "In": "path: string"
+            "In": "path: string, line: number?, focus: boolean?"
           },
           "getVisualBreakpoints": {
             "Description": "Gets a list of all visual breakpoints on a text file at the time of the function call.",
@@ -2796,7 +2827,7 @@
           },
           "names": {
             "Description": "Returns a list of all tools.",
-            "Type": "{ Tool }"
+            "Type": "{ read Tool }"
           },
           "saveOpenTextFiles": {
             "Description": "Saves all open text files."

@@ -633,6 +633,12 @@
         "encode": "function",
         "parse": "function"
       },
+      "@phoenix/log": {
+        "error": "function",
+        "onMessaged": "function",
+        "warn": "function",
+        "write": "function"
+      },
       "@phoenix/parallel": {
         "atomicinteger": "function",
         "desynchronize": "function",

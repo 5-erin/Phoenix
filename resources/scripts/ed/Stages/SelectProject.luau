@@ -1,11 +1,6 @@
 -- stages/SelectProject.luau, 29/05/2026
 local SelectProject = {}
 
-local DeveloperTools = game:GetService("DeveloperTools")
-local AssetManager = game:GetService("AssetManager")
-local Renderer = game:GetService("Renderer")
-local Engine = game:GetService("Engine")
-
 local PluginManager = require("@ed/PluginManager")
 local Configuration = require("@ed/Configuration")
 local Preferences = require("@ed/Preferences")
@@ -14,8 +9,10 @@ local Output = require("@ed/Output")
 local State = require("@ed/State")
 local Theme = require("@ed/Theme")
 
+local profiler = require("@phoenix/profiler")
 local engine = require("@phoenix/engine")
 local imgui = require("@phoenix/imgui")
+local tools = require("@phoenix/tools")
 local task = require("@phoenix/task")
 local json = require("@phoenix/json")
 local fs = require("@phoenix/fs")
@@ -41,7 +38,7 @@ function SelectProject.Enter(_prev)
     PluginManager.Shutdown()
     fs.setunqualifiedroot("./")
 
-    for _, tool in DeveloperTools:GetToolNames() do
+    for _, tool in tools.names do
         DeveloperTools:SetToolEnabled(tool, false)
     end
 end
@@ -275,7 +272,7 @@ local SelectedProjectsCategory = 1
 local PrevSelectedProjectsCategory = 0
 
 function SelectProject.Render(DeltaTime: number)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     if not CommonUI.EnableBottomBarInStartPage and imgui.beginfullscreen("Start Page", 0, 18) then
         local startPos = imgui.cursorposition()
@@ -342,7 +339,7 @@ function SelectProject.Render(DeltaTime: number)
         CommonUI.RenderBottomBar()
     end
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 return SelectProject

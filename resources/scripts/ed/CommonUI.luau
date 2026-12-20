@@ -1,17 +1,6 @@
 -- CommonUI.luau, 30/05/2026
 local CommonUI = {}
 
-local DeveloperTools = game:GetService("DeveloperTools")
-local ScriptEngine = game:GetService("ScriptEngine")
-local AssetManager = game:GetService("AssetManager")
-local PlayerInput = game:GetService("PlayerInput")
-local Workspace = game:GetService("Workspace")
-local Renderer = game:GetService("Renderer")
-local Network = game:GetService("Network")
-local History = game:GetService("History")
-local Logging = game:GetService("Logging")
-local Engine = game:GetService("Engine")
-
 local ExternalCodeEditor = require("@ed/ExternalCodeEditor")
 local EditorSettingsMenu = require("@ed/EditorSettingsMenu")
 local Configuration = require("@ed/Configuration")
@@ -27,6 +16,7 @@ local State = require("@ed/State")
 local Theme = require("@ed/Theme")
 local Git = require("@ed/Git")
 
+local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
 local engine = require("@phoenix/engine")
 local imgui = require("@phoenix/imgui")
@@ -829,7 +819,7 @@ local function updateGitBranches()
 end
 
 function CommonUI.RenderMainMenuBar(dt: number)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     if ErrorMessage.Queue[1] then
         local front = ErrorMessage.Queue[1]
@@ -1317,11 +1307,11 @@ function CommonUI.RenderMainMenuBar(dt: number)
         CommonUI.SaveSettings()
     end
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 function CommonUI.RenderBottomBar()
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     local w = Renderer.Resolution
 
@@ -1359,11 +1349,11 @@ function CommonUI.RenderBottomBar()
 
     imgui.endw()
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 function CommonUI.RenderViewport(DeltaTime: number)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     if State.CurrentStage == "ProjectEditing" and State.Project.Workspace then
         local mouseVec = Workspace:ScreenPointToVector(PlayerInput:GetCursorPosition(), 1000)
@@ -1450,7 +1440,7 @@ function CommonUI.RenderViewport(DeltaTime: number)
     if not render then
         PlayerInput:SetViewportInputRect(vector.zero, vector.create(1, 1))
         imgui.endw()
-        debug.zoneend()
+        profiler.zoneEnd()
         return
     end
 
@@ -1486,7 +1476,7 @@ function CommonUI.RenderViewport(DeltaTime: number)
     imgui.image("phoenix://framebuffer/main", nil, true)
 
     imgui.endw()
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 CommonUI.GetCenteredX = getCenteredX

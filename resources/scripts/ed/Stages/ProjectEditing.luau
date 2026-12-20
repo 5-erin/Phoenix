@@ -1,14 +1,6 @@
 -- stages/ProjectEditing.luau, 29/05/2026
 local ProjectEditing = {}
 
-local DeveloperTools = game:GetService("DeveloperTools")
-local ScriptEngine = game:GetService("ScriptEngine")
-local AssetManager = game:GetService("AssetManager")
-local Collections = game:GetService("Collections")
-local Workspace = game:GetService("Workspace")
-local History = game:GetService("History")
-local Engine = game:GetService("Engine")
-
 local EditorCameraTransform = require("@ed/EditorCameraTransform")
 local Configuration = require("@ed/Configuration")
 local ErrorMessage = require("@ed/ErrorMessage")
@@ -20,7 +12,9 @@ local Output = require("@ed/Output")
 local State = require("@ed/State")
 local Types = require("@ed/Types")
 
+local profiler = require("@phoenix/profiler")
 local engine = require("@phoenix/engine")
+local tools = require("@phoenix/tools")
 local json = require("@phoenix/json")
 local fs = require("@phoenix/fs")
 
@@ -34,10 +28,10 @@ local VisualizationsChangedConnections: { [GameObject]: {
 } } = {}
 local NewCameraCreatedConnection: EventConnection? = nil
 -- TODO luau removing annotation shows leftover free type
-local Breakpoints: { [string]: { [number]: DebugBreakpointInfo } } = {}
+local Breakpoints: { [string]: { [number]: tools.Breakpoint } } = {}
 ProjectEditing.Breakpoints = Breakpoints
 
-type BreakpointsData = { File: string, Breakpoints: { DebugBreakpointInfo }? }
+type BreakpointsData = { File: string, Breakpoints: { tools.Breakpoint }? }
 
 local function valuesOf<I, V>(t: { read [I]: V }): { V }
     local values = {}
@@ -174,24 +168,24 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
         end)
 
         for _, name in Preferences.DevToolsOpen do
-            DeveloperTools:SetToolEnabled(name, true)
+            tools.setOpen(name, true)
         end
 
         local edFile = json.parse(fs.read("@project/phoenix.editor") :: string) :: { [string]: JsonEncodable }
 
         if edFile.OpenDocuments then
             for _, doc in edFile.OpenDocuments :: { string } do
-                DeveloperTools:OpenTextDocument(doc, 1, false)
+                tools.editTextFile(doc, 1, false)
             end
         end
 
         if edFile.Breakpoints then
             for _, breakpointsInfo in edFile.Breakpoints :: { BreakpointsData } do
-                DeveloperTools:SetDocumentBreakpoints(breakpointsInfo.File, assert(breakpointsInfo.Breakpoints))
+                tools.setVisualBreakpoints(breakpointsInfo.File, assert(breakpointsInfo.Breakpoints))
 
                 local dictionary = {}
                 for _, bp in breakpointsInfo.Breakpoints do
-                    dictionary[bp.Line] = bp
+                    dictionary[bp.line] = bp
                 end
 
                 Breakpoints[breakpointsInfo.File] = dictionary
@@ -220,7 +214,7 @@ end
 local ShowedAutosaveDelayedMessage = false
 
 function ProjectEditing.Render(DeltaTime: number)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     CommonUI.RenderMainMenuBar(DeltaTime)
     CommonUI.RenderViewport(DeltaTime)
@@ -254,7 +248,7 @@ function ProjectEditing.Render(DeltaTime: number)
         end
     end
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 function ProjectEditing.Leave(NextStage: Types.Stage)
@@ -264,7 +258,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
 
     if NextStage == "ProjectPlaying" then
         LastSelectedInEditMode = DeveloperTools:GetExplorerSelections()
-        DeveloperTools:SaveTextDocuments()
+        tools.saveOpenTextFiles()
 
         if Preferences.ClearOutputOnPlaytest then
             table.clear(Output.Log)
@@ -273,7 +267,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
         return
     end
 
-    local openDocuments = DeveloperTools:GetOpenTextDocuments()
+    local openDocuments = tools.allOpenTextFiles()
 
     local edFile = json.parse(fs.read("@project/phoenix.editor") :: string) :: { [string]: JsonEncodable }
     edFile.OpenDocuments = openDocuments
@@ -289,7 +283,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
     for _, doc in openDocuments do
         local info: BreakpointsData = {
             File = doc,
-            Breakpoints = DeveloperTools:GetDocumentBreakpoints(doc)
+            Breakpoints = tools.getVisualBreakpoints(doc)
         }
 
         local hasExisting = false
@@ -311,7 +305,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
     fs.write("@project/phoenix.editor", json.encode(edFile))
     fs.remove("@project/phoenix.lock")
 
-    DeveloperTools:CloseTextDocuments()
+    tools.closeOpenTextFiles()
 
     for _, watcher in Reimport.Watchers do
         assert(watcher)

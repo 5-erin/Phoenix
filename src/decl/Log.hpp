@@ -21,7 +21,8 @@ namespace Logging
             None = 0,
             Info,
             Warning,
-            Error
+            Error,
+            count
         };
     };
 

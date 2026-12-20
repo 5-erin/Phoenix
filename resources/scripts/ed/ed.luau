@@ -3,10 +3,13 @@ local process = require("@std/process")
 local task = require("@std/task")
 local fs = require("@std/fs")
 
+local schedule = require("@phoenix/schedule")
+local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
 local engine = require("@phoenix/engine")
 local imgui = require("@phoenix/imgui")
 local json = require("@phoenix/json")
+local log = require("@phoenix/log")
 local xfs = require("@phoenix/fs")
 
 xfs.definealias("_editres", "./resources")
@@ -95,7 +98,7 @@ local function onError(err)
         errorMessage ..= "\n\nThe Editor will perform a save to the file 'resources/scenes/autosave.world', please ensure nothing important is stored at that location before proceeding."
     end
 
-    Logging:Write(errorMessage, Enum.LogType.Error)
+    log.write(errorMessage, "Error")
     engine.showMessageBox("Editor Error", errorMessage, "ok", "error")
 
     if State.Project.DataModel then
@@ -153,7 +156,7 @@ local function handleUndoRedoKeybinds()
 end
 
 local function editorFrame(State, DeltaTime)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     if not History.IsRecordingAction then
         if State.CurrentStage == "ProjectEditing" then
@@ -174,24 +177,24 @@ local function editorFrame(State, DeltaTime)
         error(`Unexpected editor stage '{ State.CurrentStage }'`)
     end
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
 local function stageUpdate(State, DeltaTime)
-    debug.zonebegin()
+    profiler.zoneBegin()
 
     local s, e = (xpcall::any)(function(State, dt)
         editorFrame(State, dt)
     end, onError, State, DeltaTime)
 
     if not s then
-        warn(`editorFrame error: {e}`)
+        log.warn(`editorFrame error: { e }`)
     end
 
-    debug.zoneend()
+    profiler.zoneEnd()
 end
 
-local EditorFrameConnection = game.OnFrameBegin:Connect(function(dt)
+local EditorFrameConnection = schedule.frame(function(dt)
     if engine.headless then
         return
     end
@@ -252,22 +255,22 @@ if table.find(Engine:GetCliArguments(), "-ed_ci") then
         print("Running Editor CI checks")
 
         task.delay(15, function()
-            warn("Potential CI stall - Exiting")
+            log.warn("Potential CI stall - Exiting")
             game:Close(1)
         end)
 
         local success = xpcall(State.CreateNewProject, function(err)
-            warn(debug.traceback(err, 1))
+            log.warn(debug.traceback(err, 1))
         end, State, false)
 
         if not success then
-            warn("Failed to create new project!")
+            log.warn("Failed to create new project!")
             game:Close(1)
             return
         end
 
         if State.CurrentStage ~= "ProjectEditing" then
-            warn(`Stage is {State.CurrentStage} and not ProjectEditing`)
+            log.warn(`Stage is {State.CurrentStage} and not ProjectEditing`)
             game:Close(1)
             return
         end
@@ -284,7 +287,7 @@ local loadProjectIndex = table.find(Engine:GetCliArguments(), "--project")
 if loadProjectIndex then
     local name = Engine:GetCliArguments()[loadProjectIndex + 1]
     if not name then
-        Logging:Write("`--project` specified without the project name!", Enum.LogType.Error)
+        log.error("`--project` specified without the project name!")
     else
         local checkPath = xfs.resolvepathabsolute(`{ Preferences.ProjectsDirectory }/{ name }`)
 

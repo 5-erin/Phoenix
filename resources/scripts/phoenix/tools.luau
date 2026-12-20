@@ -18,13 +18,13 @@ type tools = {
     --- Closes all opened text files.
     read closeOpenTextFiles: ((  ) -> ()),
     --- Open a text file in the text editor.
-    read editTextFile: (( path: string ) -> ()),
+    read editTextFile: (( path: string, line: number?, focus: boolean? ) -> ()),
     --- Gets a list of all visual breakpoints on a text file at the time of the function call.
     read getVisualBreakpoints: (( file: string ) -> ({ Breakpoint })),
     --- Returns whether a specific tool is open.
     read isOpen: (( tool: Tool ) -> (boolean)),
     --- Returns a list of all tools.
-    read names: { Tool },
+    read names: { read Tool },
     --- Saves all open text files.
     read saveOpenTextFiles: ((  ) -> ()),
     --- Sets a specific tool to be opened or closed.
