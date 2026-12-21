@@ -13,10 +13,8 @@ local remap = {
     [6] = "Six",
     [7] = "Seven",
     [8] = "Eight",
-    [9] = "Nine"
+    [9] = "Nine",
 }
-
-local print = appendlog or print
 
 while #str > 1 do
     local knstart = #("#define GLFW_KEY_") + 1
@@ -53,8 +51,4 @@ while #str > 1 do
     print(`    "{keyname}",`)
 
     str = str:sub(assert((str:find("\n"))) + 1, #str)
-end
-
-if game then
-    game:Close()
 end

@@ -1,15 +1,18 @@
 -- tests.luau, 13/08/2025
 -- Simple testing engine
 
--- Sleep for a little bit to avoid tests appearing to take several milliseconds due to initial slowdowns
+local engine = require("@phoenix/engine")
+local log = require("@phoenix/log")
+
 local task = require("@std/task")
 local fs = require("@std/fs")
 
+-- Sleep for a little bit to avoid tests appearing to take several milliseconds due to initial slowdowns
 task.wait(0.04)
 
 task.delay(15, function()
-    --warn("Tests appear to have hung - exiting")
-    --game:Close(1)
+    log.warn("Tests appear to have hung - exiting")
+    engine.exit(1)
 end)
 
 local start = os.clock()
@@ -160,7 +163,7 @@ end
 
 discoverTests(testEntries, tests)
 
-appendlog(`\n\n`)
+log.write(`\n\n`, Enum.LogType.None)
 print(`Running { testCount } tests...\n\n\n`)
 
 local succeeded = 0
@@ -195,16 +198,16 @@ local function runTests(t: TestsNode, depth)
 
 			if success then
 				succeeded += 1
-				appendlog(`Succeeded ({mstimestr})`)
+				log.write(`Succeeded ({mstimestr})`, Enum.LogType.None)
 			else
 				local errm = if typeof(errd) == "table" then errd[1] else errd
 				local failReasonStartPos = errm:find("FAILTEST:")
 
 				if failReasonStartPos then
-					appendlog(`FAILED ({mstimestr}): {string.sub(errm, failReasonStartPos + #("FAILTEST:"), #errd[1])}`)
+					log.write(`FAILED ({mstimestr}): {string.sub(errm, failReasonStartPos + #("FAILTEST:"), #errd[1])}`, Enum.LogType.None)
 					failed += 1
 				else
-					appendlog("\n")
+					print("")
 					error(`TESTING ERROR: A test or the framework threw an unexpected error\n`
 						.. `Test {index}: "{entry.Name}"\n`
 						.. `Error:\n{errm}\n-- End caught exception --`)
@@ -219,7 +222,7 @@ end
 
 runTests(tests, 0)
 
-appendlog("\n")
+print("")
 print("Finished testing.")
 print(`{succeeded} succeeded, {failed} failed`)
 
@@ -233,9 +236,9 @@ elseif testCount == 0 then
 	print("No tests :/")
 end
 
-appendlog("\n\n")
+print("\n")
 print(`Testing session took { os.clock() - start } seconds. Tests themselves took { totaltesttime } seconds in total`)
 
-appendlog("\n\n\n");
+print("\n\n");
 
-game:Close(if failed == 0 then 0 else 1)
+engine.exit(if failed == 0 then 0 else 1)

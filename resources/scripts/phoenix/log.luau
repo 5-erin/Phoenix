@@ -15,7 +15,7 @@ type log = {
     --- Log a warning
     read warn: (message: string) -> (),
     --- Log a message
-    read write: (message: string, kind: Kind, extraTags: string?) -> ()
+    read write: (message: string, kind: EnumLogType, extraTags: string?) -> ()
 }
 
 local function load(): log

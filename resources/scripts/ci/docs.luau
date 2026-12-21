@@ -6,12 +6,13 @@ local task = require("@std/task")
 -- local json = require("@std/json")
 local fs = require("@std/fs")
 
+local engine = require("@phoenix/engine")
 local json = require("@phoenix/json")
 local log = require("@phoenix/log")
 
 task.delay(60, function()
     log.warn("Docgen appears to have hung - exiting")
-    game:Close(1)
+    engine.exit(1)
 end)
 
 -- game:GetService("ScriptEngine"):SetVMAllowedExecutionTime(_VMNAME, 60)
@@ -901,38 +902,6 @@ for _, name in orderedDatatypes do
     documentDatatype(name)
 end
 
-local orderedComponents = keysOf(apiDump.GameObject.Components)
-table.sort(orderedComponents)
-table.insert(orderedComponents, 1, "GameObject")
-
-for _, k in orderedComponents do
-    local v = apiDump.GameObject.Components[k]
-    local vd = docComments.GameObject.Components[k]
-
-    if k == "GameObject" then
-        continue
-    end
-
-    components ..= `## \`{ k }\`\n\n`
-
-    if not vd then
-        docWarn(`No docs for Component '{ k }'`)
-        continue
-    end
-
-    if vd.Description then
-        local desc = if typeof(vd.Description) == "table" then "* " .. table.concat(vd.Description, "\n* ") else vd.Description
-        components ..= desc
-
-        documentationData[`@phoenix/globaltype/Ec{ k }`] = {
-            documentation = desc
-        }
-        components ..= "\n\n"
-    end
-
-    components ..= dumpReflectionApi(v, vd, k)
-end
-
 local function documentLibrary(name, definitionsFile: string, isPhoenix: boolean): string
     if name == "GameObject" then
         return ""
@@ -1105,5 +1074,5 @@ print("Docs CI finish\n\n\n\n\n")
 
 if not _G.LspDefinitionsGeneratorDoNotShutdown then
     -- close when we're done
-    -- game:Close(if docgenWarned then 1 else 0)
+    engine.exit(if docgenWarned then 1 else 0)
 end

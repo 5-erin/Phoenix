@@ -5,6 +5,9 @@
 
 local pathlib = require("@std/path")
 
+local engine = require("@phoenix/engine")
+local xfs = require("@phoenix/fs")
+
 local processlib = {}
 
 --- How a child process's standard streams should be handled:
@@ -72,12 +75,12 @@ export type Pathlike = pathlib.Pathlike
 
 --- Returns the current user's home directory as a `Path`.
 function processlib.homedir(): Path
-    return pathlib.parse(phoenix.fs.home())
+    return pathlib.parse(xfs.home())
 end
 
 --- Returns the current working directory as a `Path`.
 function processlib.cwd(): Path
-    return pathlib.parse(phoenix.fs.cwd())
+    return pathlib.parse(xfs.cwd())
 end
 
 --- Runs the program given by `args[1]` with the remaining entries as arguments.
@@ -89,7 +92,7 @@ end
 --- Runs `command` through the system shell. Returns the process result.
 function processlib.system(command: string, options: ProcessSystemOptions?): ProcessResult
     return {
-        stdout = phoenix.fs.execute(command),
+        stdout = xfs.execute(command),
         stderr = "",
 
         ok = true,
@@ -100,7 +103,7 @@ end
 
 --- Exits the current process with the given `exitcode`.
 function processlib.exit(exitcode: number): never
-    game:Close(exitcode)
+    engine.exit(exitcode)
 
     coroutine.wrap(function(curr)
         coroutine.close(curr)
@@ -109,11 +112,9 @@ function processlib.exit(exitcode: number): never
     return nil :: never
 end
 
-local Engine = game:GetService("Engine")
-
 --- Returns the path of the currently running lute executable as a `Path`.
 function processlib.execPath(): Path
-    return pathlib.parse(Engine:GetCliArguments()[1])
+    return pathlib.parse(engine.launchArguments[1])
 end
 
 --- Registers `callback` to be called whenever `signal` is delivered to this process.
@@ -129,7 +130,7 @@ function processlib.pid(): number
 end
 
 -- re-exports
-processlib.args = Engine:GetCliArguments()
+processlib.args = engine.launchArguments
 processlib.env = {} :: { string }
 
 return table.freeze(processlib)

@@ -2728,7 +2728,7 @@
           },
           "write": {
             "Description": "Log a message",
-            "Type": "(message: string, kind: Kind, extraTags: string?) -> ()"
+            "Type": "(message: string, kind: EnumLogType, extraTags: string?) -> ()"
           }
         }
       },
