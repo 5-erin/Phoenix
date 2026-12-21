@@ -1,0 +1,15 @@
+PHOENIXF
+#Asset Material
+#Date 21-12-2026
+
+{
+  "BilinearFiltering": true,
+  "ColorMap": "./resources/textures/heretics-defeated.png",
+  "HasTranslucency": false,
+  "MetallicRoughnessMap": "phoenix://textures/White",
+  "PolygonMode": 0,
+  "Shader": "phoenix://shaders/worldUber.shp",
+  "Uniforms": null,
+  "specExponent": 32.0,
+  "specMultiply": 0.5
+}

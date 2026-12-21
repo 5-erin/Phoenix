@@ -69,6 +69,10 @@ for i = 1, HERETIC_COUNT do
     world:set(her, Heretic, { attackTime = ATTACK_LENGTH, attackDirection = vector.zero, lastAttacked = os.clock(), spotted = 0 })
 end
 
+local winScreen = world:entity()
+local winMesh = world:set(winScreen, ecs.Mesh, { asset = "phoenix://meshes/Cube", opacity = 1, material = "heretics-defeated", tint = Color.new(1, 1, 1) })
+world:set(winScreen, ecs.Transform, Matrix.identity)
+
 print("")
 print("Names:")
 
@@ -185,8 +189,11 @@ local function tickLamb(dt: number)
     world:set(camera, ecs.Transform, Matrix.lookAt(lambNow.Translation + vector.create(0, 5, 5), lambNow.Translation))
 end
 
+local won = false
+local winTime = 0
+
 local function tickHeretics(dt: number)
-    if lambHealth.current <= 0 then
+    if won or lambHealth.current <= 0 then
         return
     end
 
@@ -237,12 +244,23 @@ local function tickHeretics(dt: number)
 
     if not anyAlive then
         floorMesh.tint = Color.new(0, 1, 0)
+        won = true
+        winTime = os.clock()
     end
 end
 
 schedule.frame(function(dt)
     tickLamb(dt)
     tickHeretics(dt)
+
+    local sinceWon = os.clock() - winTime
+
+    if won and sinceWon < 3 then
+        world:set(winScreen, ecs.Transform, world:get(camera, ecs.Transform) * Matrix.translated(0, 0, -math.sin(sinceWon)))
+        winMesh.opacity = math.sin(sinceWon / 2)
+    else
+        world:set(winScreen, ecs.Transform, Matrix.translated(0, 100, 0))
+    end
 
     imgui.begin("Entity report")
 
