@@ -11,7 +11,17 @@ static int schedule_frame(lua_State* L)
     ScriptEngine::StateUserdata* vmud = (ScriptEngine::StateUserdata*)lua_getthreaddata(lua_mainthread(L));
     vmud->VM->PerFrame.push_back(lua_ref(L, 1));
 
-    return 0;
+    // TODO.
+    lua_pushcfunction(
+        L,
+        [](lua_State*)
+        {
+            return 0;
+        },
+        "disconnect"
+    );
+
+    return 1;
 }
 
 static const luaL_Reg schedule_funcs[] = {

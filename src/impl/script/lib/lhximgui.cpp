@@ -1190,6 +1190,16 @@ static int imgui_setclipboardtext(lua_State* L)
     return 0;
 }
 
+static int imgui_windowClicked(lua_State* L)
+{
+    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(luaL_checkinteger(L, 1)))
+        lua_pushboolean(L, true);
+    else
+        lua_pushboolean(L, false);
+
+    return 1;
+}
+
 static luaL_Reg imgui_funcs[] = {
     { "begin", imgui_begin },
     { "endw", imgui_end },
@@ -1273,6 +1283,7 @@ static luaL_Reg imgui_funcs[] = {
     { "rgbedit", imgui_rgbedit },
     { "rgbaedit", imgui_rgbaedit },
     { "setclipboardtext", imgui_setclipboardtext },
+    { "windowClicked", imgui_windowClicked },
     { NULL, NULL }
 };
 

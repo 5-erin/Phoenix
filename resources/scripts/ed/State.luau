@@ -1,11 +1,4 @@
 -- State.luau, 30/05/2026
-local ScriptEngine = game:GetService("ScriptEngine")
-local AssetManager = game:GetService("AssetManager")
-local PlayerInput = game:GetService("PlayerInput")
-local Workspace = game:GetService("Workspace")
-local History = game:GetService("History")
-local Engine = game:GetService("Engine")
-
 local ExternalCodeEditor = require("@ed/ExternalCodeEditor")
 local Configuration = require("@ed/Configuration")
 local Preferences = require("@ed/Preferences")
@@ -14,8 +7,10 @@ local Types = require("@ed/Types")
 local version = require("@phoenix/version")
 local engine = require("@phoenix/engine")
 local imgui = require("@phoenix/imgui")
+local input = require("@phoenix/input")
 local json = require("@phoenix/json")
-local fs = require("@phoenix/fs")
+local log = require("@phoenix/log")
+local xfs = require("@phoenix/xfs")
 
 export type CachedProjectInfo = {
     Name: string,
@@ -49,8 +44,7 @@ ScriptEngine:SetVMAllowedExecutionTime(_VMNAME, 0)
 ScriptEngine:DetachDebuggerFromVM(_VMNAME)
 
 local function saveRecents(State: StateType)
-    -- TODO: fix cast
-    fs.write(Configuration.RecentProjectsPath, json.encode(State.RecentProjects))
+    xfs.write(Configuration.RecentProjectsPath, json.encode(State.RecentProjects))
 end
 
 local function saveToRecents(State: StateType, Path: string)
@@ -71,14 +65,14 @@ local function saveToRecents(State: StateType, Path: string)
 end
 
 local function createNewProject_(State: StateType)
-    if not fs.isdirectory(Preferences.ProjectsDirectory) then
-        fs.mkdir(Preferences.ProjectsDirectory)
+    if not xfs.isdirectory(Preferences.ProjectsDirectory) then
+        xfs.mkdir(Preferences.ProjectsDirectory)
     end
 
     local name = "New Project "
     local nameIndex = 1
 
-    while fs.isdirectory(`{ Preferences.ProjectsDirectory }/{ name .. nameIndex }`) do
+    while xfs.isdirectory(`{ Preferences.ProjectsDirectory }/{ name .. nameIndex }`) do
         nameIndex += 1
 
         if nameIndex > 99 then
@@ -91,13 +85,13 @@ local function createNewProject_(State: StateType)
     State.Project.IsTempPath = true
 
     local fullPath = `{ Preferences.ProjectsDirectory }/{ State.Project.Name }`
-    fs.mkdir(fullPath)
+    xfs.mkdir(fullPath)
 
-    fs.definealias("project", fullPath)
-    fs.definealias("_projres", "@project/resources")
-    fs.setunqualifiedroot("@project/")
+    xfs.definealias("project", fullPath)
+    xfs.definealias("_projres", "@project/resources")
+    xfs.setunqualifiedroot("@project/")
 
-    fs.write("@project/phoenix.conf", json.encode({
+    xfs.write("@project/phoenix.conf", json.encode({
         GameTitle = State.Project.Name,
         ResourcesDirectory = "resources/",
         RootScene = "scenes/root.world",
@@ -110,42 +104,42 @@ local function createNewProject_(State: StateType)
             EditorBuild = Configuration.EditorBuild,
         },
     }))
-    fs.write("@project/phoenix.editor", "{}")
+    xfs.write("@project/phoenix.editor", "{}")
 
-    fs.mkdir("@_projres")
-    fs.mkdir("@_projres/materials")
-    fs.mkdir("@_projres/scenes")
-    fs.mkdir("@_projres/sounds")
-    fs.mkdir("@_projres/shaders")
-    fs.mkdir("@_projres/shaders/include")
-    fs.mkdir("@_projres/scripts")
-    fs.mkdir("@_projres/textures")
+    xfs.mkdir("@_projres")
+    xfs.mkdir("@_projres/materials")
+    xfs.mkdir("@_projres/scenes")
+    xfs.mkdir("@_projres/sounds")
+    xfs.mkdir("@_projres/shaders")
+    xfs.mkdir("@_projres/shaders/include")
+    xfs.mkdir("@_projres/scripts")
+    xfs.mkdir("@_projres/textures")
 
-    fs.write("@_projres/scripts/Main.luau", "print(\"Hello, World!\")\n")
+    xfs.write("@_projres/scripts/Main.luau", "print(\"Hello, World!\")\n")
 
     for _, v in { "Smooth", "Checkered", "error" } do
-        fs.copy(`@_editres/materials/{v}.mtl`, `@_projres/materials/{v}.mtl`)
+        xfs.copy(`@_editres/materials/{v}.mtl`, `@_projres/materials/{v}.mtl`)
     end
 
-    fs.copy("@_editres/textures/Sky1", "@_projres/textures/Sky1")
-    fs.copy("@_editres/textures/image-placeholder.png", "@_projres/textures/image-placeholder.png")
-    fs.copy(Configuration.GetLogo(), "@project/icon.png")
+    xfs.copy("@_editres/textures/Sky1", "@_projres/textures/Sky1")
+    xfs.copy("@_editres/textures/image-placeholder.png", "@_projres/textures/image-placeholder.png")
+    xfs.copy(Configuration.GetLogo(), "@project/icon.png")
 
-    local configFile = assert(fs.read("@_editres/scripts/defaultconfig.luau"))
+    local configFile = assert(xfs.read("@_editres/scripts/defaultconfig.luau"))
     local substitutions = 0
-    configFile, substitutions = string.gsub(configFile, "__STANDARD__", fs.resolvepathabsolute(Configuration.StdPath))
+    configFile, substitutions = string.gsub(configFile, "__STANDARD__", xfs.resolvepathabsolute(Configuration.StdPath))
 
     if substitutions == 0 then
-        warn(`Failed to link @std`)
+        log.warn(`Failed to link @std`)
     end
 
-    configFile, substitutions = string.gsub(configFile, "__PHOENIX__", fs.resolvepathabsolute(Configuration.PhoenixPath))
+    configFile, substitutions = string.gsub(configFile, "__PHOENIX__", xfs.resolvepathabsolute(Configuration.PhoenixPath))
 
     if substitutions == 0 then
-        warn(`Failed to link @phoenix`)
+        log.warn(`Failed to link @phoenix`)
     end
 
-    fs.write("@_projres/scripts/.config.luau", configFile)
+    xfs.write("@_projres/scripts/.config.luau", configFile)
 
     local dm = GameObject.fromTemplate("DataModel")
     local projWp = GameObject.fromTemplate("Workspace")
@@ -186,12 +180,12 @@ end
 local function migrateMaterialsRecursive(start)
     local migrated = 0
 
-    for path, kind in fs.listdir(start) do
+    for path, kind in xfs.listdir(start) do
         if kind == "f" then
-            local contents, error = fs.read(path)
+            local contents, error = xfs.read(path)
 
             if not contents then
-                warn(`Failed to read { path } for material migration: { error }`)
+                log.warn(`Failed to read { path } for material migration: { error }`)
                 continue
             end
 
@@ -211,12 +205,12 @@ local function migrateMaterialsRecursive(start)
             didMigrate = didMigrate or subs > 0
 
             if didMigrate then
-                local writeSuccess, writeError = pcall(fs.write, path, contents, false)
+                local writeSuccess, writeError = pcall(xfs.write, path, contents, false)
 
                 if writeSuccess then
                     migrated += 1
                 else
-                    warn(`Failed to migrate { path }: { writeError }`)
+                    log.warn(`Failed to migrate { path }: { writeError }`)
                 end
             end
 
@@ -233,20 +227,20 @@ local function handleMaterialMigration(config: any)
         return
     end
 
-    warn("Migrating materials...")
+    log.warn("Migrating materials...")
     local migrated = migrateMaterialsRecursive("materials/")
     print(`Successfully migrated { migrated } materials`)
 end
 
 local function handleStdAliasMigration(config: any)
-    if not isFileEditorBuildAtLeast(config, 6) or isFileEditorBuildAtLeast(config, 7) or not fs.isfile("scripts/.config.luau") then
+    if not isFileEditorBuildAtLeast(config, 6) or isFileEditorBuildAtLeast(config, 7) or not xfs.isfile("scripts/.config.luau") then
         return
     end
 
-    local oldStdPath = fs.resolvepathabsolute("@_editres/scripts/ed/LuteStd/Std")
-    local newStdPath = fs.resolvepathabsolute(Configuration.StdPath)
+    local oldStdPath = xfs.resolvepathabsolute("@_editres/scripts/ed/LuteStd/Std")
+    local newStdPath = xfs.resolvepathabsolute(Configuration.StdPath)
 
-    local configContents = assert(fs.read("scripts/.config.luau"))
+    local configContents = assert(xfs.read("scripts/.config.luau"))
     local substitutions = 0
     configContents, substitutions = string.gsub(configContents, oldStdPath, newStdPath)
 
@@ -256,10 +250,10 @@ local function handleStdAliasMigration(config: any)
     elseif string.find(configContents, "std = \"") == nil then
         print("No migration made for @std alias path because it was not present")
     else
-        warn(`Failed to migrate @std alias path: No substitutions made for "{ oldStdPath }" -> "{ newStdPath }"`)
+        log.warn(`Failed to migrate @std alias path: No substitutions made for "{ oldStdPath }" -> "{ newStdPath }"`)
     end
 
-    fs.write("scripts/.config.luau", configContents)
+    xfs.write("scripts/.config.luau", configContents)
 end
 
 local function handleCheckeredAndSmoothMigration(config: any)
@@ -270,15 +264,15 @@ local function handleCheckeredAndSmoothMigration(config: any)
     local checkered = "materials/Checkered.mtl"
     local smooth = "materials/Smooth.mtl"
 
-    if fs.isfile(checkered) then
-        fs.remove(checkered)
-        fs.copy("phoenix://" .. checkered, checkered)
+    if xfs.isfile(checkered) then
+        xfs.remove(checkered)
+        xfs.copy("phoenix://" .. checkered, checkered)
         print("Migrated the 'Checkered' material.")
     end
 
-    if fs.isfile(smooth) then
-        fs.remove(smooth)
-        fs.copy("phoenix://" .. smooth, smooth)
+    if xfs.isfile(smooth) then
+        xfs.remove(smooth)
+        xfs.copy("phoenix://" .. smooth, smooth)
         print("Migrated the 'Smooth' material.")
     end
 end
@@ -322,10 +316,10 @@ local function handleEmbeddedFilesMigration(config: any)
     }
 
     for _, file in embeddedFiles do
-        local content = fs.read(file)
+        local content = xfs.read(file)
 
         if content and #content == 0 then
-            fs.remove(file)
+            xfs.remove(file)
             print(`Removed stub '{ file }'`)
         end
     end
@@ -350,12 +344,12 @@ local function openProject_(State: StateType, ManualPath: string?)
 
         imgui.text("Projects")
 
-        for proj, type in fs.listdir(Preferences.ProjectsDirectory) do
+        for proj, type in xfs.listdir(Preferences.ProjectsDirectory) do
             if type ~= "d" then
                 continue
             end
 
-            local conf = fs.read(proj .. "/phoenix.conf")
+            local conf = xfs.read(proj .. "/phoenix.conf")
             local name: string? = nil
 
             if conf then
@@ -394,7 +388,7 @@ local function openProject_(State: StateType, ManualPath: string?)
 
     local projectPath = `{ Preferences.ProjectsDirectory }/{ assert(path) }`
 
-    if fs.isfile(`{ projectPath }/phoenix.lock`) then
+    if xfs.isfile(`{ projectPath }/phoenix.lock`) then
         local choice = engine.showMessageBox(
             "Conflict",
             "The project appears to already be open in another instance of the Editor.\n "
@@ -408,22 +402,22 @@ local function openProject_(State: StateType, ManualPath: string?)
         end
     end
 
-    fs.write(`{ projectPath }/phoenix.lock`, "This file is just here to mark that the project is open in another instance of the Editor")
+    xfs.write(`{ projectPath }/phoenix.lock`, "This file is just here to mark that the project is open in another instance of the Editor")
 
-    fs.definealias("project", projectPath)
-    fs.definealias("_projres", "@project/resources")
-    fs.setunqualifiedroot("@project/")
+    xfs.definealias("project", projectPath)
+    xfs.definealias("_projres", "@project/resources")
+    xfs.setunqualifiedroot("@project/")
     assert(path)
 
-    if not fs.isdirectory("@project") then
-        error(`Directory for project '{ path }' not found: '{ fs.resolvepathabsolute("@project") }'`)
+    if not xfs.isdirectory("@project") then
+        error(`Directory for project '{ path }' not found: '{ xfs.resolvepathabsolute("@project") }'`)
     end
 
-    if not fs.isfile("@project/phoenix.editor") then
-        fs.write("@project/phoenix.editor", "{}")
+    if not xfs.isfile("@project/phoenix.editor") then
+        xfs.write("@project/phoenix.editor", "{}")
     end
 
-    local config = json.parse(assert(fs.read("@project/phoenix.conf")))
+    local config = json.parse(assert((xfs.read("@project/phoenix.conf"))))
     assert(typeof(config) == "table", "Configuration file is corrupt")
 
     handleMaterialMigration(config)
@@ -469,7 +463,7 @@ local function openProject_(State: StateType, ManualPath: string?)
         newWorkspace.Parent = State.Project.DataModel
 
         State.Project.Workspace = newWorkspace
-        warn("Re-created Workspace")
+        log.warn("Re-created Workspace")
     end
 
     assert(State.Project.Workspace)
@@ -479,7 +473,7 @@ local function openProject_(State: StateType, ManualPath: string?)
         cam.Parent = State.Project.Workspace
         State.Project.Workspace.SceneCamera = cam
 
-        warn("Re-created camera")
+        log.warn("Re-created camera")
     end
 
     State.Project.DataModel:GetService("Environment")
@@ -503,7 +497,7 @@ local function openProject_(State: StateType, ManualPath: string?)
     ScriptEngine:SetVMAllowedExecutionTime(Configuration.GameEditingVMName, Preferences.ScriptAllowedExecutionTime)
 
     State.Project.DataModel.LiveScripts = module
-    State.Project.HasGitRepository = fs.isdirectory("@project/.git")
+    State.Project.HasGitRepository = xfs.isdirectory("@project/.git")
 
     if Preferences.AutoLaunchCodeEditorOnProjectOpen then
         ExternalCodeEditor.Open(State.Project.Name)
@@ -519,7 +513,7 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
     local succeeded, errorMessage
 
     if not firstAttempt then
-        firstAttempt = fs.promptsave()
+        firstAttempt = xfs.promptsave()
 
         if not firstAttempt then
             succeeded = false
@@ -529,7 +523,7 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
 
     if firstAttempt then
         local modifiedDate, modifiedDateError = pcall(function()
-            local conf = json.parse(assert(fs.read("@project/phoenix.conf")))
+            local conf = json.parse(assert((xfs.read("@project/phoenix.conf"))))
             assert(typeof(conf) == "table", `config was a { typeof(conf) } and not a table`);
 
             conf.Saved = {
@@ -537,9 +531,9 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
                 EngineVersion = version.readable,
                 EditorBuild = Configuration.EditorBuild,
             }
-            fs.write("@project/phoenix.conf", json.encode(conf :: JsonEncodable));
+            xfs.write("@project/phoenix.conf", json.encode(conf :: JsonEncodable));
 
-            local edconf = json.parse(assert(fs.read("@project/phoenix.editor")))
+            local edconf = json.parse(assert((xfs.read("@project/phoenix.editor"))))
             assert(typeof(edconf) == "table", `editor config was a { typeof(conf) } and not a table`);
 
             edconf.Saved = {
@@ -547,11 +541,11 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
                 EngineVersion = version.readable,
                 Time = os.time(),
             }
-            fs.write("@project/phoenix.editor", json.encode(edconf :: JsonEncodable))
+            xfs.write("@project/phoenix.editor", json.encode(edconf :: JsonEncodable))
         end)
 
         if not modifiedDate then
-            warn(`Failed to set the Saved date for Project { fs.resolvepath("@project/phoenix.conf") }: { modifiedDateError }`)
+            log.warn(`Failed to set the Saved date for Project { xfs.resolvepath("@project/phoenix.conf") }: { modifiedDateError }`)
         end
 
         succeeded, errorMessage = AssetManager:SaveScene({ datamodel }, firstAttempt)
@@ -566,16 +560,16 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
     while true do
         if engine.showMessageBox(
             "Retry?",
-            `Failed to save to {if path then fs.resolvepathabsolute(path) else "path"} because of error: { errorMessage }\n\n Select another path and retry?`,
+            `Failed to save to {if path then xfs.resolvepathabsolute(path) else "path"} because of error: { errorMessage }\n\n Select another path and retry?`,
             "yesno",
             "error",
             1
         ) == 0 then
-            warn("Gave up trying to save")
+            log.warn("Gave up trying to save")
             return
         end
 
-        path = fs.promptsave()
+        path = xfs.promptsave()
         if not path then
             errorMessage = "You did not select a save path"
             continue
@@ -623,29 +617,29 @@ local State: StateType = {
     end,
 
     OpenProject = function(State: StateType, ManualPath: string?)
-        PlayerInput.Cursor = Enum.Cursor.NotAllowed
+        input.setCursorIcon(Enum.Cursor.NotAllowed)
 
         xpcall(openProject_, function(err)
             local errorMessage = "Failed to open project: " .. tostring(err)
-            warn("Failed to open project: " .. tostring(err))
+            log.warn("Failed to open project: " .. tostring(err))
 
             engine.showMessageBox("Failed to open project", errorMessage, "ok", "error")
             State.CurrentStage = "SelectProject"
         end, State, ManualPath)
 
-        PlayerInput.Cursor = Enum.Cursor.Arrow
-        State.LastAutosaved = game.Time
+        input.setCursorIcon(Enum.Cursor.Arrow)
+        State.LastAutosaved = os.clock()
     end,
 
     CreateNewProject = function(State: StateType, Catch: boolean?)
         if Catch == nil or Catch == true then
-            PlayerInput.Cursor = Enum.Cursor.NotAllowed
+            input.setCursorIcon(Enum.Cursor.NotAllowed)
 
             xpcall(createNewProject_, function(err)
                 engine.showMessageBox("Failed to create project", "Failed to create new project: " .. tostring(err), "ok", "error")
             end, State)
 
-            PlayerInput.Cursor = Enum.Cursor.Arrow
+            input.setCursorIcon(Enum.Cursor.Arrow)
         else
             createNewProject_(State)
         end

@@ -43,8 +43,33 @@ static int engine_showMessageBox(lua_State* L)
     return 1;
 }
 
+static int engine_setWindowTitle(lua_State* L)
+{
+    const char* title = luaL_checkstring(L, 1);
+    Engine* engine = Engine::Get();
+
+    if (!engine->IsHeadlessMode)
+        glfwSetWindowTitle(glfwGetCurrentContext(), title);
+
+    return 0;
+}
+
+static int engine_exit(lua_State* L)
+{
+    int exitCode = luaL_optinteger(L, 1, 0);
+    Engine* engine = Engine::Get();
+
+    if (engine->ExitCode == 0)
+        engine->ExitCode = exitCode;
+
+    engine->Close();
+    return 0;
+}
+
 static const luaL_Reg engine_funcs[] = {
     { "showMessageBox", engine_showMessageBox },
+    { "setWindowTitle", engine_setWindowTitle },
+    { "exit", engine_exit },
     { NULL, NULL }
 };
 
@@ -56,6 +81,17 @@ int luhxopen_engine(lua_State* L)
 
     lua_pushboolean(L, engine->IsHeadlessMode);
     lua_setfield(L, -2, "headless");
+
+    lua_createtable(L, engine->argc, 0);
+
+    for (int i = 0; i < engine->argc; i++)
+    {
+        lua_pushstring(L, engine->argv[i]);
+        lua_rawseti(L, -2, i + 1);
+    }
+
+    lua_setreadonly(L, -1, true);
+    lua_setfield(L, -2, "launchArguments");
 
     lua_setreadonly(L, -1, true);
     return 1;

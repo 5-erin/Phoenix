@@ -3,6 +3,7 @@ local ProjectPlaying = {}
 
 local profiler = require("@phoenix/profiler")
 local tools = require("@phoenix/tools")
+local input = require("@phoenix/input")
 local log = require("@phoenix/log")
 
 local Configuration = require("@ed/Configuration")
@@ -50,7 +51,7 @@ ScriptEngine.BreakpointMoved:Connect(function(Script, OriginalLine, NewLine)
 end)
 
 function ProjectPlaying.Enter(_prev)
-    PlayerInput.Cursor = Enum.Cursor.NotAllowed
+    input.setCursorIcon(Enum.Cursor.NotAllowed)
 
     State.PlaytestRestoreState = State.Project.DataModel
 
@@ -69,8 +70,6 @@ function ProjectPlaying.Enter(_prev)
     ScriptEngine:CreateVM(Configuration.PlaytestVMName)
     ScriptEngine:SetVMAllowedExecutionTime(Configuration.PlaytestVMName, Preferences.ScriptAllowedExecutionTime)
 
-    GameObject.clearAllComponentDefinitions()
-
     if Preferences.DebuggerEnabled then
         for scriptPath, breakpointsForScript in ProjectEditing.Breakpoints do
             for _, breakpoint in valuesOf(breakpointsForScript) do
@@ -82,7 +81,7 @@ function ProjectPlaying.Enter(_prev)
                 )
 
                 if realLine == -1 then
-                    warn(`Failed to apply breakpoint { scriptPath }:{ breakpoint.Line } at playtest start`)
+                    log.warn(`Failed to apply breakpoint { scriptPath }:{ breakpoint.Line } at playtest start`)
                 elseif realLine ~= breakpoint.Line then
                     breakpointsForScript[breakpoint.Line] = nil
                     breakpointsForScript[realLine] = breakpoint
@@ -103,7 +102,7 @@ function ProjectPlaying.Enter(_prev)
         projWp.SceneCamera = GameObject.fromTemplate("Camera")
         projWp.SceneCamera.Parent = projWp
         projWp.SceneCamera.Name = "Camera"
-        warn("Created playtest camera")
+        log.warn("Created playtest camera")
     end
 
     GameClosedConnection = State.Project.DataModel.Closing:Connect(function()
@@ -114,7 +113,7 @@ function ProjectPlaying.Enter(_prev)
         State.ChangeStageTo("ProjectEditing")
     end)
 
-    PlayerInput.Cursor = Enum.Cursor.Arrow
+    input.setCursorIcon(Enum.Cursor.Arrow)
     return State.Project.DataModel -- Connect to the Project's datamodel `.OnFrameBegin`
 end
 
@@ -132,7 +131,7 @@ function ProjectPlaying.Leave(_new)
 
     ScriptEngine:CloseVM(Configuration.PlaytestVMName)
 
-    PlayerInput.CursorMode = Enum.CursorMode.Normal
+    input.setCursorMode(Enum.CursorMode.Normal)
 end
 
 function ProjectPlaying.Render(DeltaTime: number)

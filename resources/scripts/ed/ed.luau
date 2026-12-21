@@ -7,7 +7,7 @@ local schedule = require("@phoenix/schedule")
 local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
 local engine = require("@phoenix/engine")
-local imgui = require("@phoenix/imgui")
+local input = require("@phoenix/input")
 local json = require("@phoenix/json")
 local log = require("@phoenix/log")
 local xfs = require("@phoenix/fs")
@@ -112,9 +112,9 @@ local WasHoldingZKeyDown = false
 local WasHoldingYKeyDown = false
 
 local function handleUndoRedoKeybinds()
-    local ctrlKeyDown = not imgui.anyitemactive() and not PlayerInput.IsKeyboardSunk and PlayerInput:IsKeyPressed(Enum.Key.LeftControl)
-    local zKeyDown    = not imgui.anyitemactive() and not PlayerInput.IsKeyboardSunk and PlayerInput:IsKeyPressed(Enum.Key.Z)
-    local yKeyDown    = not imgui.anyitemactive() and not PlayerInput.IsKeyboardSunk and PlayerInput:IsKeyPressed(Enum.Key.Y)
+    local ctrlKeyDown = input.isKeyPressed(Enum.Key.LeftControl)
+    local zKeyDown    = input.isKeyPressed(Enum.Key.Z)
+    local yKeyDown    = input.isKeyPressed(Enum.Key.Y)
 
     if ctrlKeyDown and zKeyDown then
         if not WasHoldingCtrlKeyDown or not WasHoldingZKeyDown then
@@ -194,7 +194,7 @@ local function stageUpdate(State, DeltaTime)
     profiler.zoneEnd()
 end
 
-local EditorFrameConnection = schedule.frame(function(dt)
+local disconnectEditorFrame = schedule.frame(function(dt)
     if engine.headless then
         return
     end
@@ -214,7 +214,7 @@ function State.ChangeStageTo(NewStage: Types.Stage)
     end
 
     if IsSessionJustPlaytest and NewStage ~= "ProjectPlaying" then
-        game:Close()
+        engine.exit()
         return
     end
 
@@ -236,27 +236,27 @@ function State.ChangeStageTo(NewStage: Types.Stage)
     State.CurrentStage = NewStage
 
     if NewStage == "ProjectEditing" then
-        Engine:SetWindowTitle(`Phoenix - Editing { State.Project.Name }`)
+        engine.setWindowTitle(`Phoenix - Editing { State.Project.Name }`)
     elseif NewStage == "ProjectPlaying" then
-        Engine:SetWindowTitle(`Phoenix - Playtesting { State.Project.Name }`)
+        engine.setWindowTitle(`Phoenix - Playtesting { State.Project.Name }`)
     else
-        Engine:SetWindowTitle("Phoenix")
+        engine.setWindowTitle("Phoenix")
     end
 end
 
 game:BindToClose(handleEngineShutdown)
 task.defer(checkIfLatestVersionBuilt)
 
-if table.find(Engine:GetCliArguments(), "-ed_ci") then
+if table.find(engine.launchArguments, "-ed_ci") then
     task.defer(State.ChangeStageTo, "SelectProject")
-    EditorFrameConnection:Disconnect()
+    disconnectEditorFrame()
 
     coroutine.wrap(function()
         print("Running Editor CI checks")
 
         task.delay(15, function()
             log.warn("Potential CI stall - Exiting")
-            game:Close(1)
+            engine.exit(1)
         end)
 
         local success = xpcall(State.CreateNewProject, function(err)
@@ -265,27 +265,27 @@ if table.find(Engine:GetCliArguments(), "-ed_ci") then
 
         if not success then
             log.warn("Failed to create new project!")
-            game:Close(1)
+            engine.exit(1)
             return
         end
 
         if State.CurrentStage ~= "ProjectEditing" then
             log.warn(`Stage is {State.CurrentStage} and not ProjectEditing`)
-            game:Close(1)
+            engine.exit(1)
             return
         end
 
         print("Editor CI checks done")
         State.CurrentStage = "SelectProject"
-        game:Close()
+        engine.exit()
     end)()
 else
     State.ChangeStageTo("SelectProject")
 end
 
-local loadProjectIndex = table.find(Engine:GetCliArguments(), "--project")
+local loadProjectIndex = table.find(engine.launchArguments, "--project")
 if loadProjectIndex then
-    local name = Engine:GetCliArguments()[loadProjectIndex + 1]
+    local name = engine.launchArguments[loadProjectIndex + 1]
     if not name then
         log.error("`--project` specified without the project name!")
     else
@@ -295,7 +295,7 @@ if loadProjectIndex then
             State:OpenProject(name)
         else
             if engine.headless then
-                game:Close(1)
+                engine.exit(1)
             else
                 engine.showMessageBox(
                     "Project not found",
@@ -310,7 +310,7 @@ if loadProjectIndex then
         end
     end
 
-    if table.find(Engine:GetCliArguments(), "--playtest") then
+    if table.find(engine.launchArguments, "--playtest") then
         State.ChangeStageTo("ProjectPlaying")
         IsSessionJustPlaytest = true
     end

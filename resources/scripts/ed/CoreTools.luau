@@ -1,5 +1,9 @@
 local profiler = require("@phoenix/profiler")
 local imgui = require("@phoenix/imgui")
+local input = require("@phoenix/input")
+local scene = require("@phoenix/scene")
+local world = require("@phoenix/world")
+local ecs = require("@phoenix/ecs")
 local log = require("@phoenix/log")
 
 local CoreTools = {}
@@ -128,7 +132,7 @@ local GizmoDragStartSize = vector.one
 local GizmoDragPlaneNormal = nil
 local BeganSurfaceDragAction: number? = nil
 local BeganGizmoDragAction: number? = nil
-local PrevCamPos = Workspace.SceneCamera.Transform.Translation
+local PrevCamPos = if local trans = world:find(scene.camera, ecs.Transform) then trans.Translation else vector.zero
 
 local function roundTo(n: number, x: number): number
     return math.round(n / x) * x
@@ -187,7 +191,11 @@ end
 local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderPosition: vector, ViewportRenderSize: vector, DeltaTime: number)
     assert(GizmoDragHandle)
 
-    local cam = Workspace.SceneCamera
+    local camTrans = world:find(scene.camera, ecs.Transform)
+
+    if not camTrans then
+        return
+    end
 
     local orbitSpeed = math.rad(15) -- degrees/sec
     local dx, dy = 0, 0
@@ -203,8 +211,8 @@ local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderP
         end
     end
 
-    cam.Transform *= Matrix.rotated(-dy * orbitSpeed * DeltaTime, -dx * orbitSpeed * DeltaTime, 0)
-    cam.Transform *= Matrix.rotated(0, 0, -cam.Transform:ExtractAngles().z)
+    camTrans *= Matrix.rotated(-dy * orbitSpeed * DeltaTime, -dx * orbitSpeed * DeltaTime, 0)
+    camTrans *= Matrix.rotated(0, 0, -camTrans:ExtractAngles().z)
 
     if dx ~= 0 or dy ~= 0 then
         GizmoDragStartObjectPosition = target.Transform.Translation
@@ -214,10 +222,18 @@ local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderP
     -- local rotOnly = target.Transform - target.Transform.Position
     -- local axisWorld = vector.normalize(rotOnly * axisLocal)
     -- GizmoDragPlaneNormal = vector.normalize(vector.cross(axisWorld, cam.Transform.Forward))
+
+    world:set(scene.camera, ecs.Transform, camTrans)
 end
 
 local function update(Project: Types.Project, EditorPreferences, ViewportRenderPosition: vector, ViewportRenderSize: vector, DeltaTime: number)
     if not Project.Workspace then
+        return
+    end
+
+    local camTrans = world:find(scene.camera, ecs.Transform)
+
+    if not camTrans then
         return
     end
 
@@ -231,11 +247,10 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
         end
     end
 
-    local tryingToInteract = not PlayerInput.IsMouseSunk and PlayerInput:IsMouseButtonPressed(Enum.MouseButton.Left)
+    local tryingToInteract = input.isMouseButtonPressed(Enum.MouseButton.Left)
 
-    local cam = Workspace.SceneCamera
-    local camPos = cam.Transform.Translation
-    local cpos = PlayerInput:GetCursorPosition()
+    local camPos = camTrans.Translation
+    local cpos = input.cursorPosition()
 
     local mouseVector = Workspace:ScreenPointToVector(cpos, 1000)
 
@@ -301,15 +316,15 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
 
     CoreTools.HoveringOverCamera = camObj
 
-    if not target or not Workspace.SceneCamera or target == Workspace.SceneCamera then
+    if not target or target == scene.camera then
         resetGizmo()
         return
     end
 
-    if PlayerInput:IsKeyPressed(Enum.Key.F) and not PlayerInput.IsKeyboardSunk then
+    if input.isKeyPressed(Enum.Key.F) then
         local size = target.Transform.Scale
         local pos = target.Transform.Translation - (cam.Transform.Forward * math.max(size.x, size.y, size.z) * 1.5)
-        cam.Transform = Matrix.lookAt(pos, target.Transform.Translation)
+        camTrans = world:set(scene.camera, ecs.Transform, Matrix.lookAt(pos, target.Transform.Translation))
     end
 
     local gizmoHit = if tryingToInteract
@@ -447,7 +462,7 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
             target.Transform = GizmoDragStartTransform * Matrix.translated(move)
         else
             assert(GizmoPieceToDirection[GizmoDragHandle], GizmoDragHandle:GetFullName())
-            local adjust = not PlayerInput:IsKeyPressed(Enum.Key.LeftShift)
+            local adjust = not input.isKeyPressed(Enum.Key.LeftShift)
 
             local newSize = GizmoDragStartSize + GizmoPieceToDirection[GizmoDragHandle] * (if adjust then amount else amount * 2) * math.sign(delta.x + delta.y + delta.z)
 

@@ -2,8 +2,8 @@
 
 --- Scheduling of tasks
 type schedule = {
-    --- Registers a function to run every frame
-    read frame: <R...>(f: (deltaTime: number) -> R...) -> ()
+    --- Registers a function to run every frame, returning a function that can be used to disconnect it
+    read frame: <R...>(f: (deltaTime: number) -> R...) -> () -> ()
 }
 
 local function load(): schedule

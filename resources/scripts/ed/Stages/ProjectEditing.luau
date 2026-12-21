@@ -220,11 +220,11 @@ function ProjectEditing.Render(DeltaTime: number)
     CommonUI.RenderViewport(DeltaTime)
     CoreTools.Update(State.Project, Preferences, State.ViewportRenderPosition, State.ViewportRenderSize, DeltaTime)
 
-    if (game.Time - State.LastAutosaved) / 60 > Preferences.AutosaveInterval then
+    if (os.clock() - State.LastAutosaved) / 60 > Preferences.AutosaveInterval then
         if not History.CurrentActionName then
             State:SaveProject()
             print("Autosaved")
-            State.LastAutosaved = game.Time
+            State.LastAutosaved = os.clock()
             ShowedAutosaveDelayedMessage = false
 
         elseif not ShowedAutosaveDelayedMessage then

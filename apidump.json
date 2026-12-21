@@ -511,7 +511,10 @@
         "pairSecond": "function"
       },
       "@phoenix/engine": {
+        "exit": "function",
         "headless": "boolean",
+        "launchArguments": "table",
+        "setWindowTitle": "function",
         "showMessageBox": "function"
       },
       "@phoenix/fs": {
@@ -624,6 +627,7 @@
         "treenode": "function",
         "treepop": "function",
         "urllink": "function",
+        "windowClicked": "function",
         "windowappearing": "function",
         "windowhovered": "function",
         "windowposition": "function",
@@ -634,7 +638,9 @@
         "cursorMode": "function",
         "cursorPosition": "function",
         "isKeyPressed": "function",
+        "isKeyboardSunk": "function",
         "isMouseButtonPressed": "function",
+        "isMouseSunk": "function",
         "onKeyEvent": "function",
         "onMouseEvent": "function",
         "onScroll": "function",

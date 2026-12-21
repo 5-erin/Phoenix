@@ -2,8 +2,14 @@
 
 --- Inspect and manipulate various parts of the engine
 type engine = {
+    --- Asks the engine to close. Does not interrupt the running script. Accepts an exit code. By convention, `0` is a successful exit, `1` indicates a failure
+    read exit: (exitCode: number?) -> (),
     --- Whether the engine is running in headless mode or not
     read headless: boolean,
+    --- The launch arguments given to the engine. The first item is always a path to the engine executable
+    read launchArguments: { read string },
+    --- Sets the title of the game window
+    read setWindowTitle: (title: string) -> (),
     --- Shows a system message to the player. The returned number is the selected option: `0` for Cancel/No, `1` for Ok/Yes, `2` for No in `yesnocancel`. This is a blocking operation and no scripts or other parts of the engine run until the message is dismissed. Avoid using quotes and backticks in the message
     read showMessageBox: (title: string, message: string, buttons: "ok" | "okcancel" | "yesno" | "yesnocancel" | nil, icon: "info" | "warning" | "error" | "question" | nil, defaultChoice: number?) -> number
 }

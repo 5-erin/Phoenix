@@ -32,6 +32,19 @@ static int input_isMouseButtonPressed(lua_State* L)
     return 1;
 }
 
+
+static int input_isKeyboardSunk(lua_State* L)
+{
+    lua_pushboolean(L, keyboardSunk());
+    return 1;
+}
+
+static int input_isMouseSunk(lua_State* L)
+{
+    lua_pushboolean(L, mouseSunk());
+    return 1;
+}
+
 static int input_onKeyEvent(lua_State* L)
 {
     // TODO.
@@ -182,6 +195,8 @@ static int input_setCursorIcon(lua_State* L)
 static const luaL_Reg input_funcs[] = {
     { "isKeyPressed", input_isKeyPressed },
     { "isMouseButtonPressed", input_isMouseButtonPressed },
+    { "isKeyboardSunk", input_isKeyboardSunk },
+    { "isMouseSunk", input_isMouseSunk },
     { "onKeyEvent", input_onKeyEvent },
     { "onMouseEvent", input_onMouseEvent },
     { "onScroll", input_onScroll },

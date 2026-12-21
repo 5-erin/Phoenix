@@ -10,8 +10,12 @@ type input = {
     read cursorPosition: () -> vector,
     --- Returns whether the specified key (e.g. `Enum.Key.A`, `Enum.Key.One`) is currently being pressed
     read isKeyPressed: (key: EnumKey) -> boolean,
+    --- Returns whether keyboard input is currently being absorbed by UI elements
+    read isKeyboardSunk: () -> boolean,
     --- Returns whether the specified mouse button (`Enum.MouseButton.Left/Middle/Right`) is currently being pressed
     read isMouseButtonPressed: (button: EnumMouseButton) -> boolean,
+    --- Returns whether mouse input is currently being absorbed by UI elements
+    read isMouseSunk: () -> boolean,
     --- Registers a callback to be invoked whenever a key changes state, returning a function that will disconnect the callback
     read onKeyEvent: <R...>(f: (event: KeyInputEvent) -> R...) -> () -> (),
     --- Registers a callback to be invoked whenever a mouse button, returning a function that will disconnect the callback

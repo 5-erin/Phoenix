@@ -3,11 +3,6 @@ local Output = {
     Log = {} :: { LogMessage }
 }
 
-local DeveloperTools = game:GetService("DeveloperTools")
-local PlayerInput = game:GetService("PlayerInput")
-local Logging = game:GetService("Logging")
-local Engine = game:GetService("Engine")
-
 local EditorSettingsMenu = require("@ed/EditorSettingsMenu")
 local Preferences = require("@ed/Preferences")
 local Theme = require("@ed/Theme")
@@ -17,6 +12,8 @@ local task = require("@std/task")
 
 local engine = require("@phoenix/engine")
 local imgui = require("@phoenix/imgui")
+local tools = require("@phoenix/tools")
+local log = require("@phoenix/log")
 
 type LogMessageComponent = {
     String: string,
@@ -230,7 +227,7 @@ local function interactWithLogSubMessage(ExtraTags: string, Value: unknown)
         shortSrc = shortSrc:sub(1, assert((shortSrc:find(","))))
 
         local line = lineMatch and tonumber(lineMatch:sub(#("Line:") + 1))
-        DeveloperTools:OpenTextDocument(shortSrc:sub(#("Script:") + 1, #shortSrc - 1), line)
+        tools.editTextFile(shortSrc:sub(#("Script:") + 1, #shortSrc - 1), line)
 
         return
     end
@@ -238,12 +235,12 @@ local function interactWithLogSubMessage(ExtraTags: string, Value: unknown)
     local doc = ExtraTags:match("Script:.+")
 
     if doc then
-        DeveloperTools:OpenTextDocument(doc:sub(#("Script:") + 1, #doc))
+        tools.editTextFile(doc:sub(#("Script:") + 1, #doc))
 
         return
     end
 
-    warn(`Failed to figure out the interaction for a log message with tags '{ ExtraTags }'`)
+    log.warn(`Failed to figure out the interaction for a log message with tags '{ ExtraTags }'`)
 end
 
 function Output.Render()
@@ -257,7 +254,6 @@ function Output.Render()
     if renderOutput then
         local logMessageHoveringWip: number = -1
         local smid = 0
-        local rightClickedLogMessage = false
 
         for mi, message in Output.Log do
             imgui.pushstylecolor(Enum.ImGuiColor.Text, Theme.OutputTimestamp)
@@ -322,8 +318,7 @@ function Output.Render()
 
                 if message.Source and message.Line and message.Source ~= "CommandBar" then
                     if imgui.itemclicked(Enum.MouseButton.Right) then
-                        DeveloperTools:OpenTextDocument(message.Source, message.Line)
-                        rightClickedLogMessage = true
+                        tools.editTextFile(message.Source, message.Line)
                     end
                 end
 
@@ -368,7 +363,7 @@ function Output.Render()
             NewLogMessage = false
         end
 
-        if not rightClickedLogMessage and imgui.windowhovered() and PlayerInput:IsMouseButtonPressed(Enum.MouseButton.Right) then
+        if imgui.windowClicked(Enum.MouseButton.Right) then
             imgui.openpopup("OutputContextMenu")
         end
 
@@ -416,14 +411,14 @@ local function equivalent(a, b)
     end
 end
 
-Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
+log.onMessaged(function(Time, Type, Message, ExtraTags, Values)
     table.freeze(Values)
 
     local metatables = {}
     local hasExplicitName = {}
 
     for _, v in Values do
-        local val = v.Value
+        local val = v.value
 
         if typeof(val) == "table" then
             val = val :: { [unknown]: unknown }
@@ -435,7 +430,7 @@ Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
                     val[sanitized] = nil
 
                 elseif sanitized == "(name)" then
-                    v.String = if typeof(value) == "string" then value else v.String
+                    v.string = if typeof(value) == "string" then value else v.string
                     hasExplicitName[v] = true
                     val[sanitized] = nil
 
@@ -461,7 +456,7 @@ Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
 
                 for i = 2, #prev.Components do
                     -- TODO luau cast
-                    if prev.Components[i].String ~= Values[i - 1].String or not equivalent(Values[i - 1] :: any, prev.Components[i].Value :: any) then
+                    if prev.Components[i].String ~= Values[i - 1].string or not equivalent(Values[i - 1] :: any, prev.Components[i].Value :: any) then
                         isDuplicate = false
                         break
                     end
@@ -488,7 +483,7 @@ Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
     local line = 1
 
     if source then
-        local lineMatch = ExtraTags:match("Line:%d+")
+        local lineMatch = string.match(ExtraTags, "Line:%d+")
         line = lineMatch and tonumber(lineMatch:sub(#("Line:") + 1))
     end
 
@@ -508,8 +503,8 @@ Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
         canInteract, tooltip = canInteractWithLogSubMessage(ExtraTags, Values[i], source)
 
         table.insert(components, {
-            String = Values[i].String,
-            Value = Values[i].Value,
+            String = Values[i].string,
+            Value = Values[i].value,
             Metatable = metatables[Values[i]],
             HasExplicitName = hasExplicitName[Values[i]] ~= nil,
             CanInteract = canInteract,
@@ -521,7 +516,7 @@ Logging.OnMessaged:Connect(function(Time, Type, Message, ExtraTags, Values)
         Components = components,
         Type = Type,
         ExtraTags = ExtraTags,
-        Time = os.date("%H:%M:%S", os.time() - (game.Time - Time)),
+        Time = os.date("%H:%M:%S", os.time() - (os.clock() - Time)),
         Source = source,
         Line = line,
         OpenTables = {},

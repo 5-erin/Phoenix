@@ -188,6 +188,8 @@ type imgui = {
     ---
     --- `ImGui::TextLinkOpenUrl`
     read urllink: (( Text: string, Url: string? ) -> (boolean)),
+    --- Returns whether the window background was clicked
+    read windowClicked: ((  ) -> (boolean)),
     --- `ImGui::WindowAppearing`
     read windowappearing: ((  ) -> (boolean)),
     --- `ImGui::IsWindowHovered`

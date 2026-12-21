@@ -20,7 +20,14 @@ local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
 local engine = require("@phoenix/engine")
 local imgui = require("@phoenix/imgui")
+local input = require("@phoenix/input")
+local tools = require("@phoenix/tools")
+local world = require("@phoenix/world")
+local scene = require("@phoenix/scene")
 local json = require("@phoenix/json")
+local log = require("@phoenix/log")
+local ecs = require("@phoenix/ecs")
+local xfs = require("@phoenix/fs")
 
 local task = require("@std/task")
 local fs = require("@std/fs")
@@ -60,7 +67,7 @@ local ToolOrder = {
     "Properties"
 }
 
-for _, tool in DeveloperTools:GetToolNames() do
+for _, tool in tools.names do
     if not table.find(ToolOrder, tool) then
         table.insert(ToolOrder, tool)
     end
@@ -105,7 +112,7 @@ local function runCurrentCommand()
     end)
 
     if not callSuccess then
-        Logging:Write(`Editor experienced an error while running your code: { runSuccessOrCallError }: { callError }`, Enum.LogType.Error)
+        log.error(`Editor experienced an error while running your code: { runSuccessOrCallError }: { callError }`)
     end
 
     if not callSuccess or not runSuccessOrCallError then
@@ -152,16 +159,12 @@ local function handleCommandBarActions(event)
     end
 end
 
-PlayerInput.KeyEvent:Connect(function(event)
+input.onKeyEvent(function(event)
     if event.Action ~= Enum.InputAction.Pressed then
         return
     end
 
-    handleCommandBarActions(event)
-
-    if PlayerInput.IsKeyboardSunk then
-        return
-    end
+    -- handleCommandBarActions(event)
 
     if State.CurrentStage == "SelectProject" and event.Key == Enum.Key.C then
         CommonUI.EnableBottomBarInStartPage = not not not CommonUI.EnableBottomBarInStartPage
@@ -188,20 +191,26 @@ PlayerInput.KeyEvent:Connect(function(event)
     end
 end)
 
-PlayerInput.ScrollEvent:Connect(function(scroll)
-    if PlayerInput.IsMouseSunk or State.CurrentStage ~= "ProjectEditing" then
+input.onScroll(function(scroll)
+    if State.CurrentStage ~= "ProjectEditing" then
         return
     end
 
-    if not PlayerInput.IsKeyboardSunk and PlayerInput:IsKeyPressed(Enum.Key.LeftControl) then
-        Workspace.SceneCamera.FieldOfView -= scroll.Delta.y * 5
-    else
-        Workspace.SceneCamera.Transform += Workspace:ScreenPointToVector(PlayerInput:GetCursorPosition()) * scroll.Delta.y * 5
+    local cameraCam = world:find(scene.camera, ecs.Camera)
+    local cameraTrans = world:find(scene.camera, ecs.Transform)
+
+    if cameraCam and cameraTrans then
+        if input.isKeyPressed(Enum.Key.LeftControl) then
+            cameraCam.fieldOfView -= scroll.Delta.y * 5
+        else
+            local move = Workspace:ScreenPointToVector(input.cursorPosition()) * scroll.Delta.y * 5
+            world:set(scene.camera, ecs.Transform, cameraTrans + move)
+        end
     end
 end)
 
 local function isMouseWithinViewport()
-    local pos = PlayerInput:GetCursorPosition()
+    local pos = input.cursorPosition()
 
     if pos.x >= ViewportLeft and pos.x <= ViewportRight then
         if pos.y >= ViewportTop and pos.y < ViewportBottom then
@@ -297,7 +306,7 @@ local function tabButton(Text: string, Icon: string, Enabled: boolean?, Lit: boo
     return if Enabled then clicked else false
 end
 
-PlayerInput.MouseButtonEvent:Connect(function(mie)
+input.onMouseEvent(function(mie)
     if mie.Button ~= Enum.MouseButton.Left then
         return
     end
@@ -336,7 +345,7 @@ local function homeTab(_: number)
 
     if tabButton("Import Model", "@_etextures/editor-icons/Model.png") then
         task.defer(function()
-            local paths = phoenix.fs.promptopen(nil, { "*.gltf", "*.glb" }, "Models")
+            local paths = xfs.promptopen(nil, { "*.gltf", "*.glb" }, "Models")
 
             if paths[1] then
                 local importAction = History:TryBeginAction("Import Model")
@@ -358,7 +367,8 @@ local function homeTab(_: number)
                 importedOrError.Parent = State.Project.Workspace
                 DeveloperTools:SetExplorerSelections({ importedOrError })
 
-                local hit = State.Project.Workspace:Raycast(Workspace.SceneCamera.Transform.Translation, Workspace.SceneCamera.Transform.Forward * 50)
+                local camTrans = world:find(scene.camera, ecs.Transform) or Matrix.identity
+                local hit = State.Project.Workspace:Raycast(camTrans.Translation, camTrans.Forward * 50)
 
                 if hit then
                     importedOrError.Transform = Matrix.translated(hit.Position)
@@ -410,8 +420,8 @@ local WasToolEnabled = {}
 local function updateDevToolsOpenState()
     Preferences.DevToolsOpen = {}
 
-    for _, name in DeveloperTools:GetToolNames() do
-        if DeveloperTools:IsToolEnabled(name) then
+    for _, name in tools.names do
+        if tools.isOpen(name) then
             table.insert(Preferences.DevToolsOpen, name)
         end
     end
@@ -450,7 +460,7 @@ end
 
 local function toolsTab(_: number)
     for _, tool in ToolOrder do
-        local enabled = DeveloperTools:IsToolEnabled(tool)
+        local enabled = tools.isOpen(tool)
 
         local iconName = tool
         if iconName == "Renderer" then
@@ -458,7 +468,7 @@ local function toolsTab(_: number)
         end
 
         if tabButton(tool, `@_etextures/editor-icons/{ iconName }.png`, true, enabled) then
-            DeveloperTools:SetToolEnabled(tool, not enabled)
+            tools.setOpen(tool, not enabled)
         end
 
         if WasToolEnabled[tool] ~= nil then
@@ -531,7 +541,7 @@ local RibbonTabs: { { Name: string, Renderer: (number) -> () } } = {
 local CurrentRibbonTab: number = 1
 
 local function findEnginePath(): string?
-    local commandPath = Engine:GetCliArguments()[1]
+    local commandPath = engine.launchArguments[1]
 
     if fs.type("./" .. commandPath) == "file" then
         return "./" .. commandPath
@@ -545,7 +555,7 @@ local function findEnginePath(): string?
     if choice == 0 then
         return nil
     else
-        return phoenix.fs.promptopen()[1]
+        return xfs.promptopen()[1]
     end
 end
 
@@ -592,7 +602,7 @@ local function exportProject()
 
     imgui.openpopup("Export Project")
     local exportName = State.Project.Name
-    local exportDir = phoenix.fs.promptopenfolder("Choose export directory")
+    local exportDir = xfs.promptopenfolder("Choose export directory")
     local exportTo = `{exportDir}/{exportName}`
 
     if not exportDir then
@@ -618,7 +628,7 @@ local function exportProject()
         imgui.sameline()
 
         if imgui.button("...") then
-            exportDir = phoenix.fs.promptopenfolder("Change export directory")
+            exportDir = xfs.promptopenfolder("Change export directory")
         end
 
         keepOnlyScriptBytecode = imgui.checkbox("Export scripts as bytecode", keepOnlyScriptBytecode)
@@ -696,7 +706,7 @@ local function exportProject()
         local configPath = `{ exportTo }/resources/scripts/.config.luau`
         local configFile = fs.readFileToString(configPath)
         local substitutions = 0
-        configFile, substitutions = string.gsub(configFile, phoenix.fs.resolvepathabsolute(Configuration.StdPath), "./std")
+        configFile, substitutions = string.gsub(configFile, xfs.resolvepathabsolute(Configuration.StdPath), "./std")
 
         if substitutions == 0 then
             engine.showMessageBox("Potential error", "@std was not linked, no possible substitutions were found in the resources/scripts/.config.luau file")
@@ -731,7 +741,7 @@ local canUpdate = false
 local isFetchingLatestCommitData = false
 local fetchCommitHashData = nil
 
-local function printTable<K, V>(t: { read [K]: V }, depth: string, n: string?, printFun: <T>(...T) -> ())
+local function printTable<K, V>(t: { read [K]: V }, depth: string, n: string?, printFun: (...string) -> ())
     printFun = printFun or print
 
     depth = depth or ""
@@ -769,7 +779,7 @@ local function getLatestGitHubCommit()
         end
     else
         -- TODO luau cast
-        printTable(data :: any, "", nil, warn)
+        printTable(data :: any, "", nil, log.warn)
         fetchCommitHashData = data
     end
 end
@@ -815,7 +825,7 @@ local function updateGitBranches()
         table.insert(GitBranches, branchName)
     end
 
-    GitBranchesLastUpdated = game.Time
+    GitBranchesLastUpdated = os.clock()
 end
 
 function CommonUI.RenderMainMenuBar(dt: number)
@@ -853,8 +863,8 @@ function CommonUI.RenderMainMenuBar(dt: number)
         return
     end
 
-    local mainMenuCursorY = PlayerInput:GetCursorPosition().y
-    HoveringOverMenuBar = mainMenuCursorY < RibbonPopupDistance and PlayerInput.CursorMode == Enum.CursorMode.Normal
+    local mainMenuCursorY = input.cursorPosition().y
+    HoveringOverMenuBar = mainMenuCursorY < RibbonPopupDistance and input.cursorMode() == Enum.CursorMode.Normal
 
     local openAboutWindow = false
     local openSettingsWindow = false
@@ -880,7 +890,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
             end
 
             if imgui.menuitem("Open Project folder") then
-                phoenix.fs.systemopen("@project")
+                xfs.systemopen("@project")
             end
         end
 
@@ -915,8 +925,8 @@ function CommonUI.RenderMainMenuBar(dt: number)
                             if buttonSelection == 1 then
                                 local prevName = State.Project.Name
 
-                                phoenix.fs.rename(`{ Preferences.ProjectsDirectory }/{ State.Project.Name }`, newProjectName)
-                                phoenix.fs.definealias("project", `{ Preferences.ProjectsDirectory }/{ newProjectName }`)
+                                xfs.rename(`{ Preferences.ProjectsDirectory }/{ State.Project.Name }`, newProjectName)
+                                xfs.definealias("project", `{ Preferences.ProjectsDirectory }/{ newProjectName }`)
 
                                 State.Project.Name = newProjectName
 
@@ -950,7 +960,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
 
                             if buttonSelection == 1 then
                                 task.defer(function()
-                                    local path = phoenix.fs.promptopen(nil, { "*.png" , "*.jpg", "*.jpeg" }, "Images")[1]
+                                    local path = xfs.promptopen(nil, { "*.png" , "*.jpg", "*.jpeg" }, "Images")[1]
 
                                     if path then
                                         fs.remove("@project/icon.png")
@@ -993,7 +1003,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
                         local openCreateGitBranch = false
 
                         if imgui.beginmenu("Branch") then
-                            if game.Time - GitBranchesLastUpdated > 1 then
+                            if os.clock() - GitBranchesLastUpdated > 1 then
                                 task.defer(updateGitBranches)
                             end
 
@@ -1170,7 +1180,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
         end
 
         if (HoveringOverMenuBar or HoveringOverRibbonTab or TabButtonHovering ~= nil or WindowHovering)
-            and not PlayerInput:IsMouseButtonPressed(Enum.MouseButton.Right)
+            and not input.isMouseButtonPressed(Enum.MouseButton.Right)
         then
             local windowWidth = Renderer.Resolution.x
 
@@ -1356,8 +1366,8 @@ function CommonUI.RenderViewport(DeltaTime: number)
     profiler.zoneBegin()
 
     if State.CurrentStage == "ProjectEditing" and State.Project.Workspace then
-        local mouseVec = Workspace:ScreenPointToVector(PlayerInput:GetCursorPosition(), 1000)
-        local rayresult = if not PlayerInput.IsMouseSunk
+        local mouseVec = Workspace:ScreenPointToVector(input.cursorPosition(), 1000)
+        local rayresult = if not input.isMouseSunk()
                             then State.Project.Workspace:Raycast(Workspace.SceneCamera.Transform.Translation, mouseVec, { SelectionPart })
                             else nil
 
@@ -1365,8 +1375,8 @@ function CommonUI.RenderViewport(DeltaTime: number)
             SelectionPart.Transform = rayresult.Object.Transform:WithScale(rayresult.Object.Transform.Scale + vector.one * 0.05)
             SelectionPart.Parent = Workspace
 
-            if PlayerInput:IsMouseButtonPressed(Enum.MouseButton.Left) and isMouseWithinViewport() then
-                if PlayerInput:IsKeyPressed(Enum.Key.LeftControl) then -- left control
+            if input.isMouseButtonPressed(Enum.MouseButton.Left) and isMouseWithinViewport() then
+                if input.isKeyPressed(Enum.Key.LeftControl) then
                     local sels = DeveloperTools:GetExplorerSelections()
 
                     if not table.find(sels, rayresult.Object) then
@@ -1438,13 +1448,13 @@ function CommonUI.RenderViewport(DeltaTime: number)
     end
 
     if not render then
-        PlayerInput:SetViewportInputRect(vector.zero, vector.create(1, 1))
+        input.setViewportInputRect(vector.zero, vector.create(1, 1))
         imgui.endw()
         profiler.zoneEnd()
         return
     end
 
-    local cpos = PlayerInput:GetCursorPosition()
+    local cpos = input.cursorPosition()
     local w = imgui.windowposition()
     local ws = imgui.windowsize()
 
@@ -1453,7 +1463,7 @@ function CommonUI.RenderViewport(DeltaTime: number)
     State.ViewportRenderSize = vector.create(ws.x, ws.y)
 
     imgui.setviewportdockspace(0, 19, ews.x, ews.y - (if Preferences.ToolsOpen.BottomBar then 54 else 19))
-    PlayerInput:SetViewportInputRect(State.ViewportRenderPosition, State.ViewportRenderSize)
+    input.setViewportInputRect(State.ViewportRenderPosition, State.ViewportRenderSize)
 
     ViewportLeft = w.x - 15
     ViewportRight = w.x + ws.x + 15

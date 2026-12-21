@@ -383,7 +383,7 @@ local function renderSectionSelectionPane()
 end
 
 local function updateAvailableThemes()
-    LastUpdatedThemes = game.Time
+    LastUpdatedThemes = os.clock()
     AvailableThemes = { "Light", "Dark" }
 
     if fs.type("./editor") ~= "dir" then
@@ -424,7 +424,7 @@ function EditorSettings.Render()
 
     imgui.endchild()
 
-    if game.Time - LastUpdatedThemes > 1 then
+    if os.clock() - LastUpdatedThemes > 1 then
         updateAvailableThemes()
     end
 
