@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,6 +15,8 @@ static History& Get();
     History(World&);
     ~History();
 
+    void start();
+
     struct Note
     {
         Id entity = 0;
@@ -25,7 +26,6 @@ static History& Get();
     };
 
     void noteChanged(const std::string& name, const std::vector<Id>& entities);
-    void clear();
 
     bool canUndo() const;
     bool canRedo() const;
@@ -33,7 +33,7 @@ static History& Get();
     void redo();
 
     World& world;
-    World snapshot;
+    World previous;
 
     struct Change
     {
@@ -43,4 +43,5 @@ static History& Get();
 
     std::vector<Change> changes;
     size_t currentWaypoint = 0;
+    bool started = false;
 };

@@ -400,13 +400,32 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
     return e > entityCount;
 }
 
-World World::copy()
+World World::snapshot()
 {
-    World snapshot;
-    snapshot.initialize();
+    World then;
+    then.initialize();
 
     for (auto [ c, cr ] : predicates)
     {
-        
+        // TODO: Maybe built-in components can live separately?
+        if (c > Ec::count)
+        {
+            assert(cr->isLuau);
+            assert(then.predicates.find(c) == then.predicates.end());
+
+            then.predicates[c] = new LuauComponentRecord;
+        }
     }
+
+    for (Id e = 1; e <= entityCount; e++)
+    {
+        for (auto [ c, cr ] : predicates)
+        {
+            if (std::optional<uint64_t> index = cr->findIndex(e))
+                then.add(e, c).cr->setData(index.value(), cr->stow(index.value()));
+        }
+    }
+
+    then.entityCount = entityCount;
+    return then;
 }

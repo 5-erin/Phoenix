@@ -25,8 +25,21 @@ History& History::Get()
     return *Instance;
 }
 
+void History::start()
+{
+    if (started)
+        previous.shutdown();
+    else
+        started = true;
+
+    previous = world.snapshot();
+}
+
 void History::noteChanged(const std::string& name, const std::vector<Id>& entities)
 {
+    if (!started)
+        RAISE_RT("Called `history.noteChanged` without first calling `history.start`!");
+
     std::vector<Note> notes;
 
     for (Id e : entities)
@@ -35,18 +48,28 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
         {
             if (std::optional<uint64_t> index = cr->findIndex(e))
             {
+                ComponentRecordBase* pcr = previous.predicates.at(c);
 
+                Reflection::GenericValue previous = pcr->getData(index.value()); // We don't need to `stow` here because the value is never mutated.
+                Reflection::GenericValue next = cr->stow(index.value());
+
+                notes.push_back({
+                    .entity = e,
+                    .component = c,
+                    .previous = previous,
+                    .next = next,
+                });
+
+                pcr->setData(index.value(), next);
             }
         }
     }
-}
 
-void History::clear()
-{
-    changes.clear();
-
-    snapshot.shutdown();
-    snapshot = world.copy();
+    changes.push_back({
+        .name = name,
+        .notes = notes,
+    });
+    currentWaypoint++;
 }
 
 bool History::canUndo() const

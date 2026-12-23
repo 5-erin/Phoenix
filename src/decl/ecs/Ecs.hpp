@@ -118,7 +118,7 @@ struct World
         Id start = 0
     );
 
-    World copy();
+    World snapshot();
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
     uint64_t entityCount = 0;
