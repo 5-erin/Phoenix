@@ -283,7 +283,7 @@ namespace Reflection
     using EventDisconnectFunction = std::function<void(void*, uint32_t)>;
     using EventCleanupFunction = std::function<void(void*)>;
 
-    using FieldReader = Reflection::GenericValue(*)(ComponentRecordBase* cr, uint64_t index);
+    using FieldReader = Reflection::GenericValue(*)(const ComponentRecordBase* cr, uint64_t index);
     using FieldWriter = void(*)(ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value);
 
     struct FieldDescriptor

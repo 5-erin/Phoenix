@@ -49,7 +49,8 @@ struct ComponentRecordBase
     void remove(Id e);
 
     virtual Reflection::GenericValue getData(uint64_t index) = 0;
-    virtual Reflection::GenericValue serialize(uint64_t index);
+    // Makes a copy of the data that is valid for at least the current session.
+    virtual Reflection::GenericValue stow(uint64_t index);
     virtual void setData(uint64_t index, const Reflection::GenericValue& value) = 0;
 
     virtual const Reflection::FieldMap& getFields();

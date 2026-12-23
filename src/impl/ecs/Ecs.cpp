@@ -1,5 +1,6 @@
 // Ecs.cpp, 17/10/2026
 #include <format>
+#include <lua.h>
 
 #include "ecs/Ecs.hpp"
 #include "ecs/BuiltinComponents.hpp"
@@ -63,9 +64,47 @@ void ComponentRecordBase::remove(Id e)
     sparse.erase(e);
 }
 
-Reflection::GenericValue ComponentRecordBase::serialize(uint64_t index)
+Reflection::GenericValue ComponentRecordBase::stow(uint64_t index)
 {
+    Reflection::GenericValue data = getData(index);
 
+    if (data.Type == Reflection::ValueType::Component)
+    {
+        const Reflection::FieldMap& fields = getFields();
+        assert(fields.size() > 0);
+
+        std::vector<Reflection::GenericValue::Pair> kv;
+        kv.reserve(fields.size() * 2);
+
+        for (const auto& [ field, descriptor ] : fields)
+            kv.emplace_back(field, descriptor.Read(this, index));
+
+        return Reflection::GenericValue::MapPairs(kv);
+    }
+    else if (data.Type == Reflection::ValueType::LuauRef)
+    {
+        // Not great, not terrible.
+        const auto& luauRef = data.as.luauRef;
+        lua_getref(luauRef.L, luauRef.ref);
+
+        int newRef = luauRef.ref;
+
+        if (lua_type(luauRef.L, -1) == LUA_TTABLE)
+        {
+            lua_clonetable(luauRef.L, -1);
+            newRef = lua_ref(luauRef.L, -1);
+            lua_pop(luauRef.L, 1);
+        }
+
+        lua_pop(luauRef.L, 1);
+
+        data.as.luauRef.ref = newRef;
+        return data;
+    }
+    else
+    {
+        return data;
+    }
 }
 
 const Reflection::FieldMap& ComponentRecordBase::getFields()
@@ -76,13 +115,15 @@ const Reflection::FieldMap& ComponentRecordBase::getFields()
 
 Reflection::GenericValue LuauComponentRecord::getData(uint64_t index)
 {
-    // This case is where we want to *serialize* the data.
-    throw std::runtime_error("getData on LuauComponentRecord: Not implemented!");
+    Reflection::GenericValue gv;
+    gv.as.luauRef = { .L = owner, .ref = data[index] };
+    gv.Type = Reflection::ValueType::LuauRef;
+
+    return gv;
 }
 
 void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
 {
-    // Ditto.
     throw std::runtime_error("setData on LuauComponentRecord: Not implemented!");
 }
 

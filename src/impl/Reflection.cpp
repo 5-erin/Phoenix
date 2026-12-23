@@ -3,6 +3,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 
 #include <glm/gtx/euler_angles.hpp>
+#include <lua.h>
 
 #include "Reflection.hpp"
 #include "datatype/GameObject.hpp"
@@ -242,6 +243,16 @@ void Reflection::GenericValue::CopyInto(GenericValue& Target, const GenericValue
             object->IncrementHardRefs();
         }
 
+        break;
+    }
+    case ValueType::LuauRef:
+    {
+        lua_getref(Source.as.luauRef.L, Source.as.luauRef.ref);
+
+        int newRef = lua_ref(Source.as.luauRef.L, -1);
+        lua_pop(Source.as.luauRef.L, 1);
+
+        Target.as.luauRef = { .L = Source.as.luauRef.L, .ref = newRef };
         break;
     }
     case ValueType::Function:

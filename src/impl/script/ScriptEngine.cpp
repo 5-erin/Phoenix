@@ -77,7 +77,8 @@ static const LuauType s_ValueTypeToLuauType[] = {
     LUA_TTABLE, // Array
     LUA_TTABLE, // Map,
 
-    { LUA_TUSERDATA, UserdataTag::GameObject     },
+    { LUA_TUSERDATA, UserdataTag::Component      },
+    LUA_TTABLE, // LuauRef
     { LUA_TUSERDATA, UserdataTag::EventSignal    },
     { LUA_TUSERDATA, UserdataTag::InputEvent     },
     { LUA_TUSERDATA, UserdataTag::NumberGradient },
@@ -1025,7 +1026,7 @@ static Reflection::GenericValue toGenericValue(lua_State* L, int StackIndex, int
             ar.short_src, ar.currentline, fnname, ar.name ? ar.name : "<anonymous>"
         );
 
-        gv.Val.Func.Func = new std::function([CL, fndbinfo](const std::vector<Reflection::GenericValue>& Inputs)
+        gv.as.function.Func = new std::function([CL, fndbinfo](const std::vector<Reflection::GenericValue>& Inputs)
             -> std::vector<Reflection::GenericValue>
             {
                 ZoneScoped;
@@ -1055,7 +1056,7 @@ static Reflection::GenericValue toGenericValue(lua_State* L, int StackIndex, int
                 RAISE_RT_NF(luaL_checkstring(CL, -1));
             });
 
-        gv.Val.Func.Cleanup = new std::function([CL, ref]()
+        gv.as.function.Cleanup = new std::function([CL, ref]()
         {
             lua_unref(CL, ref);
         });
@@ -1205,7 +1206,7 @@ void ScriptEngine::PushGenericValue(lua_State* L, const Reflection::GenericValue
     case Reflection::ValueType::Buffer:
     {
         void* p = lua_newbuffer(L, gv.Size);
-        memcpy(p, gv.Val.Str, gv.Size);
+        memcpy(p, gv.as.string, gv.Size);
 
         break;
     }
@@ -1253,7 +1254,7 @@ void ScriptEngine::PushGenericValue(lua_State* L, const Reflection::GenericValue
     case Reflection::ValueType::Map:
     {
         // NOTE Using `::AsArray` will throw an exception because Type != Array!!
-        std::span<Reflection::GenericValue> array = { gv.Val.Array, gv.Size };
+        std::span<Reflection::GenericValue> array = { gv.as.array, gv.Size };
 
         if (array.size() % 2 != 0)
             RAISE_RT("GenericValue type was Map, but it does not have an even number of elements!");
@@ -1272,24 +1273,44 @@ void ScriptEngine::PushGenericValue(lua_State* L, const Reflection::GenericValue
     }
     case Reflection::ValueType::Component:
     {
-        luhx_pushcomponent(L, gv.Val.Component.cr, gv.Val.Component.index);
+        luhx_pushcomponent(L, gv.as.component.cr, gv.as.component.index);
+        break;
+    }
+    case Reflection::ValueType::LuauRef:
+    {
+        const auto& luauRef = gv.as.luauRef;
+
+        if (lua_mainthread(luauRef.L) == lua_mainthread(L))
+        {
+            lua_getref(L, luauRef.ref);
+        }
+        else
+        {
+            lua_getref(luauRef.L, luauRef.ref);
+
+            Reflection::GenericValue ser = ScriptEngine::ToGeneric(luauRef.L);
+            lua_pop(luauRef.L, 1);
+
+            PushGenericValue(L, ser);
+        }
+
         break;
     }
     case Reflection::ValueType::EventSignal:
     {
         luhx_pushsignal(
             L,
-            gv.Val.Event.Descriptor,
-            gv.Val.Event.Reflector,
-            gv.Val.Event.Name,
-            gv.Val.Event.RestrictDataModel
+            gv.as.event.Descriptor,
+            gv.as.event.Reflector,
+            gv.as.event.Name,
+            gv.as.event.RestrictDataModel
         );
 
         break;
     }
     case Reflection::ValueType::InputEvent:
     {
-        luhx_pushinputevent(L, gv.Val.Input);
+        luhx_pushinputevent(L, gv.as.input);
         break;
     }
     case Reflection::ValueType::Function:
@@ -2003,7 +2024,7 @@ static int componentmeta_newindex(lua_State* L)
     const Reflection::FieldMap& fields = cu->cr->getFields();
 
     if (const auto& fieldIt = fields.find(key); fieldIt != fields.end())
-        fieldIt->second.Write(cu->cr, cu->index, value, &fieldIt->second);
+        fieldIt->second.Write(cu->cr, cu->index, value);
     else
         luaL_error(L, "Invalid field '%s'", keyCstr);
 
