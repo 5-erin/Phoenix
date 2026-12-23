@@ -15,7 +15,7 @@ static int history_start(lua_State*)
 static int history_clear(lua_State*)
 {
     History& history = History::Get();
-    history.changes.clear();
+    history.clear();
 
     return 0;
 }

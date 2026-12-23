@@ -9,6 +9,7 @@ local version = require("@phoenix/version")
 local history = require("@phoenix/history")
 local engine = require("@phoenix/engine")
 local input = require("@phoenix/input")
+local scene = require("@phoenix/scene")
 local json = require("@phoenix/json")
 local log = require("@phoenix/log")
 local xfs = require("@phoenix/fs")
@@ -107,8 +108,13 @@ local function onError(err)
     engine.showMessageBox("Editor error", errorMessage, "ok", "error")
 
     if State.Project.DataModel then
-        local s, e = AssetManager:SaveScene({ State.Project.DataModel }, "scenes/autosave.world")
-        assert(s, `Failed to save: {e}`)
+        local ser = scene.serialize({ State.Project.DataModel })
+
+        local s, e = pcall(xfs.write, "scenes/autosave.world", ser, true)
+
+        if not s then
+            engine.showMessageBox("Autosave failure", `Failed to create autosave: { e }`)
+        end
     end
 end
 
@@ -227,11 +233,10 @@ function State.ChangeStageTo(NewStage: Types.Stage)
         leave(NewStage)
     end
 
-    local targetDm = game
     local enter = Stages[NewStage].Enter
 
     if enter then
-        targetDm = enter(State.CurrentStage) or targetDm
+        enter(State.CurrentStage)
     end
 
     PluginManager.OnEditorStageChanged(State.CurrentStage, NewStage)
@@ -247,7 +252,7 @@ function State.ChangeStageTo(NewStage: Types.Stage)
     end
 end
 
-game:BindToClose(handleEngineShutdown)
+engine.onExit(handleEngineShutdown)
 task.defer(checkIfLatestVersionBuilt)
 
 if table.find(engine.launchArguments, "-ed_ci") then

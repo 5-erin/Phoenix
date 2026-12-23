@@ -2,63 +2,49 @@
 #include <lualib.h>
 
 #include "script/luhx.hpp"
-#include "script/UserdataTags.hpp"
+#include "asset/SceneFormat.hpp"
 #include "Engine.hpp"
+
+static int scene_camera(lua_State* L)
+{
+    Engine* engine = Engine::Get();
+
+    luhx_pushid(L, engine->camera);
+    return 1;
+}
+
+static int scene_setCamera(lua_State* L)
+{
+    Engine* engine = Engine::Get();
+
+    engine->camera = luhx_checkid(L, 1);
+    return 0;
+}
+
+static int scene_serialize(lua_State* L)
+{
+    // TODO.
+    return 1;
+}
+
+static int scene_deserialize(lua_State* L)
+{
+    // TODO.
+    return 1;
+}
+
+static const luaL_Reg scene_funcs[] = {
+    { "camera", scene_camera },
+    { "setCamera", scene_setCamera },
+    { "serialize", scene_serialize },
+    { "deserialize", scene_deserialize },
+    { NULL, NULL }
+};
 
 int luhxopen_scene(lua_State* L)
 {
-    lua_createtable(L, 0, 4);
+    luhx_makemodule(L, scene_funcs);
 
-    lua_pushliteral(L, "Scene");
-    lua_setfield(L, -2, "__type");
-
-    lua_pushcfunction(
-        L,
-        [](lua_State* L)
-        {
-            size_t len = 0;
-            const char* kCstr = luaL_checklstring(L, 2, &len);
-            std::string_view field = std::string_view(kCstr, len);
-
-            if (field == "camera")
-            {
-                luhx_pushid(L, Engine::Get()->camera);
-            }
-            else
-            {
-                luaL_error(L, "Invalid field '%s'", kCstr);
-            }
-
-            return 1;
-        },
-        "Scene.__index"
-    );
-    lua_setfield(L, -2, "__index");
-
-    lua_pushcfunction(
-        L,
-        [](lua_State* L)
-        {
-            size_t len = 0;
-            const char* kCstr = luaL_checklstring(L, 2, &len);
-            std::string_view field = std::string_view(kCstr, len);
-
-            if (field == "camera")
-            {
-                Engine::Get()->camera = luhx_checkid(L, 3);
-            }
-            else
-            {
-                luaL_error(L, "Invalid field '%s'", kCstr);
-            }
-
-            return 1;
-        },
-        "Scene.__newindex"
-    );
-    lua_setfield(L, -2, "__newindex");
-
-    lua_setuserdatametatable(L, UserdataTag::Scene);
-    lua_newuserdatataggedwithmetatable(L, 0, UserdataTag::Scene);
+    lua_setreadonly(L, -1, true);
     return 1;
 }

@@ -1683,6 +1683,10 @@
             "Description": "The launch arguments given to the engine. The first item is always a path to the engine executable",
             "Type": "{ read string }"
           },
+          "onExit": {
+            "Description": "Registers a callback to be invoked as the game is closing",
+            "Type": "<R...>(() -> R...) -> ()"
+          },
           "setWindowTitle": {
             "Description": "Sets the title of the game window",
             "Type": "(title: string) -> ()"
@@ -2832,6 +2836,30 @@
           "zoneText": {
             "Description": "Set additional debug text for the zone",
             "In": "Text: string"
+          }
+        }
+      },
+      "@phoenix/scene": {
+        "Description": "General scene manipulation",
+        "Imports": [
+          "ecs"
+        ],
+        "Members": {
+          "camera": {
+            "Description": "Retrieves the entity currently set as the main scene camera",
+            "Type": "() -> ecs.Entity"
+          },
+          "deserialize": {
+            "Description": "Deserializes entities from serialized content",
+            "Type": "(data: buffer) -> { ecs.Entity }"
+          },
+          "serialize": {
+            "Description": "Serializes the given set of entities",
+            "Type": "(entities: { read ecs.Entity }) -> buffer"
+          },
+          "setCamera": {
+            "Description": "Sets the main scene camera. If the new entity does not have both a `Transform` or `Camera` component, it will not be respected",
+            "Type": "(camera: ecs.Entity) -> ()"
           }
         }
       },

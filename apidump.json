@@ -480,13 +480,11 @@
       "Mutex": {},
       "NumberGradient": {},
       "Query": {},
-      "Scene": {},
       "SharedBuffer": {},
       "VectorGradient": {},
       "World": {}
     },
     "Globals": {
-      "@phoenix/scene": "Scene",
       "@phoenix/world": "World",
       "_VMNAME": "string",
       "appendlog": "function",
@@ -514,6 +512,7 @@
         "exit": "function",
         "headless": "boolean",
         "launchArguments": "table",
+        "onExit": "function",
         "setWindowTitle": "function",
         "showMessageBox": "function"
       },
@@ -683,6 +682,12 @@
         "zoneBegin": "function",
         "zoneEnd": "function",
         "zoneText": "function"
+      },
+      "@phoenix/scene": {
+        "camera": "function",
+        "deserialize": "function",
+        "serialize": "function",
+        "setCamera": "function"
       },
       "@phoenix/schedule": {
         "frame": "function"

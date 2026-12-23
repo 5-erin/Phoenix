@@ -46,7 +46,7 @@ world:set(camera, ecs.PointLight, { color = Color.new(1, 1, 1), brightness = 1 }
 world:set(sun, ecs.Name, "Sun")
 world:set(sun, ecs.DirectionalLight, { direction = vector.create(0.5, 0.5, 0.5), color = Color.new(1, 1, 1), brightness = 1 })
 
-scene.camera = camera
+scene.setCamera(camera)
 
 local LAMB_SPEED = 4
 local DASH_LENGTH = 0.5

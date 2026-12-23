@@ -66,10 +66,20 @@ static int engine_exit(lua_State* L)
     return 0;
 }
 
+static int engine_onExit(lua_State* L)
+{
+    luaL_checktype(L, 1, LUA_TFUNCTION);
+
+    // TODO.
+
+    return 0;
+}
+
 static const luaL_Reg engine_funcs[] = {
     { "showMessageBox", engine_showMessageBox },
     { "setWindowTitle", engine_setWindowTitle },
     { "exit", engine_exit },
+    { "onExit", engine_onExit },
     { NULL, NULL }
 };
 

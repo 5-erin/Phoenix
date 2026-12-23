@@ -80,7 +80,7 @@ Reflection::GenericValue ComponentRecordBase::stow(uint64_t index)
 
         for (const auto& [ field, descriptor ] : fields)
         {
-            kv.emplace_back(Reflection::GenericValue(field));
+            kv.emplace_back(field);
             kv.push_back(descriptor.Read(this, index));
         }
 
