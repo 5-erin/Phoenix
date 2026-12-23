@@ -692,6 +692,9 @@
   "@phoenix/enum/ValueType.Integer": {
     "documentation": "A whole number. Will be represented as `number` to Scripts"
   },
+  "@phoenix/enum/ValueType.LuauRef": {
+    "documentation": "A reference to some data owned by Luau"
+  },
   "@phoenix/enum/ValueType.Map": {
     "documentation": "Equivalent to `{ [unknown]: unknown }`"
   },
@@ -1018,6 +1021,7 @@
       "GameObject": "@phoenix/enum/ValueType.GameObject",
       "InputEvent": "@phoenix/enum/ValueType.InputEvent",
       "Integer": "@phoenix/enum/ValueType.Integer",
+      "LuauRef": "@phoenix/enum/ValueType.LuauRef",
       "Map": "@phoenix/enum/ValueType.Map",
       "Matrix": "@phoenix/enum/ValueType.Matrix",
       "Null": "@phoenix/enum/ValueType.Null",

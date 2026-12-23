@@ -549,12 +549,12 @@
         "write": "function"
       },
       "@phoenix/history": {
-        "activate": "function",
+        "canRedo": "function",
+        "canUndo": "function",
         "clear": "function",
-        "discardAction": "function",
-        "finishAction": "function",
+        "noteChanged": "function",
         "redo": "function",
-        "tryBeginAction": "function",
+        "start": "function",
         "undo": "function"
       },
       "@phoenix/imgui": {
@@ -962,22 +962,23 @@
           "Boolean": 1,
           "Buffer": 5,
           "Color": 6,
-          "ColorGradient": 19,
+          "ColorGradient": 20,
           "Component": 14,
           "Double": 3,
-          "EventSignal": 15,
+          "EventSignal": 16,
           "Function": 11,
           "GameObject": 10,
-          "InputEvent": 16,
+          "InputEvent": 17,
           "Integer": 2,
+          "LuauRef": 15,
           "Map": 13,
           "Matrix": 9,
           "Null": 64,
-          "NumberGradient": 17,
+          "NumberGradient": 18,
           "String": 4,
           "Vector2": 7,
           "Vector3": 8,
-          "VectorGradient": 18
+          "VectorGradient": 19
         }
       },
       "_RUNTIME": {

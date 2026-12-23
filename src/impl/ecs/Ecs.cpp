@@ -10,6 +10,7 @@
 #include "ecs/Name.hpp"
 #include "ecs/Light.hpp"
 #include "script/ScriptEngine.hpp"
+#include "Log.hpp"
 
 Id pair(Id relation, Id target)
 {
@@ -74,13 +75,18 @@ Reflection::GenericValue ComponentRecordBase::stow(uint64_t index)
         const Reflection::FieldMap& fields = getFields();
         assert(fields.size() > 0);
 
-        std::vector<Reflection::GenericValue::Pair> kv;
+        std::vector<Reflection::GenericValue> kv;
         kv.reserve(fields.size() * 2);
 
         for (const auto& [ field, descriptor ] : fields)
-            kv.emplace_back(field, descriptor.Read(this, index));
+        {
+            kv.emplace_back(Reflection::GenericValue(field));
+            kv.push_back(descriptor.Read(this, index));
+        }
 
-        return Reflection::GenericValue::MapPairs(kv);
+        Reflection::GenericValue gv = kv;
+        gv.Type = Reflection::ValueType::Map;
+        return gv;
     }
     else if (data.Type == Reflection::ValueType::LuauRef)
     {
@@ -116,15 +122,35 @@ const Reflection::FieldMap& ComponentRecordBase::getFields()
 
 Reflection::GenericValue LuauComponentRecord::getData(uint64_t index)
 {
-    Reflection::GenericValue gv;
-    gv.as.luauRef = { .L = owner, .ref = data[index] };
-    gv.Type = Reflection::ValueType::LuauRef;
+    if (owner)
+    {
+        Reflection::GenericValue gv;
+        gv.as.luauRef = { .L = owner, .ref = data[index] };
+        gv.Type = Reflection::ValueType::LuauRef;
 
-    return gv;
+        return gv;
+    }
+    else
+    {
+        return Reflection::GenericValue::Null();
+    }
 }
 
 void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
 {
+    if (!owner)
+    {
+        if (value.Type == Reflection::ValueType::LuauRef)
+        {
+            owner = value.as.luauRef.L;
+        }
+        else
+        {
+            Log.Warning("Uh oh, discarding `::setData` because we don't have a VM owning us!");
+            return;
+        }
+    }
+
     int prev = data[index];
 
     ScriptEngine::PushGenericValue(owner, value);
@@ -413,7 +439,9 @@ World World::snapshot()
             assert(cr->isLuau);
             assert(then.predicates.find(c) == then.predicates.end());
 
-            then.predicates[c] = new LuauComponentRecord;
+            LuauComponentRecord* lcr = new LuauComponentRecord;
+            lcr->owner = ((LuauComponentRecord*)cr)->owner;
+            then.predicates[c] = lcr;
         }
     }
 

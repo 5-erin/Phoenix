@@ -1,5 +1,6 @@
 -- ecstest.luau, 16/10/2026
 local schedule = require("@phoenix/schedule")
+local history = require("@phoenix/history")
 local input = require("@phoenix/input")
 local imgui = require("@phoenix/imgui")
 local scene = require("@phoenix/scene")
@@ -73,6 +74,8 @@ local winScreen = world:entity()
 local winMesh = world:set(winScreen, ecs.Mesh, { asset = "phoenix://meshes/Cube", opacity = 1, material = "heretics-defeated", tint = Color.new(1, 1, 1) })
 world:set(winScreen, ecs.Transform, Matrix.identity)
 
+history.start()
+
 print("")
 print("Names:")
 
@@ -111,6 +114,7 @@ local function renderEnt(e: ecs.Id)
 end
 
 local sel = nil
+local selIdx = 1
 
 local function attack()
     local lambWhere = world:get(theLamb, ecs.Transform).Translation
@@ -264,11 +268,35 @@ schedule.frame(function(dt)
 
     imgui.begin("Entity report")
 
-    for e in world:query() do
-        if renderEnt(e) then
-            sel = e
+    if imgui.button("Undo") then
+        if history.canUndo() then
+            history.undo()
+        else
+            print("Can't undo")
         end
     end
+
+    imgui.sameline()
+    if imgui.button("Redo") then
+        if history.canRedo() then
+            history.redo()
+        else
+            print(`Can't redo`)
+        end
+    end
+
+    local ents = {}
+    local index2id = {}
+    for e in world:query() do
+        local ent = nameOf(e)
+        table.insert(ents, ent)
+
+        index2id[#ents] = e
+    end
+
+    selIdx = imgui.combo("##list", ents, selIdx)
+
+    sel = index2id[selIdx]
 
     if sel then
         imgui.pushid("dets")
@@ -282,6 +310,10 @@ schedule.frame(function(dt)
             local new, changed = imgui.inputstring("##Name", name)
             if changed then
                 world:set(sel, ecs.Name, new)
+            end
+
+            if imgui.itemdeactivatedafteredit() then
+                history.noteChanged("Renamed", { sel })
             end
         end
 
@@ -303,17 +335,26 @@ schedule.frame(function(dt)
             imgui.text("Transform")
             imgui.sameline()
 
+            local noteChange = false
+
             imgui.setnextitemwidth(50)
             local x, xChanged = imgui.inputnumber("##x", trans.Translation.x)
+            noteChange = noteChange or imgui.itemdeactivatedafteredit()
             imgui.sameline()
             imgui.setnextitemwidth(50)
             local y, yChanged = imgui.inputnumber("##y", trans.Translation.y)
+            noteChange = noteChange or imgui.itemdeactivatedafteredit()
             imgui.sameline()
             imgui.setnextitemwidth(50)
             local z, zChanged = imgui.inputnumber("##z", trans.Translation.z)
+            noteChange = noteChange or imgui.itemdeactivatedafteredit()
 
             if xChanged or yChanged or zChanged then
                 world:set(sel, ecs.Transform, Matrix.translated(x, y, z))
+            end
+
+            if noteChange then
+                history.noteChanged("Moved", { sel })
             end
         end
 
@@ -325,6 +366,10 @@ schedule.frame(function(dt)
             imgui.text("Current:")
             imgui.sameline()
             health.current = imgui.inputnumber("##current", health.current)
+
+            if imgui.itemdeactivatedafteredit() then
+                history.noteChanged("Changed health", { sel })
+            end
 
             imgui.text(`Max: { health.max }`)
 
@@ -339,6 +384,10 @@ schedule.frame(function(dt)
             local new, changed = imgui.inputnumber("##strength", strength)
             if changed then
                 world:set(sel, Strength, new)
+            end
+
+            if imgui.itemdeactivatedafteredit() then
+                history.noteChanged("Changed strength", { sel })
             end
         end
 

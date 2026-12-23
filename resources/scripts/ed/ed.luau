@@ -32,7 +32,7 @@ type AsIndexerForm<T> = { [keyof<T>]: index<T, keyof<T>> }
 
 Preferences = Preferences :: AsIndexerForm<typeof(Preferences)> & typeof(Preferences)
 
-history.activate()
+history.start()
 Git.Initialize()
 
 local savedEditorPreferences = if fs.type("./editor/settings.json") == "file" then json.parse(assert(fs.readFileToString("./editor/settings.json"))) else Preferences

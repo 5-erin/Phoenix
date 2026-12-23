@@ -16,6 +16,7 @@ static History& Get();
     ~History();
 
     void start();
+    void clear();
 
     struct Note
     {

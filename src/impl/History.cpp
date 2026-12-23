@@ -10,6 +10,8 @@ History::History(World& world)
     : world(world)
 {
     assert(!Instance);
+
+    changes.emplace_back("Start");
     Instance = this;
 }
 
@@ -33,13 +35,22 @@ void History::start()
         started = true;
 
     previous = world.snapshot();
+}
+
+void History::clear()
+{
+    start();
     changes.clear();
+    changes.emplace_back("Start");
 }
 
 void History::noteChanged(const std::string& name, const std::vector<Id>& entities)
 {
     if (!started)
         RAISE_RT("Called `history.noteChanged` without first calling `history.start`!");
+
+    if (currentWaypoint != changes.size() - 1)
+        changes = std::vector<Change>(changes.begin(), changes.begin() + currentWaypoint + 1);
 
     std::vector<Note> notes;
 
@@ -51,7 +62,7 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
             {
                 ComponentRecordBase* pcr = previous.predicates.at(c);
 
-                Reflection::GenericValue previous = pcr->getData(index.value()); // We don't need to `stow` here because the value is never mutated.
+                Reflection::GenericValue previous = pcr->stow(index.value());
                 Reflection::GenericValue next = cr->stow(index.value());
 
                 notes.push_back({
@@ -113,6 +124,7 @@ void History::undo()
     }
 
     currentWaypoint--;
+    start();
 }
 
 void History::redo()
@@ -141,4 +153,5 @@ void History::redo()
     }
 
     currentWaypoint++;
+    start();
 }

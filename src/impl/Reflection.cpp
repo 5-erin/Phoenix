@@ -10,8 +10,6 @@
 #include "Memory.hpp"
 #include "Utilities.hpp"
 
-static_assert(REFLECTION_GV_SSO > 12);
-
 static void fromString(Reflection::GenericValue& G, const char* Data)
 {
     G.Type = Reflection::ValueType::String;
@@ -214,7 +212,7 @@ void Reflection::GenericValue::CopyInto(GenericValue& Target, const GenericValue
         return;
     case ValueType::String: case ValueType::Buffer:
     {
-        std::string_view str = std::string_view(Source.Size < REFLECTION_GV_SSO ? Source.as.shortString : Source.as.shortString, Source.Size);
+        std::string_view str = std::string_view(Source.Size < REFLECTION_GV_SSO ? Source.as.shortString : Source.as.string, Source.Size);
         // copies bytes based on .Size!!
         fromString(Target, str.data());
 

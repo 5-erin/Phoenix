@@ -554,6 +554,7 @@ export type EnumListValueType = {
   read Array: EnumValueType,
   read Map: EnumValueType,
   read Component: EnumValueType,
+  read LuauRef: EnumValueType,
   read EventSignal: EnumValueType,
   read InputEvent: EnumValueType,
   read NumberGradient: EnumValueType,
@@ -561,7 +562,7 @@ export type EnumListValueType = {
   read ColorGradient: EnumValueType,
   read Null: EnumValueType,
   read Any: EnumValueType,
-  read [ | "Boolean" | "Integer" | "Double" | "String" | "Buffer" | "Color" | "Vector2" | "Vector3" | "Matrix" | "GameObject" | "Function" | "Array" | "Map" | "Component" | "EventSignal" | "InputEvent" | "NumberGradient" | "VectorGradient" | "ColorGradient" | "Null" | "Any"]: EnumValueType
+  read [ | "Boolean" | "Integer" | "Double" | "String" | "Buffer" | "Color" | "Vector2" | "Vector3" | "Matrix" | "GameObject" | "Function" | "Array" | "Map" | "Component" | "LuauRef" | "EventSignal" | "InputEvent" | "NumberGradient" | "VectorGradient" | "ColorGradient" | "Null" | "Any"]: EnumValueType
 }
 declare Enum: {
   CollisionType: EnumListCollisionType,

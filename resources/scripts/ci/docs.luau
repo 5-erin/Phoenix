@@ -286,6 +286,18 @@ local function dumpLibMembers(libm: { [string]: any }, t: { [string]: any }, lib
     local shortName = if isModule then string.sub(libname, #("@phoenix/") + 1) else libname
 
     if isModule then
+        if lib.Imports then
+            table.sort(lib.Imports, function(a: string, b: string)
+                return #a < #b
+            end)
+
+            for _, i in lib.Imports do
+                definitionsFile ..= `local { i } = require("@phoenix/{ i }")\n`
+            end
+
+            definitionsFile ..= "\n"
+        end
+
         if lib.TypeAliases then
             for k, v in lib.TypeAliases do
                 definitionsFile ..= `--- { v.Description }\nexport type { k } = { v.Value }\n\n`

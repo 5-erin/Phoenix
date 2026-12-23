@@ -1251,6 +1251,12 @@ void Engine::Start()
     ScriptManager.Initialize(); // can only do this after datamodel is bound
     ComponentManagers.Sound.IsHeadless = IsHeadlessMode;
 
+    for (auto [ _, cr ] : world.predicates)
+    {
+        if (cr->isLuau)
+            ((LuauComponentRecord*)cr)->owner = ScriptManager.VMs.at(ROOT_LVM_NAME)->MainThread;
+    }
+
     double RunningTime = GetRunningTime();
     double LastFrame = RunningTime;
     double LastSecond = 0.f;
