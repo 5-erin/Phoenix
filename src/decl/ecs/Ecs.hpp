@@ -17,7 +17,7 @@
     return record->data[index].field; \
 }
 
-#define ECS_FIELD_WRITE(CR, field, type) [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value) \
+#define ECS_FIELD_WRITE(CR, field, type) [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*) \
 { \
     CR* record = (CR*)cr; \
     record->data[index].field = value.As##type(); \
@@ -51,9 +51,9 @@ struct ComponentRecordBase
     virtual Reflection::GenericValue getData(uint64_t index) = 0;
     virtual void setData(uint64_t index, const Reflection::GenericValue& value) = 0;
 
-    virtual const Reflection::FieldMap& getFields()
+    virtual Reflection::FieldMap& getFields()
     {
-        static const Reflection::FieldMap fields = {};
+        static Reflection::FieldMap fields = {};
         return fields;
     }
 

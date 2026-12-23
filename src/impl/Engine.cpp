@@ -1621,8 +1621,6 @@ void Engine::Shutdown()
     ZoneScoped;
     Log.Info("Engine destructing...");
 
-    HistoryInstance.IsRecordingEnabled = false;
-
     Log.Info("Destroying DataModel...");
     ComponentManagers.DataModel.NotifyAllOfShutdown();
     ScriptManager.StepVMs(0.0); // step event callbacks
@@ -1650,7 +1648,7 @@ void Engine::Shutdown()
     }
 
     Log.Info("Shutting down History...");
-    HistoryInstance.Shutdown();
+    history.Shutdown();
 
     Log.Info("Shutting down Component Managers...");
     // skip the first "None" component manager

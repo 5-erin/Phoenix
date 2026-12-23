@@ -11,7 +11,7 @@ MeshComponentRecord::MeshComponentRecord()
     fields = {
         { "asset", Reflection::FieldDescriptor{
             .Read = ECS_FIELD_READ(MeshComponentRecord, asset),
-            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*)
             {
                 MeshComponentRecord* mcr = (MeshComponentRecord*)cr;
                 MeshComponent& target = mcr->data[index];
@@ -24,7 +24,7 @@ MeshComponentRecord::MeshComponentRecord()
         } },
         { "material", Reflection::FieldDescriptor{
             .Read = ECS_FIELD_READ(MeshComponentRecord, material),
-            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*)
             {
                 MeshComponentRecord* mcr = (MeshComponentRecord*)cr;
                 MeshComponent& target = mcr->data[index];
@@ -56,13 +56,13 @@ void MeshComponentRecord::setData(uint64_t index, const Reflection::GenericValue
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+            it->second.Write(this, index, v, &it->second);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
 }
 
-const Reflection::FieldMap& MeshComponentRecord::getFields()
+Reflection::FieldMap& MeshComponentRecord::getFields()
 {
     return fields;
 }

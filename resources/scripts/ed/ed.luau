@@ -6,6 +6,7 @@ local fs = require("@std/fs")
 local schedule = require("@phoenix/schedule")
 local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
+local history = require("@phoenix/history")
 local engine = require("@phoenix/engine")
 local input = require("@phoenix/input")
 local json = require("@phoenix/json")
@@ -22,16 +23,16 @@ local Preferences = require("@ed/Preferences")
 local ApplyTheme = require("@ed/ApplyTheme")
 local CoreTools = require("@ed/CoreTools")
 local CommonUI = require("@ed/CommonUI")
+local Stages = require("@ed/Stages")
 local State = require("@ed/State")
 local Types = require("@ed/Types")
 local Git = require("@ed/Git")
-
-local Stages = require("@ed/Stages")
 
 type AsIndexerForm<T> = { [keyof<T>]: index<T, keyof<T>> }
 
 Preferences = Preferences :: AsIndexerForm<typeof(Preferences)> & typeof(Preferences)
 
+history.activate()
 Git.Initialize()
 
 local savedEditorPreferences = if fs.type("./editor/settings.json") == "file" then json.parse(assert(fs.readFileToString("./editor/settings.json"))) else Preferences
@@ -49,14 +50,18 @@ if not engine.headless then
     ApplyTheme(Preferences.Theme)
 end
 
-if fs.type("./editor") ~= "dir" then
-    fs.createDirectory("./editor")
-    fs.createDirectory("./editor/themes")
-end
+xpcall(function()
+    if fs.type("./editor") ~= "dir" then
+        fs.createDirectory("./editor")
+        fs.createDirectory("./editor/themes")
+    end
 
-if fs.type(Preferences.ProjectsDirectory) ~= "dir" then
-    fs.createDirectory(Preferences.ProjectsDirectory)
-end
+    if fs.type(Preferences.ProjectsDirectory) ~= "dir" then
+        fs.createDirectory(Preferences.ProjectsDirectory)
+    end
+end, function(e)
+    engine.showMessageBox("Directory error", `Failed to create or check for important directories: { e }`)
+end)
 
 local function handleEngineShutdown()
     CommonUI.SaveSettings()
@@ -98,8 +103,8 @@ local function onError(err)
         errorMessage ..= "\n\nThe Editor will perform a save to the file 'resources/scenes/autosave.world', please ensure nothing important is stored at that location before proceeding."
     end
 
-    log.write(errorMessage, "Error")
-    engine.showMessageBox("Editor Error", errorMessage, "ok", "error")
+    log.write(errorMessage, Enum.LogType.Error)
+    engine.showMessageBox("Editor error", errorMessage, "ok", "error")
 
     if State.Project.DataModel then
         local s, e = AssetManager:SaveScene({ State.Project.DataModel }, "scenes/autosave.world")
@@ -113,22 +118,22 @@ local WasHoldingYKeyDown = false
 
 local function handleUndoRedoKeybinds()
     local ctrlKeyDown = input.isKeyPressed(Enum.Key.LeftControl)
-    local zKeyDown    = input.isKeyPressed(Enum.Key.Z)
-    local yKeyDown    = input.isKeyPressed(Enum.Key.Y)
+    local zKeyDown = input.isKeyPressed(Enum.Key.Z)
+    local yKeyDown = input.isKeyPressed(Enum.Key.Y)
 
     if ctrlKeyDown and zKeyDown then
         if not WasHoldingCtrlKeyDown or not WasHoldingZKeyDown then
             local success, error = pcall(function()
-                History:Undo()
+                history.undo()
             end)
 
             if not success then
                 assert(error)
 
-                local realError = if typeof(error) == "string" then error:sub(error:find(":") or 1, #error) else tostring(error)
-                realError = realError:sub((realError:find(" ") or 0) + 1, #realError)
+                local realError = if typeof(error) == "string" then string.sub(error, string.find(error, ":") or 1, #error) else tostring(error)
+                realError = string.sub(realError, (string.find(realError, " ") or 0) + 1, #realError)
 
-                ErrorMessage.Push("Undo failed: " .. realError)
+                ErrorMessage.Push(`Undo failed: { realError }`)
             end
         end
     end
@@ -136,16 +141,16 @@ local function handleUndoRedoKeybinds()
     if ctrlKeyDown and yKeyDown then
         if not WasHoldingCtrlKeyDown or not WasHoldingYKeyDown then
             local success, error = pcall(function()
-                History:Redo()
+                history.redo()
             end)
 
             if not success then
                 assert(error)
 
-                local realError = if typeof(error) == "string" then error:sub(error:find(":") or 1, #error) else tostring(error)
-                realError = realError:sub((realError:find(" ") or 0) + 1, #realError)
+                local realError = if typeof(error) == "string" then string.sub(error, string.find(error, ":") or 1, #error) else tostring(error)
+                realError = string.sub(realError, (string.find(realError, " ") or 0) + 1, #realError)
 
-                ErrorMessage.Push("Redo failed: " .. realError)
+                ErrorMessage.Push(`Redo failed: { realError }`)
             end
         end
     end
@@ -158,10 +163,8 @@ end
 local function editorFrame(State, DeltaTime)
     profiler.zoneBegin()
 
-    if not History.IsRecordingAction then
-        if State.CurrentStage == "ProjectEditing" then
-            handleUndoRedoKeybinds()
-        end
+    if State.CurrentStage == "ProjectEditing" then
+        handleUndoRedoKeybinds()
     end
 
     -- TODO luau

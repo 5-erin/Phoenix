@@ -27,13 +27,13 @@ void PointLightComponentRecord::setData(uint64_t index, const Reflection::Generi
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+            it->second.Write(this, index, v, &it->second);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
 }
 
-const Reflection::FieldMap& PointLightComponentRecord::getFields()
+Reflection::FieldMap& PointLightComponentRecord::getFields()
 {
     return fields;
 }
@@ -63,13 +63,13 @@ void SpotLightComponentRecord::setData(uint64_t index, const Reflection::Generic
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+            it->second.Write(this, index, v, &it->second);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
 }
 
-const Reflection::FieldMap& SpotLightComponentRecord::getFields()
+Reflection::FieldMap& SpotLightComponentRecord::getFields()
 {
     return fields;
 }
@@ -99,14 +99,13 @@ void DirectionalLightComponentRecord::setData(uint64_t index, const Reflection::
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+            it->second.Write(this, index, v, &it->second);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
 }
 
-const Reflection::FieldMap& DirectionalLightComponentRecord::getFields()
+Reflection::FieldMap& DirectionalLightComponentRecord::getFields()
 {
     return fields;
 }
-

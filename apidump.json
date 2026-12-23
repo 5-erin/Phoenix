@@ -548,6 +548,15 @@
         "watch": "function",
         "write": "function"
       },
+      "@phoenix/history": {
+        "activate": "function",
+        "clear": "function",
+        "discardAction": "function",
+        "finishAction": "function",
+        "redo": "function",
+        "tryBeginAction": "function",
+        "undo": "function"
+      },
       "@phoenix/imgui": {
         "anyitemactive": "function",
         "begin": "function",

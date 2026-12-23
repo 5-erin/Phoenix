@@ -1967,6 +1967,44 @@
           }
         }
       },
+      "@phoenix/history": {
+        "Description": "Backend for undo/redo system, can be used to keep track of changes to the world over explicit steps",
+        "Members": {
+          "activate": {
+            "Description": "Must be called before attempting to record changes to the world, otherwise the system won't be able to record anything",
+            "Type": "() -> ()"
+          },
+          "clear": {
+            "Description": "Clears all recorded history",
+            "Type": "() -> ()"
+          },
+          "discardAction": {
+            "Description": "Discards the events of the recorded action",
+            "Type": "(action: Action) -> ()"
+          },
+          "finishAction": {
+            "Description": "Finished recording the given action",
+            "Type": "(action: Action) -> ()"
+          },
+          "redo": {
+            "Description": "Forwards the state of the world to how the next action left it"
+          },
+          "tryBeginAction": {
+            "Description": "Attempts to begin an action recording. Returns the ID of the action. May fail and return `nil`",
+            "Type": "(name: string) -> Action?"
+          },
+          "undo": {
+            "Description": "Reverses the state of the world back to what it was before the last action began",
+            "Type": "() -> ()"
+          }
+        },
+        "TypeAliases": {
+          "Action": {
+            "Description": "A discrete step that modified the world",
+            "Value": "number"
+          }
+        }
+      },
       "@phoenix/imgui": {
         "Description": "UI with Dear ImGui",
         "Members": {

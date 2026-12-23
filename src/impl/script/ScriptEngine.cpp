@@ -2003,7 +2003,7 @@ static int componentmeta_newindex(lua_State* L)
     const Reflection::FieldMap& fields = cu->cr->getFields();
 
     if (const auto& fieldIt = fields.find(key); fieldIt != fields.end())
-        fieldIt->second.Write(cu->cr, cu->index, value);
+        fieldIt->second.Write(cu->cr, cu->index, value, &fieldIt->second);
     else
         luaL_error(L, "Invalid field '%s'", keyCstr);
 

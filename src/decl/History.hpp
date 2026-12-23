@@ -6,31 +6,28 @@
 #include <string>
 #include <vector>
 
-#include "datatype/GameObject.hpp"
+#include "ecs/Ecs.hpp"
 
 class History
 {
 public:
-    static History* Get();
+static History& Get();
 
-    History();
+    History(World&);
     ~History();
     void Shutdown();
 
     struct Event
     {
-        ReflectorRef Target;
-        ObjectRef TargetObject;
+        World::ComponentData target = {};
 
-        // If `Property` is not set, this is a Component add/remove event
-        // When added, `NewValue` will be the integer ID of the component, `PreviousValue` will be null
-        // When remove, `PreviousValue` will be the integer ID of the component, `NewValue` will be null
-        // If `IsTag` is `true`, they will instead be names of a tag
-        std::optional<const Reflection::PropertyDescriptor*> Property;
-        Reflection::GenericValue PreviousValue;
-        Reflection::GenericValue NewValue;
-        bool IsTag = false;
+        // If this is nullopt, the entire target component was overwritten.
+        std::optional<const Reflection::FieldDescriptor*> field;
+        Reflection::GenericValue previousValue;
+        Reflection::GenericValue newValue;
     };
+
+    void Activate();
 
     void RecordEvent(const Event&);
     void ClearHistory();
@@ -47,7 +44,7 @@ public:
     void Undo();
     void Redo();
 
-    uint32_t TargetDataModel = PHX_GAMEOBJECT_NULL_ID;
+    World& world;
     bool IsRecordingEnabled = false;
 
     struct Action
@@ -76,4 +73,5 @@ private:
     std::vector<Action> m_ActionHistory = { { "<Initial Action>", {} } };
 
     size_t m_CurrentWaypoint = 0;
+    bool m_Activated = false;
 };

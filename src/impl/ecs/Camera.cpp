@@ -27,13 +27,13 @@ void CameraComponentRecord::setData(uint64_t index, const Reflection::GenericVal
         const std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+            it->second.Write(this, index, v, &it->second);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
 }
 
-const Reflection::FieldMap& CameraComponentRecord::getFields()
+Reflection::FieldMap& CameraComponentRecord::getFields()
 {
     return fields;
 }

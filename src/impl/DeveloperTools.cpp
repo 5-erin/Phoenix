@@ -3217,16 +3217,16 @@ static void renderExplorer()
 
                 if ((Selections.size() > 0 || !ContextMenuActionRequiresSelection[(uint8_t)action]))
                 {
-                    History* history = History::Get();
+                    History& history = History::Get();
 
                     if (action != ContextMenuAction::AutoReimport && ImGui::MenuItem(name))
                     {
-                        std::optional<size_t> id = action != ContextMenuAction::Rename ? history->TryBeginAction(name) : std::nullopt;
+                        std::optional<size_t> id = action != ContextMenuAction::Rename ? history.TryBeginAction(name) : std::nullopt;
 
                         ContextMenuActionHandlers[(uint8_t)action]();
 
                         if (id)
-                            history->FinishAction(id.value());
+                            history.FinishAction(id.value());
                     }
                     else if (action == ContextMenuAction::AutoReimport)
                     {
@@ -3246,7 +3246,7 @@ static void renderExplorer()
 
                         if (ImGui::Checkbox(name, &autoReimport))
                         {
-                            std::optional<size_t> id = history->TryBeginAction("Change auto re-import setting");
+                            History::ScopedAction action("Change auto re-import setting");
 
                             /*
                             if (autoReimport)
@@ -3260,9 +3260,6 @@ static void renderExplorer()
                                     sel->RemoveTag(ReimportableStr);
                             }
                             */
-
-                            if (id)
-                                history->FinishAction(id.value());
                         }
                     }
                 }
@@ -4316,7 +4313,7 @@ static void renderProperties()
                                 std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
 
                                 if (newInner)
-                                    descriptor.Write(cd->cr, cd->index, newInner.value());
+                                    descriptor.Write(cd->cr, cd->index, newInner.value(), &descriptor);
 
                                 ImGui::PopID();
                             }
@@ -4884,10 +4881,10 @@ static void renderProperties()
 
             case Reflection::ValueType::Matrix:
             {
-                History* history = History::Get();
+                History& history = History::Get();
 
                 static Id prevObject = 0;
-                static size_t curWaypoint = history->GetCurrentWaypoint();
+                static size_t curWaypoint = history.GetCurrentWaypoint();
 
                 if (!doConflict)
                 {
@@ -4901,7 +4898,7 @@ static void renderProperties()
 
                     glm::mat4 mat = curVal.AsMatrix();
 
-                    if (Selections[0] != prevObject || history->GetCurrentWaypoint() != curWaypoint || !ImGui::IsAnyItemActive())
+                    if (Selections[0] != prevObject || history.GetCurrentWaypoint() != curWaypoint || !ImGui::IsAnyItemActive())
                     {
                         DecomposeTRS(mat, &trans, &rotquat, &scale);
 
@@ -4909,7 +4906,7 @@ static void renderProperties()
                         rotdegs = { glm::degrees(rotrads.x), glm::degrees(rotrads.y), glm::degrees(rotrads.z) };
 
                         prevObject = Selections[0];
-                        curWaypoint = history->GetCurrentWaypoint();
+                        curWaypoint = history.GetCurrentWaypoint();
                     }
 
                     ImGui::Indent();
@@ -4976,14 +4973,14 @@ static void renderProperties()
             }
 
             static std::optional<size_t> BeganPropertyEditingAction;
-            History* history = History::Get();
+            History& history = History::Get();
 
             bool maybeFinishingAction = ImGui::IsItemDeactivatedAfterEdit() || deactivatedAfterEdit || !ImGui::IsAnyItemActive();
 
             if ((ImGui::IsItemEdited() || valueWasEditedManual) && canChangeValue && (!isAssetProp || maybeFinishingAction))
             {
                 if (!BeganPropertyEditingAction)
-                    BeganPropertyEditingAction = history->TryBeginAction("EditProperty");
+                    BeganPropertyEditingAction = history.TryBeginAction("EditProperty");
 
                 try
                 {
@@ -5003,7 +5000,7 @@ static void renderProperties()
             if (maybeFinishingAction && EditingProperty)
             {
                 if (BeganPropertyEditingAction)
-                    history->FinishAction(BeganPropertyEditingAction.value());
+                    history.FinishAction(BeganPropertyEditingAction.value());
                 BeganPropertyEditingAction = std::nullopt;
 
                 EditingProperty = nullptr;

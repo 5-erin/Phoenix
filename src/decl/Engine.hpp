@@ -88,7 +88,7 @@ public:
     ShaderManager ShaderManagerInstance;
     MeshProvider MeshProviderInstance;
     Physics PhysicsInstance;
-    History HistoryInstance;
+    History history = History(world);
 
     ShaderProgram PostFxShader;
     ShaderProgram SkyboxShader;

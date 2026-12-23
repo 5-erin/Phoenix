@@ -6,7 +6,8 @@
 
 static History* Instance = nullptr;
 
-History::History()
+History::History(World& world)
+    : world(world)
 {
     assert(!Instance);
     Instance = this;
@@ -18,10 +19,10 @@ History::~History()
     Instance = nullptr;
 }
 
-History* History::Get()
+History& History::Get()
 {
     assert(Instance);
-    return Instance;
+    return *Instance;
 }
 
 void History::Shutdown()
@@ -35,7 +36,7 @@ void History::Shutdown()
     }
 }
 
-void History::RecordEvent(const Event& Event)
+void History::RecordEvent(const Event& event)
 {
     if (!m_CurrentAction.has_value())
         return;
@@ -43,16 +44,49 @@ void History::RecordEvent(const Event& Event)
     if (m_CurrentAction->Events.size() > 0)
     {
         History::Event& back = m_CurrentAction->Events.back();
-        if (back.Target == Event.Target && back.Property == Event.Property)
+        if (back.target.cr == event.target.cr && back.target.index == event.target.index && back.field == event.field)
         {
-            back.NewValue = Event.NewValue;
+            back.newValue = event.newValue;
             return;
         }
     }
 
-    m_CurrentAction->Events.push_back(Event);
+    m_CurrentAction->Events.push_back(event);
 
-    // `TargetDataModel`/`OwningDataModel` checks are done in `GameObject::SetPropertyValue`
+    // `TargetDataModel`/`OwningDataModel` checks are done in `GameObject::SetPropertyValue` // TODO.
+}
+
+void History::Activate()
+{
+    if (m_Activated)
+        return;
+
+    static std::unordered_map<void*, const Reflection::FieldDescriptor&> rewritten;
+    static History& history = *this;
+
+    for (const auto& [ _, cr ] : world.predicates)
+    {
+        for (auto& [ _, field ] : cr->getFields())
+        {
+            field.Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void* field) -> void
+            {
+                assert(field);
+
+                const Reflection::FieldDescriptor* original = (const Reflection::FieldDescriptor*)field;
+                history.RecordEvent({
+                    .target = { .cr = cr, .index = index },
+                    .field = original,
+                    .previousValue = original->Read(cr, index),
+                    .newValue = value,
+                });
+
+                original->Write(cr, index, value, nullptr);
+            };
+            rewritten.insert({ (void*)field.Write, field });
+        }
+    }
+
+    m_Activated = true;
 }
 
 void History::ClearHistory()
@@ -180,47 +214,17 @@ void History::Undo()
     {
         const Event& event = lastAction.Events[i];
 
-        void* p = event.Target.Referred();
-        if (!p)
-        {
-            Log.ErrorF(
-                "Cannot Undo event #{} in Action {}: Target of type {} with ID {} is not accessible",
-                i, lastAction.Name, s_EntityComponentNames[(size_t)event.Target.Type], event.Target.Id
-            );
-            continue;
-        }
-
         try
         {
-            if (event.Property.has_value())
-            {
-                // event.Property.value()->Set(p, event.PreviousValue);
-                event.TargetObject->SetPropertyValue(event.Property.value()->Name, event.PreviousValue);
-            }
+            if (const Reflection::FieldDescriptor* field = event.field.value_or(nullptr))
+                field->Write(event.target.cr, event.target.index, event.previousValue, field);
             else
-            {
-                if (event.PreviousValue.IsNull())
-                {
-                    assert(!event.NewValue.IsNull());
-                    if (event.IsTag)
-                        event.TargetObject->RemoveTag(event.NewValue.AsString());
-                    else
-                        event.TargetObject->RemoveComponent((EntityComponent)event.NewValue.AsInteger());
-                }
-                else
-                {
-                    assert(!event.PreviousValue.IsNull());
-                    if (event.IsTag)
-                        event.TargetObject->AddTag(event.PreviousValue.AsString());
-                    else
-                        event.TargetObject->AddComponent((EntityComponent)event.PreviousValue.AsInteger());
-                }
-            }
+                event.target.cr->setData(event.target.index, event.previousValue);
         }
         catch (const std::runtime_error& e)
         {
             Log.ErrorF(
-                "Exception thrown while Undoing event #{} in Action {}: {}",
+                "Exception thrown while undoing event #{} in Action {}: {}",
                 i, lastAction.Name, e.what()
             );
         }
@@ -240,47 +244,17 @@ void History::Redo()
     {
         const Event& event = nextAction.Events[i];
 
-        void* p = event.Target.Referred();
-        if (!p)
-        {
-            Log.ErrorF(
-                "Cannot Redo event #{} in Action {}: Target of type {} with ID {} is not accessible",
-                i, nextAction.Name, s_EntityComponentNames[(size_t)event.Target.Type], event.Target.Id
-            );
-            continue;
-        }
-
         try
         {
-            if (event.Property.has_value())
-            {
-                //event.Property.value()->Set(p, event.NewValue);
-                event.TargetObject->SetPropertyValue(event.Property.value()->Name, event.NewValue);
-            }
+            if (const Reflection::FieldDescriptor* field = event.field.value_or(nullptr))
+                field->Write(event.target.cr, event.target.index, event.newValue, field);
             else
-            {
-                if (event.PreviousValue.IsNull())
-                {
-                    assert(!event.NewValue.IsNull());
-                    if (event.IsTag)
-                        event.TargetObject->AddTag(event.NewValue.AsString());
-                    else
-                        event.TargetObject->AddComponent((EntityComponent)event.NewValue.AsInteger());
-                }
-                else
-                {
-                    assert(!event.PreviousValue.IsNull());
-                    if (event.IsTag)
-                        event.TargetObject->RemoveTag(event.PreviousValue.AsString());
-                    else
-                        event.TargetObject->RemoveComponent((EntityComponent)event.PreviousValue.AsInteger());
-                }
-            }
+                event.target.cr->setData(event.target.index, event.newValue);
         }
         catch (const std::runtime_error& e)
         {
             Log.ErrorF(
-                "Exception thrown while Redoing event #{} in Action {}: {}",
+                "Exception thrown while redoing event #{} in Action {}: {}",
                 i, nextAction.Name, e.what()
             );
         }
@@ -306,19 +280,19 @@ size_t History::GetCurrentWaypoint() const
 
 History::ScopedAction::ScopedAction(const std::string& Name)
 {
-    History* history = History::Get();
-    m_Action = history->TryBeginAction(Name);
+    History& history = History::Get();
+    m_Action = history.TryBeginAction(Name);
 }
 
 History::ScopedAction::~ScopedAction()
 {
-    History* history = History::Get();
+    History& history = History::Get();
 
     if (m_Action)
     {
-        if (history->GetCurrentAction().value().Events.size() > 0)
-            history->FinishAction(m_Action.value());
+        if (history.GetCurrentAction().value().Events.size() > 0)
+            history.FinishAction(m_Action.value());
         else
-            history->DiscardAction(m_Action.value());
+            history.DiscardAction(m_Action.value());
     }
 }

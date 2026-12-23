@@ -430,6 +430,7 @@ void GameObject::Destroy()
     ZoneScoped;
     assert(Valid);
 
+    /*
     // Editor: Operation needs to be undo-able
     if (History* history = History::Get(); history->IsRecordingEnabled
         && (OwningDataModel == history->TargetDataModel || ObjectId == history->TargetDataModel)
@@ -441,6 +442,7 @@ void GameObject::Destroy()
         SetParent(nullptr); // children OwningDataModel should not change until they all detach
         return;
     }
+    */
 
     if (!IsDestructionPending)
     {
@@ -649,6 +651,7 @@ void GameObject::SetParent(const ObjectHandle& newParent)
     else
         IncrementHardRefs();
 
+    /*
     if (History* history = History::Get(); history->IsRecordingEnabled)
     {
         if (history->TargetDataModel == OwningDataModel || (newParent && (history->TargetDataModel == newParent->ObjectId || history->TargetDataModel == newParent->OwningDataModel)))
@@ -662,6 +665,7 @@ void GameObject::SetParent(const ObjectHandle& newParent)
             });
         }
     }
+    */
 
     if (newParent)
     {
@@ -915,6 +919,7 @@ uint32_t GameObject::AddComponent(EntityComponent Type)
         MemberToComponentMap[it.first] = Components.back();
     }
 
+    /*
     if (History* history = History::Get(); history->IsRecordingEnabled)
     {
         if (OwningDataModel == history->TargetDataModel)
@@ -926,6 +931,7 @@ uint32_t GameObject::AddComponent(EntityComponent Type)
                 .NewValue = (int64_t)Type
             });
     }
+    */
 
     return componentId;
 }
@@ -941,6 +947,7 @@ void GameObject::RemoveComponent(EntityComponent Type)
             IComponentManager* manager = GetComponentManagerByComponentType(Type);
             ReflectorRef ref = *vit;
 
+            /*
             if (History* history = History::Get(); history->IsRecordingEnabled && OwningDataModel == history->TargetDataModel)
             {
                 for (const auto& [ name, prop ] : manager->GetProperties())
@@ -969,6 +976,7 @@ void GameObject::RemoveComponent(EntityComponent Type)
                     .NewValue = Reflection::GenericValue::Null()
                 });
             }
+            */
 
             Components.erase(vit);
             manager->DeleteComponent(ref.Id);
@@ -1095,6 +1103,7 @@ void GameObject::SetPropertyValue(const std::string_view& PropName, const Reflec
         if (!prop->Set)
             RAISE_RT("{} of {} is read-only!", PropName, GetFullName());
 
+        /*
         if (History* history = History::Get(); history->IsRecordingEnabled
             && (OwningDataModel == history->TargetDataModel || ObjectId == history->TargetDataModel)
         )
@@ -1113,7 +1122,7 @@ void GameObject::SetPropertyValue(const std::string_view& PropName, const Reflec
                 });
             }
         }
-        else
+        else */
         {
             prop->Set(ref.Referred(), Value);
         }
@@ -1324,6 +1333,7 @@ void GameObject::AddTag(const std::string& Tag)
         Reflection::SignalEvent(collection.AddedEvent.Callbacks, { this->ToGenericValue() }, "TagAddedSignal");
         Reflection::SignalEvent(OnTagAddedCallbacks, { Tag }, "GameObject.OnTagAdded");
 
+        /*
         if (History* history = History::Get(); history->IsRecordingEnabled)
         {
             if (OwningDataModel == history->TargetDataModel)
@@ -1336,6 +1346,7 @@ void GameObject::AddTag(const std::string& Tag)
                     .IsTag = true
                 });
         }
+        */
     }
 }
 
@@ -1357,6 +1368,7 @@ void GameObject::RemoveTag(const std::string& Tag)
         Reflection::SignalEvent(collection.RemovedEvent.Callbacks, { this->ToGenericValue() }, "OnTagRemovedSignal");
         Reflection::SignalEvent(OnTagRemovedCallbacks, { Tag }, "GameObject.OnTagRemoved");
 
+        /*
         if (History* history = History::Get(); history->IsRecordingEnabled)
         {
             if (OwningDataModel == history->TargetDataModel)
@@ -1369,6 +1381,7 @@ void GameObject::RemoveTag(const std::string& Tag)
                     .IsTag = true
                 });
         }
+        */
     }
 }
 

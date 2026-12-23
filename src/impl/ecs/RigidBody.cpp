@@ -19,7 +19,7 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
         { "hullsFile", Reflection::FieldDescriptor{
             .Name = "hullsFile",
             .Read = ECS_FIELD_READ(RigidBodyComponentRecord, hullsFile),
-            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*)
             {
                 RigidBodyComponentRecord* rbcr = (RigidBodyComponentRecord*)cr;
                 RigidBodyComponent& rb = rbcr->data[index];
@@ -34,7 +34,7 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
                 const RigidBodyComponentRecord* rbcr = (RigidBodyComponentRecord*)cr;
                 return (int64_t)(rbcr->data[index].collider);
             },
-            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*)
             {
                 RigidBodyComponentRecord* rbcr = (RigidBodyComponentRecord*)cr;
                 int64_t collider = value.AsInteger();
@@ -67,13 +67,13 @@ void RigidBodyComponentRecord::setData(uint64_t index, const Reflection::Generic
         const std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+            it->second.Write(this, index, v, &it->second);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
 }
 
-const Reflection::FieldMap& RigidBodyComponentRecord::getFields()
+Reflection::FieldMap& RigidBodyComponentRecord::getFields()
 {
     return fields;
 }
