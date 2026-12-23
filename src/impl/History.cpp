@@ -25,274 +25,96 @@ History& History::Get()
     return *Instance;
 }
 
-void History::Shutdown()
+void History::noteChanged(const std::string& name, const std::vector<Id>& entities)
 {
-    m_ActionHistory.clear();
+    std::vector<Note> notes;
 
-    if (m_CurrentAction.has_value())
+    for (Id e : entities)
     {
-        Log.WarningF("History shutting down with '{}' still in progress", m_CurrentAction->Name);
-        m_CurrentAction.reset();
-    }
-}
-
-void History::RecordEvent(const Event& event)
-{
-    if (!m_CurrentAction.has_value())
-        return;
-
-    if (m_CurrentAction->Events.size() > 0)
-    {
-        History::Event& back = m_CurrentAction->Events.back();
-        if (back.target.cr == event.target.cr && back.target.index == event.target.index && back.field == event.field)
+        for (const auto& [ c, cr ] : world.predicates)
         {
-            back.newValue = event.newValue;
-            return;
-        }
-    }
-
-    m_CurrentAction->Events.push_back(event);
-
-    // `TargetDataModel`/`OwningDataModel` checks are done in `GameObject::SetPropertyValue` // TODO.
-}
-
-void History::Activate()
-{
-    if (m_Activated)
-        return;
-
-    static std::unordered_map<void*, const Reflection::FieldDescriptor&> rewritten;
-    static History& history = *this;
-
-    for (const auto& [ _, cr ] : world.predicates)
-    {
-        for (auto& [ _, field ] : cr->getFields())
-        {
-            field.Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void* field) -> void
+            if (std::optional<uint64_t> index = cr->findIndex(e))
             {
-                assert(field);
 
-                const Reflection::FieldDescriptor* original = (const Reflection::FieldDescriptor*)field;
-                history.RecordEvent({
-                    .target = { .cr = cr, .index = index },
-                    .field = original,
-                    .previousValue = original->Read(cr, index),
-                    .newValue = value,
-                });
-
-                original->Write(cr, index, value, nullptr);
-            };
-            rewritten.insert({ (void*)field.Write, field });
+            }
         }
     }
-
-    m_Activated = true;
 }
 
-void History::ClearHistory()
+void History::clear()
 {
-    // We need to do this so that there's a waypoint to go *back* to when we Undo
-    m_ActionHistory = { Action{ .Name = "<Initial Action>" } };
-    m_CurrentWaypoint = 0;
+    changes.clear();
 
-    if (m_CurrentAction.has_value())
-        Log.WarningF("`History::ClearHistory` called while Action {} was ongoing", m_CurrentAction->Name);
+    snapshot.shutdown();
+    snapshot = world.copy();
 }
 
-std::optional<size_t> History::TryBeginAction(const std::string& Name)
+bool History::canUndo() const
 {
-    if (!IsRecordingEnabled)
-        return std::nullopt;
-
-    if (m_CurrentAction.has_value())
-    {
-        Log.WarningF("`History::TryBeginAction` failed for {} because {} is still in progress", Name, m_CurrentAction->Name);
-        return std::nullopt;
-    }
-
-    static size_t ActionIdCounter = 0;
-    ActionIdCounter++; // Should never be 0, we use 0 to indicate that we couldn't start an action
-
-    m_CurrentAction.emplace(Name, std::vector<Event>(), ActionIdCounter);
-    return ActionIdCounter;
+    return currentWaypoint > 0;
 }
 
-void History::FinishAction(size_t Id)
+bool History::canRedo() const
 {
-    if (!m_CurrentAction.has_value())
-        RAISE_RT("Called `History::FinishAction` but no action was started!");
-
-    if (m_CurrentAction->Id != Id)
-        RAISE_RT("Action ID {} was not valid in `History::FinishAction`", Id);
-
-    if (m_CurrentAction->Events.size() == 0)
-    {
-        // It's not very useful to store actions that did nothing in History, and can cause
-        // more confusion when Undo does not visibly do anything
-        m_CurrentAction.reset();
-        return;
-    }
-
-    if (m_CurrentWaypoint != m_ActionHistory.size() - 1)
-    {
-        if (m_ActionHistory.size() >= m_CurrentWaypoint + 1)
-        {
-            // TODO multiple timelines
-            // TODO Why does it need `+ 1`??
-            m_ActionHistory = std::vector<Action>(m_ActionHistory.begin(), m_ActionHistory.begin() + (int64_t)m_CurrentWaypoint + 1);
-        }
-        else
-            Log.Warning("Failed to overwrite History - Please report this bug if you figure out a consistent repro!");
-    }
-
-    m_ActionHistory.push_back(m_CurrentAction.value());
-    m_CurrentAction.reset();
-
-    m_CurrentWaypoint++;
+    return currentWaypoint < changes.size() - 1;
 }
 
-void History::DiscardAction(size_t Id)
+void History::undo()
 {
-    if (!m_CurrentAction.has_value())
-        RAISE_RT("Called `History::DiscardAction` but no action was started!");
+    if (!canUndo())
+        RAISE_RT_NF("There is nothing to undo");
 
-    if (m_CurrentAction->Id != Id)
-        RAISE_RT("Action ID {} was not valid in `History::FinishAction`", Id);
+    if (currentWaypoint > changes.size() - 1)
+        currentWaypoint = changes.size() - 1; // TODO not sure why this happens
 
-    m_CurrentAction.reset();
-}
-
-std::string History::GetCannotUndoReason() const
-{
-    if (!CanUndo())
-    {
-        if (m_ActionHistory.size() == 0)
-            return "No history recorded";
-        if (m_CurrentWaypoint == 0)
-            return "At the beginning of history";
-        if (m_CurrentAction.has_value())
-            return std::format("Action '{}' is not complete", m_CurrentAction->Name);
-
-        return "Cannot Undo right now";
-    }
-    else
-        return "Can Undo";
-}
-
-std::string History::GetCannotRedoReason() const
-{
-    if (m_ActionHistory.size() < m_CurrentWaypoint + 2)
-        return "No history recorded beyond this point";
-    if (m_CurrentAction.has_value())
-        return std::format("Cannot Redo, action '{}' is not complete", m_CurrentAction->Name);
-
-    return "Cannot Redo right now";
-}
-
-bool History::CanUndo() const
-{
-    return m_ActionHistory.size() > 0 && m_CurrentWaypoint != 0 && !m_CurrentAction.has_value();
-}
-
-bool History::CanRedo() const
-{
-    return m_ActionHistory.size() >= m_CurrentWaypoint + 2 && !m_CurrentAction.has_value();
-}
-
-void History::Undo()
-{
-    if (!CanUndo())
-        RAISE_RT_NF(GetCannotUndoReason());
-
-    if (m_CurrentWaypoint > m_ActionHistory.size() - 1)
-        m_CurrentWaypoint = m_ActionHistory.size() - 1; // TODO not sure why this happens
-
-    const Action& lastAction = m_ActionHistory[m_CurrentWaypoint];
+    const Change& lastChange = changes[currentWaypoint];
 
     // Index must be unsigned
-    for (int64_t i = (int64_t)lastAction.Events.size() - 1; i >= 0; i--)
+    for (int64_t i = (int64_t)lastChange.notes.size() - 1; i >= 0; i--)
     {
-        const Event& event = lastAction.Events[i];
+        const Note& note = lastChange.notes[i];
 
         try
         {
-            if (const Reflection::FieldDescriptor* field = event.field.value_or(nullptr))
-                field->Write(event.target.cr, event.target.index, event.previousValue, field);
-            else
-                event.target.cr->setData(event.target.index, event.previousValue);
+            const World::ComponentData& cd = world.find(note.entity, note.component).value_or(world.add(note.entity, note.component));
+            cd.cr->setData(cd.index, note.previous);
         }
         catch (const std::runtime_error& e)
         {
             Log.ErrorF(
-                "Exception thrown while undoing event #{} in Action {}: {}",
-                i, lastAction.Name, e.what()
+                "Failed to undo #{} of '{}': {}",
+                i, lastChange.name, e.what()
             );
         }
     }
 
-    m_CurrentWaypoint--;
+    currentWaypoint--;
 }
 
-void History::Redo()
+void History::redo()
 {
-    if (!CanRedo())
-        RAISE_RT_NF(GetCannotRedoReason());
+    if (!canRedo())
+        RAISE_RT_NF("There is no future to redo forwards to");
 
-    const Action& nextAction = m_ActionHistory[m_CurrentWaypoint + 1];
+    const Change& nextChange = changes[currentWaypoint + 1];
 
-    for (size_t i = 0; i < nextAction.Events.size(); i++)
+    for (size_t i = 0; i < nextChange.notes.size(); i++)
     {
-        const Event& event = nextAction.Events[i];
+        const Note& note = nextChange.notes[i];
 
         try
         {
-            if (const Reflection::FieldDescriptor* field = event.field.value_or(nullptr))
-                field->Write(event.target.cr, event.target.index, event.newValue, field);
-            else
-                event.target.cr->setData(event.target.index, event.newValue);
+            const World::ComponentData& cd = world.find(note.entity, note.component).value_or(world.add(note.entity, note.component));
+            cd.cr->setData(cd.index, note.next);
         }
         catch (const std::runtime_error& e)
         {
             Log.ErrorF(
-                "Exception thrown while redoing event #{} in Action {}: {}",
-                i, nextAction.Name, e.what()
+                "Failed to redo #{} of '{}': {}",
+                i, nextChange.name, e.what()
             );
         }
     }
 
-    m_CurrentWaypoint++;
-}
-
-const std::optional<History::Action>& History::GetCurrentAction() const
-{
-    return m_CurrentAction;
-}
-
-const std::vector<History::Action>& History::GetActionHistory() const
-{
-    return m_ActionHistory;
-}
-
-size_t History::GetCurrentWaypoint() const
-{
-    return m_CurrentWaypoint;
-}
-
-History::ScopedAction::ScopedAction(const std::string& Name)
-{
-    History& history = History::Get();
-    m_Action = history.TryBeginAction(Name);
-}
-
-History::ScopedAction::~ScopedAction()
-{
-    History& history = History::Get();
-
-    if (m_Action)
-    {
-        if (history.GetCurrentAction().value().Events.size() > 0)
-            history.FinishAction(m_Action.value());
-        else
-            history.DiscardAction(m_Action.value());
-    }
+    currentWaypoint++;
 }

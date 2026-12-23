@@ -15,61 +15,32 @@ static History& Get();
 
     History(World&);
     ~History();
-    void shutdown();
 
-    struct Event
+    struct Note
     {
-        World::ComponentData target = {};
-
-        // If this is nullopt, the entire target component was overwritten.
-        std::optional<const Reflection::FieldDescriptor*> field;
-        Reflection::GenericValue previousValue;
-        Reflection::GenericValue newValue;
+        Id entity = 0;
+        Id component = 0;
+        Reflection::GenericValue previous;
+        Reflection::GenericValue next;
     };
 
-    void RecordEvent(const Event&);
-    void ClearHistory();
+    void noteChanged(const std::string& name, const std::vector<Id>& entities);
+    void clear();
 
-    std::optional<size_t> TryBeginAction(const std::string&);
-    void FinishAction(size_t);
-    void DiscardAction(size_t);
-
-    std::string GetCannotUndoReason() const;
-    std::string GetCannotRedoReason() const;
-
-    bool CanUndo() const;
-    bool CanRedo() const;
-    void Undo();
-    void Redo();
+    bool canUndo() const;
+    bool canRedo() const;
+    void undo();
+    void redo();
 
     World& world;
-    bool IsRecordingEnabled = false;
+    World snapshot;
 
-    struct Action
+    struct Change
     {
-        std::string Name;
-        std::vector<Event> Events = {};
-        size_t Id = 0;
+        std::string name;
+        std::vector<Note> notes = {};
     };
 
-    const std::optional<Action>& GetCurrentAction() const;
-    const std::vector<Action>& GetActionHistory() const;
-    size_t GetCurrentWaypoint() const;
-
-    class ScopedAction
-    {
-    public:
-        ScopedAction(const std::string& Name);
-        ~ScopedAction();
-
-    private:
-        std::optional<size_t> m_Action;
-    };
-
-private:
-    std::optional<Action> m_CurrentAction;
-    std::vector<Action> m_ActionHistory = { { "<Initial Action>", {} } };
-
-    size_t m_CurrentWaypoint = 0;
-    bool m_Activated = false;
+    std::vector<Change> changes;
+    size_t currentWaypoint = 0;
 };

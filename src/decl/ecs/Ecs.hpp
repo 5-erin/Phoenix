@@ -41,7 +41,7 @@ struct ComponentRecordBase
 {
     virtual ~ComponentRecordBase() = default;
 
-    std::optional<Id> findIndex(Id e);
+    std::optional<uint64_t> findIndex(Id e);
 
     virtual void insertData() = 0;
 
@@ -117,6 +117,8 @@ struct World
         const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing,
         Id start = 0
     );
+
+    World copy();
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
     uint64_t entityCount = 0;

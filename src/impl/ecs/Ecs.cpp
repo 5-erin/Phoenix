@@ -9,6 +9,7 @@
 #include "ecs/Mesh.hpp"
 #include "ecs/Name.hpp"
 #include "ecs/Light.hpp"
+#include "script/ScriptEngine.hpp"
 
 Id pair(Id relation, Id target)
 {
@@ -124,7 +125,12 @@ Reflection::GenericValue LuauComponentRecord::getData(uint64_t index)
 
 void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
 {
-    throw std::runtime_error("setData on LuauComponentRecord: Not implemented!");
+    int prev = data[index];
+
+    ScriptEngine::PushGenericValue(owner, value);
+    data[index] = lua_ref(owner, -1);
+
+    lua_unref(owner, prev);
 }
 
 void World::initialize()
@@ -392,4 +398,15 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
     }
 
     return e > entityCount;
+}
+
+World World::copy()
+{
+    World snapshot;
+    snapshot.initialize();
+
+    for (auto [ c, cr ] : predicates)
+    {
+        
+    }
 }

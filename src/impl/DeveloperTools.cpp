@@ -1014,7 +1014,7 @@ static void uniformsEditor(
             {
             case Reflection::ValueType::Boolean:
             {
-                ImGui::Checkbox("Value", &value.Val.Bool);
+                ImGui::Checkbox("Value", &value.as.boolean);
                 break;
             }
             case Reflection::ValueType::Integer:
@@ -1027,7 +1027,7 @@ static void uniformsEditor(
             }
             case Reflection::ValueType::Double:
             {
-                ImGui::InputDouble("Value", &value.Val.Double);
+                ImGui::InputDouble("Value", &value.as.float64);
                 break;
             }
             default:
@@ -1927,7 +1927,7 @@ static void onTreeItemClicked(Id nodeClicked)
 {
     if (IsPickingObject)
     {
-        History::ScopedAction action = { "SetObjectPropertiesToExplorerClick" };
+        // History::ScopedAction action = { "SetObjectPropertiesToExplorerClick" };
 
         try
         {
@@ -2166,7 +2166,7 @@ static void renderExplorerItem(World& world, Id e)
     {
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("Explorer_DragGameObject"))
         {
-            History::ScopedAction action = { "DragAndDropObject" };
+            // History::ScopedAction action = { "DragAndDropObject" };
             Id* objects = (Id*)payload->Data;
             int count = payload->DataSize / sizeof(Id);
 
@@ -3067,7 +3067,7 @@ static void renderExplorer()
 
         if (ImGui::IsKeyDown(ImGuiKey_Delete) && Selections.size() > 0)
         {
-            History::ScopedAction action = { "Delete by hotkey" };
+            // History::ScopedAction action = { "Delete by hotkey" };
 
             for (Id sel : Selections)
                 world.add(sel, pair(Ec::ChildOf, 0)); // We can't actually `::Destroy` it because then we won't be able to Undo it back
@@ -3111,7 +3111,7 @@ static void renderExplorer()
     {
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("Explorer_DragGameObject"))
         {
-            History::ScopedAction action = { "DragAndDropObject" };
+            // History::ScopedAction action = { "DragAndDropObject" };
             uint32_t child = *(uint32_t*)payload->Data;
 
             try
@@ -3145,7 +3145,7 @@ static void renderExplorer()
 
         if (insertEmpty)
         {
-            History::ScopedAction action = { "InsertEmptyObject" };
+            // History::ScopedAction action = { "InsertEmptyObject" };
 
             Id newEntity = world.entity();
             world.add(newEntity, pair(Ec::ChildOf, ObjectInsertionTarget));
@@ -3162,7 +3162,7 @@ static void renderExplorer()
 
             if (ImGui::MenuItem(name.data()))
             {
-                History::ScopedAction action = { "InsertObject" };
+                // History::ScopedAction action = { "InsertObject" };
 
                 Id newEntity = world.entity();
 
@@ -3217,16 +3217,16 @@ static void renderExplorer()
 
                 if ((Selections.size() > 0 || !ContextMenuActionRequiresSelection[(uint8_t)action]))
                 {
-                    History& history = History::Get();
+                    // History& history = History::Get();
 
                     if (action != ContextMenuAction::AutoReimport && ImGui::MenuItem(name))
                     {
-                        std::optional<size_t> id = action != ContextMenuAction::Rename ? history.TryBeginAction(name) : std::nullopt;
+                        // std::optional<size_t> id = action != ContextMenuAction::Rename ? history.TryBeginAction(name) : std::nullopt;
 
                         ContextMenuActionHandlers[(uint8_t)action]();
 
-                        if (id)
-                            history.FinishAction(id.value());
+                        // if (id)
+                        //     history.FinishAction(id.value());
                     }
                     else if (action == ContextMenuAction::AutoReimport)
                     {
@@ -3246,7 +3246,7 @@ static void renderExplorer()
 
                         if (ImGui::Checkbox(name, &autoReimport))
                         {
-                            History::ScopedAction action("Change auto re-import setting");
+                            // History::ScopedAction action("Change auto re-import setting");
 
                             /*
                             if (autoReimport)
@@ -3274,7 +3274,7 @@ static void renderExplorer()
 
                 if (!ExplorerRoot->FindChildWithComponent(ec) && ImGui::MenuItem(serv.data()))
                 {
-                    History::ScopedAction action = { "InsertService" };
+                    // History::ScopedAction action = { "InsertService" };
 
                     ObjectHandle newServ = GameObjectManager::s_Create(ec);
                     newServ->SetParent(ExplorerRoot);
@@ -3821,7 +3821,7 @@ static void setProperties(const std::string_view& PropertyName, const Reflection
 
 static bool openFileSelectorForAssetProp(const std::string_view& PropertyName)
 {
-    History::ScopedAction action = { "AssetSelector_FileDialog" };
+    // History::ScopedAction action = { "AssetSelector_FileDialog" };
 
     const char* defaultPath = "resources/";
     const char* filters[10] = {};
@@ -3977,7 +3977,7 @@ static bool propertyAssetSelectorList(const std::string_view& PropertyName, floa
 
     if (PropertyName == "MeshAsset")
     {
-        History::ScopedAction action = { "AssetSelector_Mesh" };
+        // History::ScopedAction action = { "AssetSelector_Mesh" };
 
         constexpr std::string_view BuiltinPrimitives[] = {
             "Quad",
@@ -4012,7 +4012,7 @@ static bool propertyAssetSelectorList(const std::string_view& PropertyName, floa
     }
     else if (PropertyName == "Material")
     {
-        History::ScopedAction action = { "AssetSelector_Material" };
+        // History::ScopedAction action = { "AssetSelector_Material" };
         const std::vector<RenderMaterial>& materials = MaterialManager::Get()->GetLoadedMaterials();
 
         for (int i = 0; i < (int)materials.size(); i++)
@@ -4087,7 +4087,7 @@ static bool renderPropertyAssetSelector(const std::string_view& PropertyName, fl
             {
                 ImGui::EndPopup();
 
-                History::ScopedAction action = { "AssetSelector_FileDialog_SkyboxCubemapDirectory" };
+                // History::ScopedAction action = { "AssetSelector_FileDialog_SkyboxCubemapDirectory" };
 
                 const char* selectionCStr = tinyfd_selectFolderDialog(
                     "Select skybox cubemap directory",
@@ -4168,7 +4168,7 @@ static std::optional<Reflection::GenericValue> renderFieldValue(Reflection::Valu
     }
     case Reflection::ValueType::Vector2:
     {
-        float vec[2] = { value.Val.Vec3.x, value.Val.Vec3.y };
+        float vec[2] = { value.as.vector2.x, value.as.vector2.y };
         if (ImGui::InputFloat2("##", vec))
             return glm::make_vec2(vec);
 
@@ -4176,7 +4176,7 @@ static std::optional<Reflection::GenericValue> renderFieldValue(Reflection::Valu
     }
     case Reflection::ValueType::Vector3:
     {
-        float vec[3] = { value.Val.Vec3.x, value.Val.Vec3.y, value.Val.Vec3.z };
+        float vec[3] = { value.as.vector3.x, value.as.vector3.y, value.as.vector3.z };
         if (ImGui::InputFloat3("##", vec))
             return glm::make_vec3(vec);
 
@@ -4240,7 +4240,7 @@ static void renderProperties()
         {
             ImGui::PushID(c);
 
-            if (std::optional<World::ComponentData> cd = world.find(e, c))
+            if (std::optional<uint64_t> index = cr->findIndex(e))
             {
                 if (isPair(c))
                 {
@@ -4264,9 +4264,9 @@ static void renderProperties()
                     ImGui::TextUnformatted(displayedName(world, c).c_str());
                     ImGui::SameLine();
 
-                    if (cd->cr->isLuau)
+                    if (cr->isLuau)
                     {
-                        LuauComponentRecord* lcr = (LuauComponentRecord*)cd->cr;
+                        LuauComponentRecord* lcr = (LuauComponentRecord*)cr;
 
                         if (lcr->owner)
                         {
@@ -4274,15 +4274,15 @@ static void renderProperties()
                             ImGui::SetNextItemWidth(halfWidth);
 
                             lua_pushliteral(lcr->owner, "");
-                            lua_getref(lcr->owner, lcr->data[cd->index]);
+                            lua_getref(lcr->owner, lcr->data[index.value()]);
 
                             if (debugVariable(lcr->owner, true, false))
                             {
-                                lua_unref(lcr->owner, lcr->data[cd->index]);
+                                lua_unref(lcr->owner, lcr->data[index.value()]);
 
                                 int ref = lua_ref(lcr->owner, -1);
                                 lua_rawseti(lcr->owner, LUA_REGISTRYINDEX, ref);
-                                lcr->data[cd->index] = ref;
+                                lcr->data[index.value()] = ref;
                             }
 
                             lua_pop(lcr->owner, 2);
@@ -4295,25 +4295,25 @@ static void renderProperties()
                     }
                     else
                     {
-                        const Reflection::GenericValue& value = cd->cr->getData(cd->index);
+                        const Reflection::GenericValue& value = cr->getData(index.value());
 
                         if (value.Type == Reflection::ValueType::Component)
                         {
                             ImGui::NewLine();
                             ImGui::Indent();
 
-                            for (const auto& [ field, descriptor ] : cd->cr->getFields())
+                            for (const auto& [ field, descriptor ] : cr->getFields())
                             {
                                 ImGui::PushID(field.data());
 
                                 ImGui::TextUnformatted(field.data());
                                 ImGui::SameLine();
 
-                                const Reflection::GenericValue& inner = descriptor.Read(cd->cr, cd->index);
+                                const Reflection::GenericValue& inner = descriptor.Read(cr, index.value());
                                 std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
 
                                 if (newInner)
-                                    descriptor.Write(cd->cr, cd->index, newInner.value(), &descriptor);
+                                    descriptor.Write(cr, index.value(), newInner.value());
 
                                 ImGui::PopID();
                             }
@@ -4325,7 +4325,7 @@ static void renderProperties()
                             std::optional<Reflection::GenericValue> newValue = renderFieldValue(value.Type, value, halfWidth);
 
                             if (newValue)
-                                cd->cr->setData(cd->index, newValue.value());
+                                cr->setData(index.value(), newValue.value());
                         }
                     }
                 }
@@ -4421,7 +4421,7 @@ static void renderProperties()
 
                 if (ImGui::MenuItem(comp.data()))
                 {
-                    History::ScopedAction action = { "AddComponent" };
+                    // History::ScopedAction action = { "AddComponent" };
 
                     EntityComponent ec = FindComponentTypeByName(comp);
                     assert(ec != EntityComponent::None);
@@ -4460,7 +4460,7 @@ static void renderProperties()
 
             if (ImGui::MenuItem("Remove"))
             {
-                History::ScopedAction action = { "RemoveComponent" };
+                // History::ScopedAction action = { "RemoveComponent" };
 
                 /*
                 for (Id obj : Selections)
@@ -4738,7 +4738,7 @@ static void renderProperties()
                         newVal = false;
                 }
                 else
-                    ImGui::Checkbox("##", &newVal.Val.Bool);
+                    ImGui::Checkbox("##", &newVal.as.boolean);
 
                 break;
             }
@@ -4751,7 +4751,7 @@ static void renderProperties()
                         newVal = atof(buf);
                 }
                 else
-                    ImGui::InputDouble("##", &newVal.Val.Double);
+                    ImGui::InputDouble("##", &newVal.as.float64);
 
                 break;
             }
@@ -4765,9 +4765,9 @@ static void renderProperties()
                 }
                 else
                 {
-                    int32_t i = static_cast<int32_t>(newVal.Val.Int);
+                    int32_t i = static_cast<int32_t>(newVal.as.integer);
                     ImGui::InputInt("##", &i);
-                    newVal.Val.Int = i;
+                    newVal.as.integer = i;
                 }
 
                 break;
@@ -4827,7 +4827,7 @@ static void renderProperties()
                     {
                         if (ImGui::GetIO().KeyCtrl)
                         {
-                            History::ScopedAction action = { "SetObjectPropertyToNil" };
+                            // History::ScopedAction action = { "SetObjectPropertyToNil" };
 
                             /*
                             for (Id : Selections)
@@ -4848,7 +4848,7 @@ static void renderProperties()
                         newVal = Color();
                 }
                 else
-                    ImGui::ColorEdit3("##", &newVal.Val.Vec3.x);
+                    ImGui::ColorEdit3("##", &newVal.as.color.R);
 
                 break;
             }
@@ -4861,7 +4861,7 @@ static void renderProperties()
                         newVal = glm::vec2(0.f);
                 }
                 else
-                    ImGui::InputFloat2("##", &newVal.Val.Vec2.x);
+                    ImGui::InputFloat2("##", &newVal.as.vector2.x);
 
                 break;
             }
@@ -4874,7 +4874,7 @@ static void renderProperties()
                         newVal = glm::vec3(0.f);
                 }
                 else
-                    ImGui::InputFloat3("##", &newVal.Val.Vec3.x);
+                    ImGui::InputFloat3("##", &newVal.as.vector3.x);
 
                 break;
             }
@@ -4884,7 +4884,7 @@ static void renderProperties()
                 History& history = History::Get();
 
                 static Id prevObject = 0;
-                static size_t curWaypoint = history.GetCurrentWaypoint();
+                static size_t curWaypoint = history.currentWaypoint;
 
                 if (!doConflict)
                 {
@@ -4898,7 +4898,7 @@ static void renderProperties()
 
                     glm::mat4 mat = curVal.AsMatrix();
 
-                    if (Selections[0] != prevObject || history.GetCurrentWaypoint() != curWaypoint || !ImGui::IsAnyItemActive())
+                    if (Selections[0] != prevObject || history.currentWaypoint != curWaypoint || !ImGui::IsAnyItemActive())
                     {
                         DecomposeTRS(mat, &trans, &rotquat, &scale);
 
@@ -4906,7 +4906,7 @@ static void renderProperties()
                         rotdegs = { glm::degrees(rotrads.x), glm::degrees(rotrads.y), glm::degrees(rotrads.z) };
 
                         prevObject = Selections[0];
-                        curWaypoint = history.GetCurrentWaypoint();
+                        curWaypoint = history.currentWaypoint;
                     }
 
                     ImGui::Indent();
@@ -4973,14 +4973,14 @@ static void renderProperties()
             }
 
             static std::optional<size_t> BeganPropertyEditingAction;
-            History& history = History::Get();
+            // History& history = History::Get();
 
             bool maybeFinishingAction = ImGui::IsItemDeactivatedAfterEdit() || deactivatedAfterEdit || !ImGui::IsAnyItemActive();
 
             if ((ImGui::IsItemEdited() || valueWasEditedManual) && canChangeValue && (!isAssetProp || maybeFinishingAction))
             {
-                if (!BeganPropertyEditingAction)
-                    BeganPropertyEditingAction = history.TryBeginAction("EditProperty");
+                // if (!BeganPropertyEditingAction)
+                //     BeganPropertyEditingAction = history.TryBeginAction("EditProperty");
 
                 try
                 {
@@ -4999,8 +4999,8 @@ static void renderProperties()
 
             if (maybeFinishingAction && EditingProperty)
             {
-                if (BeganPropertyEditingAction)
-                    history.FinishAction(BeganPropertyEditingAction.value());
+                //if (BeganPropertyEditingAction)
+                //    history.FinishAction(BeganPropertyEditingAction.value());
                 BeganPropertyEditingAction = std::nullopt;
 
                 EditingProperty = nullptr;
@@ -5023,7 +5023,7 @@ static void renderProperties()
 
             if (ImGui::Button("X", ImVec2(16.f, 16.f)))
             {
-                History::ScopedAction action = { "RemoveTag" };
+                // History::ScopedAction action = { "RemoveTag" };
 
                 /*
                 for (Id sel : Selections)
@@ -5064,7 +5064,7 @@ static void renderProperties()
 
             if (ImGui::IsItemDeactivatedAfterEdit() && strlen(EntryBuffer) > 0)
             {
-                History::ScopedAction action = { "AddEnteredTag" };
+                // History::ScopedAction action = { "AddEnteredTag" };
 
                 /*
                 for (Id sel : Selections)
@@ -5089,7 +5089,7 @@ static void renderProperties()
             {
                 if (ImGui::MenuItem(name.data()))
                 {
-                    History::ScopedAction action = { "AddEnteredTagFromList" };
+                    // History::ScopedAction action = { "AddEnteredTagFromList" };
 
                     /*
                     for (Id sel : Selections)
