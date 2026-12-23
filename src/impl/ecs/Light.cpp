@@ -27,7 +27,7 @@ void PointLightComponentRecord::setData(uint64_t index, const Reflection::Generi
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v, &it->second);
+            it->second.Write(this, index, v);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
@@ -63,7 +63,7 @@ void SpotLightComponentRecord::setData(uint64_t index, const Reflection::Generic
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v, &it->second);
+            it->second.Write(this, index, v);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
@@ -99,7 +99,7 @@ void DirectionalLightComponentRecord::setData(uint64_t index, const Reflection::
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v, &it->second);
+            it->second.Write(this, index, v);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });

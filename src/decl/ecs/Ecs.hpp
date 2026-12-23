@@ -17,7 +17,7 @@
     return record->data[index].field; \
 }
 
-#define ECS_FIELD_WRITE(CR, field, type) [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*) \
+#define ECS_FIELD_WRITE(CR, field, type) [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value) \
 { \
     CR* record = (CR*)cr; \
     record->data[index].field = value.As##type(); \
@@ -49,13 +49,10 @@ struct ComponentRecordBase
     void remove(Id e);
 
     virtual Reflection::GenericValue getData(uint64_t index) = 0;
+    virtual Reflection::GenericValue serialize(uint64_t index);
     virtual void setData(uint64_t index, const Reflection::GenericValue& value) = 0;
 
-    virtual Reflection::FieldMap& getFields()
-    {
-        static Reflection::FieldMap fields = {};
-        return fields;
-    }
+    virtual const Reflection::FieldMap& getFields();
 
     std::unordered_map<Id, Id> sparse;
     std::vector<Id> dense;

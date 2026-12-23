@@ -15,7 +15,7 @@ static History& Get();
 
     History(World&);
     ~History();
-    void Shutdown();
+    void shutdown();
 
     struct Event
     {
@@ -26,8 +26,6 @@ static History& Get();
         Reflection::GenericValue previousValue;
         Reflection::GenericValue newValue;
     };
-
-    void Activate();
 
     void RecordEvent(const Event&);
     void ClearHistory();

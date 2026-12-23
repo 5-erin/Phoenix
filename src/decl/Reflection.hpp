@@ -89,6 +89,7 @@
 struct ComponentRecordBase;
 
 class GameObject;
+struct lua_State;
 
 namespace Reflection
 {
@@ -117,6 +118,7 @@ namespace Reflection
         Map,
 
         Component,
+        LuauRef,
         EventSignal,
         InputEvent,
         NumberGradient,
@@ -160,27 +162,35 @@ namespace Reflection
     {
         union ValueData
         {
-            bool Bool;
-            int64_t Int;
-            double Double;
-            char* Str;
-            char StrSso[REFLECTION_GV_SSO]; // small string optimization. largest elem is `Mat`
-            Color Col;
-            glm::vec2 Vec2;
-            glm::vec3 Vec3;
-            GenericFunction Func;
-            GenericValue* Array;
-            glm::mat4 Mat;
-            EventSignal Event;
-            InputEvent Input;
+            bool boolean;
+            int64_t integer;
+            double float64;
+            char* string;
+            char shortString[REFLECTION_GV_SSO]; // small string optimization. largest elem is `matrix`
+            Color color;
+            glm::vec2 vector2;
+            glm::vec3 vector3;
+            GenericFunction function;
+            GenericValue* array;
+            glm::mat4 matrix;
+            EventSignal event;
+            InputEvent input;
+
             struct ComponentData
             {
                 ComponentRecordBase* cr;
                 uint64_t index;
-            } Component;
-            void* Ptr;
-        } Val = {};
-        // Array length or allocated memory for `Value`
+            } component;
+
+            struct LuauRef
+            {
+                lua_State* L;
+                int ref;
+            } luauRef;
+
+            void* pointer;
+        } as = {};
+        // Array length or allocated memory for `as`
         uint32_t Size = 0;
         Reflection::ValueType Type = Reflection::ValueType::Null; // at the end for better size
 
@@ -274,16 +284,16 @@ namespace Reflection
     using EventCleanupFunction = std::function<void(void*)>;
 
     using FieldReader = Reflection::GenericValue(*)(ComponentRecordBase* cr, uint64_t index);
-    using FieldWriter = void(*)(ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void* field);
+    using FieldWriter = void(*)(ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value);
 
     struct FieldDescriptor
     {
-        std::string_view Name = "";
-        FieldReader Read = nullptr;
-        FieldWriter Write = nullptr;
+        const std::string_view Name = "";
+        const FieldReader Read = nullptr;
+        const FieldWriter Write = nullptr;
 
-        Reflection::ValueType Type = ValueType::Null; // at the end for better size
-        bool Serializes = true;
+        const Reflection::ValueType Type = ValueType::Null; // at the end for better size
+        const bool Serializes = true;
     };
 
     using FieldMap = std::unordered_map<std::string_view, FieldDescriptor>;
@@ -389,43 +399,43 @@ namespace std
             {
 
             case ValueType::Boolean:
-                return h ^ std::hash<bool>()(g.Val.Bool);
+                return h ^ std::hash<bool>()(g.as.boolean);
             case ValueType::Integer:
-                return h ^ std::hash<int64_t>()(g.Val.Int);
+                return h ^ std::hash<int64_t>()(g.as.integer);
             case ValueType::Double:
-                return h ^ std::hash<double>()(g.Val.Double);
+                return h ^ std::hash<double>()(g.as.float64);
             case ValueType::String:
                 return h ^ std::hash<std::string_view>()(g.AsStringView());
             case ValueType::Color:
                 return h
-                    ^ std::hash<float>()(g.Val.Vec3.x)
-                    ^ std::hash<float>()(g.Val.Vec3.y)
-                    ^ std::hash<float>()(g.Val.Vec3.z);
+                    ^ std::hash<float>()(g.as.vector3.x)
+                    ^ std::hash<float>()(g.as.vector3.y)
+                    ^ std::hash<float>()(g.as.vector3.z);
             case ValueType::Vector2:
                 return h
-                    ^ std::hash<float>()(g.Val.Vec2.x)
-                    ^ std::hash<float>()(g.Val.Vec2.y);
+                    ^ std::hash<float>()(g.as.vector2.x)
+                    ^ std::hash<float>()(g.as.vector2.y);
             case ValueType::Vector3:
                 return h
-                    ^ std::hash<float>()(g.Val.Vec3.x)
-                    ^ std::hash<float>()(g.Val.Vec3.y)
-                    ^ std::hash<float>()(g.Val.Vec3.z);
+                    ^ std::hash<float>()(g.as.vector3.x)
+                    ^ std::hash<float>()(g.as.vector3.y)
+                    ^ std::hash<float>()(g.as.vector3.z);
             case ValueType::Matrix:
             {
                 for (uint8_t i = 0; i < 4; i++)
                     for (uint8_t j = 0; j < 4; j++)
-                        h ^= std::hash<float>()(g.Val.Mat[i][j]);
+                        h ^= std::hash<float>()(g.as.matrix[i][j]);
 
                 return h;
             }
             case ValueType::GameObject:
-                return h ^ std::hash<int64_t>()(g.Val.Int);
+                return h ^ std::hash<int64_t>()(g.as.integer);
             case ValueType::Function:
-                return h ^ std::hash<void*>()((void*)g.Val.Func.Func);
+                return h ^ std::hash<void*>()((void*)g.as.function.Func);
             case ValueType::Array: case ValueType::Map:
             {
                 for (uint32_t i = 0; i < g.Size; i++)
-                    h ^= std::hash<Reflection::GenericValue>()(g.Val.Array[i]);
+                    h ^= std::hash<Reflection::GenericValue>()(g.as.array[i]);
 
                 return h;
             }

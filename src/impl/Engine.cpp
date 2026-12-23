@@ -1648,7 +1648,7 @@ void Engine::Shutdown()
     }
 
     Log.Info("Shutting down History...");
-    history.Shutdown();
+    history.shutdown();
 
     Log.Info("Shutting down Component Managers...");
     // skip the first "None" component manager

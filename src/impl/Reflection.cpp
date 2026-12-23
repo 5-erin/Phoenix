@@ -17,19 +17,19 @@ static void fromString(Reflection::GenericValue& G, const char* Data)
 
     if (G.Size + 1 > REFLECTION_GV_SSO)
     {
-        G.Val.Str = (char*)Memory::Alloc(G.Size + 1, Memory::Category::Reflection);
+        G.as.string = (char*)Memory::Alloc(G.Size + 1, Memory::Category::Reflection);
 
-        if (!G.Val.Str)
+        if (!G.as.string)
             RAISE_RT("Failed to allocate {} bytes for string in fromString", G.Size);
 
-        memcpy(G.Val.Str, Data, G.Size);
-        G.Val.Str[G.Size] = 0;
+        memcpy(G.as.string, Data, G.Size);
+        G.as.string[G.Size] = 0;
     }
     else
     {
         // store it directly
-        memcpy(G.Val.StrSso, Data, G.Size);
-        G.Val.StrSso[G.Size] = 0;
+        memcpy(G.as.shortString, Data, G.Size);
+        G.as.shortString[G.Size] = 0;
     }
 }
 
@@ -61,57 +61,48 @@ Reflection::GenericValue::GenericValue(const char* data)
 }
 
 Reflection::GenericValue::GenericValue(bool b)
-    : Type(ValueType::Boolean)
+    : as({ .boolean = b }), Type(ValueType::Boolean)
 {
-    Val.Bool = b;
 }
 
 Reflection::GenericValue::GenericValue(double d)
-    : Type(ValueType::Double)
+    : as({ .float64 = d }), Type(ValueType::Double)
 {
-    Val.Double = d;
 }
 
 Reflection::GenericValue::GenericValue(int64_t i)
-    : Type(ValueType::Integer)
+    : as({ .integer = i }), Type(ValueType::Integer)
 {
-    Val.Int = i;
 }
 
 Reflection::GenericValue::GenericValue(uint32_t i)
-    : Type(ValueType::Integer)
+    : as({ .integer = i }), Type(ValueType::Integer)
 {
-    Val.Int = i;
 }
 
 Reflection::GenericValue::GenericValue(int i)
-    : Type(ValueType::Integer)
+    : as({ .integer = i }), Type(ValueType::Integer)
 {
-    Val.Int = i;
 }
 
 Reflection::GenericValue::GenericValue(const Color& c)
-    : Type(ValueType::Color)
+    : as({ .color = c }), Type(ValueType::Color)
 {
-    Val.Col = c;
 }
 
 Reflection::GenericValue::GenericValue(glm::vec2 v)
-    : Type(Reflection::ValueType::Vector2)
+    : as({ .vector2 = v }), Type(Reflection::ValueType::Vector2)
 {
-    Val.Vec2 = v;
 }
 
 Reflection::GenericValue::GenericValue(const glm::vec3& v)
-    : Type(Reflection::ValueType::Vector3)
+    : as({ .vector3 = v }), Type(Reflection::ValueType::Vector3)
 {
-    Val.Vec3 = v;
 }
 
 Reflection::GenericValue::GenericValue(const glm::mat4& m)
-    : Type(ValueType::Matrix)
+    : as({ .matrix = m }), Type(ValueType::Matrix)
 {
-    Val.Mat = m;
 }
 
 static void fromArray(Reflection::GenericValue& G, const std::span<const Reflection::GenericValue>& Array)
@@ -119,19 +110,19 @@ static void fromArray(Reflection::GenericValue& G, const std::span<const Reflect
     size_t allocSize = Array.size() * sizeof(Reflection::GenericValue);
     if (allocSize == 0)
     {
-        G.Val.Array = nullptr;
+        G.as.array = nullptr;
         return;
     }
 
     assert(allocSize <= (size_t)UINT32_MAX);
-    G.Val.Array = (Reflection::GenericValue*)Memory::Alloc((uint32_t)allocSize, Memory::Category::Reflection);
+    G.as.array = (Reflection::GenericValue*)Memory::Alloc(allocSize, Memory::Category::Reflection);
 
-    if (!G.Val.Array)
+    if (!G.as.array)
         RAISE_RT("Failed to allocate {} bytes in fromArray (length {}, GV Size {})", allocSize, Array.size(), sizeof(G));
 
     for (size_t i = 0; i < Array.size(); i++)
         // placement-new to avoid 1 excess layer of indirection
-        new (&G.Val.Array[i]) Reflection::GenericValue(Array[i]);
+        new (&G.as.array[i]) Reflection::GenericValue(Array[i]);
 
     assert(Array.size() <= UINT32_MAX);
     G.Size = (uint32_t)Array.size();
@@ -165,9 +156,8 @@ Reflection::GenericValue::GenericValue(const std::unordered_map<GenericValue, Ge
 }
 
 Reflection::GenericValue::GenericValue(const InputEvent& ie)
-    : Type(ValueType::InputEvent)
+    : as({ .input = ie }), Type(ValueType::InputEvent)
 {
-    Val.Input = ie;
 }
 
 Reflection::GenericValue::GenericValue(const ObjectRef& Object)
@@ -195,16 +185,16 @@ Reflection::GenericValue Reflection::GenericValue::MapPairs(const std::span<cons
         return gv;
 
     assert(allocSize <= UINT32_MAX);
-    gv.Val.Array = (GenericValue*)Memory::Alloc((uint32_t)allocSize, Memory::Category::Reflection);
+    gv.as.array = (GenericValue*)Memory::Alloc((uint32_t)allocSize, Memory::Category::Reflection);
 
-    if (!gv.Val.Array)
+    if (!gv.as.array)
         RAISE_RT("Failed to allocate {} bytes in MapPairs (length {}, GV Size {})", allocSize, Pairs.size(), sizeof(GenericValue));
 
     uint32_t i = 0;
     for (const auto& [ first, second ] : Pairs)
     {
-        new (&gv.Val.Array[i]) Reflection::GenericValue(first);
-        new (&gv.Val.Array[i + 1]) Reflection::GenericValue(second);
+        new (&gv.as.array[i]) Reflection::GenericValue(first);
+        new (&gv.as.array[i + 1]) Reflection::GenericValue(second);
         i += 2;
     }
 
@@ -223,28 +213,13 @@ void Reflection::GenericValue::CopyInto(GenericValue& Target, const GenericValue
         return;
     case ValueType::String: case ValueType::Buffer:
     {
-        std::string_view str = std::string_view(Source.Size < REFLECTION_GV_SSO ? Source.Val.StrSso : Source.Val.Str, Source.Size);
+        std::string_view str = std::string_view(Source.Size < REFLECTION_GV_SSO ? Source.as.shortString : Source.as.shortString, Source.Size);
         // copies bytes based on .Size!!
         fromString(Target, str.data());
 
         if (Source.Type == ValueType::Buffer)
             Target.Type = Reflection::ValueType::Buffer;
 
-        break;
-    }
-    case ValueType::Color: case ValueType::Vector3:
-    {
-        Target.Val.Vec3 = Source.Val.Vec3;
-        break;
-    }
-    case ValueType::Vector2:
-    {
-        Target.Val.Vec2 = Source.Val.Vec2;
-        break;
-    }
-    case ValueType::Matrix:
-    {
-        Target.Val.Mat = Source.Val.Mat;
         break;
     }
     case ValueType::Array:
@@ -254,44 +229,19 @@ void Reflection::GenericValue::CopyInto(GenericValue& Target, const GenericValue
     }
     case ValueType::Map:
     {
-        fromArray(Target, std::span(Source.Val.Array, Source.Size));
+        fromArray(Target, std::span(Source.as.array, Source.Size));
         break;
     }
 
-    case ValueType::Boolean:
-    {
-        Target.Val.Bool = Source.Val.Bool;
-        break;
-    }
-    case ValueType::Double:
-    {
-        Target.Val.Double = Source.Val.Double;
-        break;
-    }
-    case ValueType::Integer:
-    {
-        Target.Val.Int = Source.Val.Int;
-        break;
-    }
     case ValueType::GameObject:
     {
-        Target.Val.Int = Source.Val.Int;
-        if (Target.Val.Int != PHX_GAMEOBJECT_NULL_ID)
+        Target.as.integer = Source.as.integer;
+        if (Target.as.integer != PHX_GAMEOBJECT_NULL_ID)
         {
             GameObject* object = GameObjectManager::Get()->FromGenericValue(Target);
             object->IncrementHardRefs();
         }
 
-        break;
-    }
-    case ValueType::EventSignal:
-    {
-        Target.Val.Event = Source.Val.Event;
-        break;
-    }
-    case ValueType::InputEvent:
-    {
-        Target.Val.Input = Source.Val.Input;
         break;
     }
     case ValueType::Function:
@@ -300,7 +250,7 @@ void Reflection::GenericValue::CopyInto(GenericValue& Target, const GenericValue
         break;
     }
     default:
-        Target.Val = Source.Val;
+        Target.as = Source.as;
     }
 
     assert((Target.Type == Source.Type && Target.Size == Source.Size) || Source.Type == ValueType::Function);
@@ -313,11 +263,11 @@ Reflection::GenericValue::GenericValue(GenericValue&& Other)
 
     Reset();
     this->Type = Other.Type;
-    this->Val = Other.Val;
+    this->as = Other.as;
     this->Size = Other.Size;
 
     Other.Type = ValueType::Null;
-    Other.Val = {};
+    Other.as = {};
     Other.Size = 0;
 }
 
@@ -334,7 +284,7 @@ std::string Reflection::GenericValue::ToString() const
         return "Null";
 
     case ValueType::Boolean:
-        return Val.Bool ? "true" : "false";
+        return as.boolean ? "true" : "false";
 
     case ValueType::Integer:
         return std::to_string(AsInteger());
@@ -349,7 +299,7 @@ std::string Reflection::GenericValue::ToString() const
         return AsString();
 
     case ValueType::Color:
-        return std::format("{}, {}, {}", Val.Col.R, Val.Col.G, Val.Col.B);
+        return std::format("{}, {}, {}", as.color.R, as.color.G, as.color.B);
 
     case ValueType::Vector2:
     {
@@ -421,9 +371,9 @@ std::string Reflection::GenericValue::AsString() const
     else
     {
         if (Size + 1 > REFLECTION_GV_SSO)
-            return std::string(Val.Str, Size);
+            return std::string(as.string, Size);
         else
-            return std::string(Val.StrSso, Size);
+            return std::string(as.shortString, Size);
     }
 }
 
@@ -434,26 +384,26 @@ std::string_view Reflection::GenericValue::AsStringView() const
     else
     {
         if (Size + 1 > REFLECTION_GV_SSO)
-            return std::string_view(Val.Str, Size);
+            return std::string_view(as.string, Size);
         else
-            return std::string_view(Val.StrSso, Size);
+            return std::string_view(as.shortString, Size);
     }
 }
 
 bool Reflection::GenericValue::AsBoolean() const
 {
     return Type == ValueType::Boolean
-        ? Val.Bool
+        ? as.boolean
         : WRONG_TYPE();
 }
 
 double Reflection::GenericValue::AsDouble() const
 {
     if (Type == ValueType::Double)
-        return Val.Double;
+        return as.float64;
 
     else if (Type == ValueType::Integer)
-        return (double)Val.Int;
+        return (double)as.integer;
 
     // special error message
     RAISE_RT("GenericValue was not a number (Integer/ Double ), but instead a {}", TypeAsString(Type));
@@ -462,10 +412,10 @@ double Reflection::GenericValue::AsDouble() const
 int64_t Reflection::GenericValue::AsInteger() const
 {
     if (Type == ValueType::Integer)
-        return Val.Int;
+        return as.integer;
 
     else if (Type == ValueType::Double)
-        return (int64_t)Val.Double;
+        return (int64_t)as.float64;
 
     RAISE_RT("GenericValue was not a number ( Integer /Double), but instead a {}", TypeAsString(Type));
 }
@@ -473,16 +423,16 @@ int64_t Reflection::GenericValue::AsInteger() const
 Color Reflection::GenericValue::AsColor() const
 {
     return Type == ValueType::Color
-        ? Val.Col
+        ? as.color
         : WRONG_TYPE();
 }
 
 glm::vec2 Reflection::GenericValue::AsVector2() const
 {
     if (Type == ValueType::Vector2)
-        return Val.Vec2;
-    else if (Type == ValueType::Vector3 && Val.Vec3.z == 0.f)
-        return glm::vec2(Val.Vec3.x, Val.Vec3.y);
+        return as.vector2;
+    else if (Type == ValueType::Vector3 && as.vector3.z == 0.f)
+        return glm::vec2(as.vector3);
     else
         WRONG_TYPE();
 }
@@ -490,21 +440,21 @@ glm::vec2 Reflection::GenericValue::AsVector2() const
 glm::vec3 Reflection::GenericValue::AsVector3() const
 {
     return Type == ValueType::Vector3
-        ? Val.Vec3
+        ? as.vector3
         : WRONG_TYPE();
 }
 
 glm::mat4 Reflection::GenericValue::AsMatrix() const
 {
     return Type == ValueType::Matrix
-        ? Val.Mat
+        ? as.matrix
         : WRONG_TYPE();
 }
 
 const Reflection::GenericFunction& Reflection::GenericValue::AsFunction() const
 {
     return Type == ValueType::Function
-        ? Val.Func
+        ? as.function
         : WRONG_TYPE();
 }
 
@@ -513,7 +463,7 @@ std::span<Reflection::GenericValue> Reflection::GenericValue::AsArray() const
     if (this->Type != Reflection::ValueType::Array)
         RAISE_RT("GenericValue was not an Array, but instead a {}", TypeAsString(Type));
 
-    return std::span(Val.Array, Size);
+    return std::span(as.array, Size);
 }
 
 void Reflection::GenericValue::ForEachMapPair(const std::function<void(const Reflection::GenericValue&, const Reflection::GenericValue&)> Visit) const
@@ -522,7 +472,7 @@ void Reflection::GenericValue::ForEachMapPair(const std::function<void(const Ref
         WRONG_TYPE();
 
     for (uint32_t i = 0; i < Size; i += 2)
-        Visit(Val.Array[i], Val.Array[i + 1]);
+        Visit(as.array[i], as.array[i + 1]);
 }
 
 #undef WRONG_TYPE
@@ -541,20 +491,20 @@ static void deallocGv(Reflection::GenericValue* gv)
     {
         for (uint32_t i = 0; i < gv->Size; i++)
             // de-alloc potential heap buffers of elements first
-            gv->Val.Array[i].~GenericValue();
+            gv->as.array[i].~GenericValue();
 
-        Memory::Free(gv->Val.Array);
+        Memory::Free(gv->as.array);
         break;
     }
     case ValueType::String: case ValueType::Buffer:
     {
         if (gv->Size + 1 > REFLECTION_GV_SSO)
-            Memory::Free(gv->Val.Str);
+            Memory::Free(gv->as.string);
         break;
     }
     case ValueType::GameObject:
     {
-        if (gv->Val.Int != PHX_GAMEOBJECT_NULL_ID && gv->Val.Int > 0)
+        if (gv->as.integer != PHX_GAMEOBJECT_NULL_ID && gv->as.integer > 0)
         {
             GameObject* object = GameObjectManager::Get()->FromGenericValue(*gv);
             object->DecrementHardRefs();
@@ -571,7 +521,7 @@ void Reflection::GenericValue::Reset()
     deallocGv(this);
 
     Type = Reflection::ValueType::Null;
-    Val = {};
+    as = {};
     Size = 0;
 }
 
@@ -597,13 +547,13 @@ bool Reflection::GenericValue::operator==(const Reflection::GenericValue& Other)
         if (this->Size + 1 > REFLECTION_GV_SSO)
         {
             for (size_t i = 0; i < this->Size; i++)
-                if (this->Val.Str[i] != Other.Val.Str[i])
+                if (this->as.string[i] != Other.as.string[i])
                     return false;
 
             return true;
         }
         else
-            return memcmp(this->Val.StrSso, Other.Val.StrSso, REFLECTION_GV_SSO) == 0;
+            return memcmp(this->as.shortString, Other.as.shortString, REFLECTION_GV_SSO) == 0;
     }
 
     case ValueType::Matrix:
@@ -625,27 +575,27 @@ bool Reflection::GenericValue::operator==(const Reflection::GenericValue& Other)
 
     case ValueType::Boolean:
     {
-        return Val.Bool == Other.Val.Bool;
+        return as.boolean == Other.as.boolean;
     }
     case ValueType::Integer: case ValueType::GameObject:
     {
-        return Val.Int == Other.Val.Int;
+        return as.integer == Other.as.integer;
     }
     case ValueType::Double:
     {
-        return Val.Double == Other.Val.Double;
+        return as.float64 == Other.as.float64;
     }
     case ValueType::Vector2:
     {
-        return Val.Vec2 == Other.Val.Vec2;
+        return as.vector2 == Other.as.vector2;
     }
     case ValueType::Color: case ValueType::Vector3:
     {
-        return Val.Vec3 == Other.Val.Vec3;
+        return as.vector3 == Other.as.vector3;
     }
 
     default:
-        return memcmp(&Val, &Other.Val, sizeof(ValueData)) == 0;
+        return memcmp(&as, &Other.as, sizeof(ValueData)) == 0;
     }
 }
 
@@ -656,11 +606,11 @@ Reflection::GenericValue& Reflection::GenericValue::operator=(Reflection::Generi
 
     Reset();
     this->Type = Other.Type;
-    this->Val = Other.Val;
+    this->as = Other.as;
     this->Size = Other.Size;
 
     Other.Type = ValueType::Null;
-    Other.Val = {};
+    Other.as = {};
     Other.Size = 0;
 
     return *this;
@@ -695,6 +645,7 @@ static std::string_view BaseNames[] = {
     "Map",
 
     "Component",
+    "LuauRef",
     "EventSignal",
     "InputEvent",
     "NumberGradient",

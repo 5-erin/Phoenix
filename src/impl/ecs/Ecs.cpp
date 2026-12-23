@@ -63,6 +63,17 @@ void ComponentRecordBase::remove(Id e)
     sparse.erase(e);
 }
 
+Reflection::GenericValue ComponentRecordBase::serialize(uint64_t index)
+{
+
+}
+
+const Reflection::FieldMap& ComponentRecordBase::getFields()
+{
+    static const Reflection::FieldMap fields = {};
+    return fields;
+}
+
 Reflection::GenericValue LuauComponentRecord::getData(uint64_t index)
 {
     // This case is where we want to *serialize* the data.

@@ -666,7 +666,7 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
                                 assignment = glm::translate(glm::mat4(1.f), pos) * glm::mat4_cast(rot) * glm::scale(glm::mat4(1.f), size);
                             }
 
-                            fieldIt->second.Write(cr, target->index, assignment, &fieldIt->second);
+                            fieldIt->second.Write(cr, target->index, assignment);
                             break;
                         }
                     }
