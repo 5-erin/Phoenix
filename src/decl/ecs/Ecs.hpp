@@ -11,17 +11,17 @@
 
 #include "Reflection.hpp"
 
-#define ECS_FIELD_READ(CR, field) [](ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue \
+#define ECS_FIELD_READ(CR, field) Reflection::FieldReader([](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue \
 { \
     CR* record = (CR*)cr; \
     return record->data[index].field; \
-}
+})
 
-#define ECS_FIELD_WRITE(CR, field, type) [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value) \
+#define ECS_FIELD_WRITE(CR, field, type) Reflection::FieldWriter([](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value) \
 { \
     CR* record = (CR*)cr; \
     record->data[index].field = value.As##type(); \
-}
+})
 
 #define ECS_FIELD(CR, field, type) Reflection::FieldDescriptor{ .Read = ECS_FIELD_READ(CR, field), .Write = ECS_FIELD_WRITE(CR, field, type), .Type = Reflection::ValueType::type }
 

@@ -29,7 +29,7 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
         } },
         { "collider", Reflection::FieldDescriptor{
             .Name = "collider",
-            .Read = [](ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
+            .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 const RigidBodyComponentRecord* rbcr = (RigidBodyComponentRecord*)cr;
                 return (int64_t)(rbcr->data[index].collider);
@@ -55,7 +55,7 @@ Reflection::GenericValue RigidBodyComponentRecord::getData(uint64_t index)
 {
     Reflection::GenericValue value;
     value.Type = Reflection::ValueType::Component;
-    value.Val.Component = { .cr = this, .index = index };
+    value.as.component = { .cr = this, .index = index };
 
     return value;
 }

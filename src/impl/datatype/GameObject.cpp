@@ -388,8 +388,8 @@ GameObject* GameObjectManager::FromGenericValue(const Reflection::GenericValue& 
             Reflection::TypeAsString(gv.Type)
         );
 
-    assert(!GameObjectManager::Get()->FindById(static_cast<uint32_t>(gv.Val.Int)) ? gv.Val.Int == PHX_GAMEOBJECT_NULL_ID : true);
-    return GameObjectManager::Get()->FindById(static_cast<uint32_t>(gv.Val.Int));
+    assert(!GameObjectManager::Get()->FindById(static_cast<uint32_t>(gv.as.integer)) ? gv.as.integer == PHX_GAMEOBJECT_NULL_ID : true);
+    return GameObjectManager::Get()->FindById(static_cast<uint32_t>(gv.as.integer));
 }
 
 GameObject* GameObjectManager::FindById(uint32_t Id)

@@ -15,7 +15,7 @@ Reflection::GenericValue CameraComponentRecord::getData(uint64_t index)
 {
     Reflection::GenericValue value;
     value.Type = Reflection::ValueType::Component;
-    value.Val.Component = { .cr = this, .index = index };
+    value.as.component = { .cr = this, .index = index };
 
     return value;
 }

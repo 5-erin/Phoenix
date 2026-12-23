@@ -11,7 +11,7 @@ MeshComponentRecord::MeshComponentRecord()
     fields = {
         { "asset", Reflection::FieldDescriptor{
             .Read = ECS_FIELD_READ(MeshComponentRecord, asset),
-            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*)
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
             {
                 MeshComponentRecord* mcr = (MeshComponentRecord*)cr;
                 MeshComponent& target = mcr->data[index];
@@ -24,7 +24,7 @@ MeshComponentRecord::MeshComponentRecord()
         } },
         { "material", Reflection::FieldDescriptor{
             .Read = ECS_FIELD_READ(MeshComponentRecord, material),
-            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value, const void*)
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
             {
                 MeshComponentRecord* mcr = (MeshComponentRecord*)cr;
                 MeshComponent& target = mcr->data[index];
@@ -43,7 +43,7 @@ MeshComponentRecord::MeshComponentRecord()
 Reflection::GenericValue MeshComponentRecord::getData(uint64_t index)
 {
     Reflection::GenericValue cell;
-    cell.Val.Component = { .cr = this, .index = index };
+    cell.as.component = { .cr = this, .index = index };
     cell.Type = Reflection::ValueType::Component;
 
     return cell;
@@ -56,7 +56,7 @@ void MeshComponentRecord::setData(uint64_t index, const Reflection::GenericValue
         std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v, &it->second);
+            it->second.Write(this, index, v);
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });

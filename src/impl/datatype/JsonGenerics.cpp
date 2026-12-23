@@ -108,7 +108,7 @@ nlohmann::json GenericToJson(const Reflection::GenericValue& Value, std::string 
     {
         nlohmann::json arr = nlohmann::json::array();
         for (uint32_t i = 0; i < Value.Size; i++)
-            arr[i] = GenericToJson(Value.Val.Array[i]);
+            arr[i] = GenericToJson(Value.as.array[i]);
 
         return arr;
     }

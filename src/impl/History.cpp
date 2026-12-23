@@ -33,6 +33,7 @@ void History::start()
         started = true;
 
     previous = world.snapshot();
+    changes.clear();
 }
 
 void History::noteChanged(const std::string& name, const std::vector<Id>& entities)

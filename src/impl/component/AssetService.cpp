@@ -71,7 +71,7 @@ static void loadMeshDataFromMap(const std::vector<Reflection::GenericValue>& inp
 
 static void loadMeshDataFromBuffer(const std::vector<Reflection::GenericValue>& inputs, Mesh& mesh)
 {
-    const std::string_view& buffer = std::string_view(inputs[1].Val.Str, inputs[1].Size);
+    const std::string_view& buffer = std::string_view(inputs[1].as.string, inputs[1].Size);
 
     if (buffer.size() < sizeof(uint32_t) * 2)
         RAISE_RT("Expected buffer to have at least {} bytes, got {}", sizeof(uint32_t) * 2, buffer.size());

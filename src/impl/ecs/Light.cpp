@@ -14,7 +14,7 @@ PointLightComponentRecord::PointLightComponentRecord()
 Reflection::GenericValue PointLightComponentRecord::getData(uint64_t index)
 {
     Reflection::GenericValue cell;
-    cell.Val.Component = { .cr = this, .index = index };
+    cell.as.component = { .cr = this, .index = index };
     cell.Type = Reflection::ValueType::Component;
 
     return cell;
@@ -50,7 +50,7 @@ SpotLightComponentRecord::SpotLightComponentRecord()
 Reflection::GenericValue SpotLightComponentRecord::getData(uint64_t index)
 {
     Reflection::GenericValue cell;
-    cell.Val.Component = { .cr = this, .index = index };
+    cell.as.component = { .cr = this, .index = index };
     cell.Type = Reflection::ValueType::Component;
 
     return cell;
@@ -86,7 +86,7 @@ DirectionalLightComponentRecord::DirectionalLightComponentRecord()
 Reflection::GenericValue DirectionalLightComponentRecord::getData(uint64_t index)
 {
     Reflection::GenericValue cell;
-    cell.Val.Component = { .cr = this, .index = index };
+    cell.as.component = { .cr = this, .index = index };
     cell.Type = Reflection::ValueType::Component;
 
     return cell;

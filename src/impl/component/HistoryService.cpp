@@ -83,7 +83,7 @@ const Reflection::StaticPropertyMap& HistoryComponentManager::GetProperties()
             [](void*) -> Reflection::GenericValue
             {
                 History& history = History::Get();
-                return (int64_t)history.GetCurrentWaypoint();
+                return (int64_t)history.currentWaypoint;
             },
             nullptr
         ),
@@ -92,12 +92,12 @@ const Reflection::StaticPropertyMap& HistoryComponentManager::GetProperties()
             .Name = "CurrentActionName",
             .Get = [](void*) -> Reflection::GenericValue
             {
-                History& history = History::Get();
-                const std::optional<History::Action>& currentAction = history.GetCurrentAction();
+                // History& history = History::Get();
+                // const std::optional<History::Action>& currentAction = history.GetCurrentAction();
 
-                if (currentAction.has_value())
-                    return currentAction->Name;
-                else
+                // if (currentAction.has_value())
+                //     return currentAction->Name;
+                // else
                     return {};
             },
             .Set = nullptr,
@@ -110,7 +110,7 @@ const Reflection::StaticPropertyMap& HistoryComponentManager::GetProperties()
             [](void*) -> Reflection::GenericValue
             {
                 History& history = History::Get();
-                return (int64_t)history.GetActionHistory().size();
+                return (int64_t)history.changes.size();
             },
             nullptr
         ),
@@ -120,8 +120,8 @@ const Reflection::StaticPropertyMap& HistoryComponentManager::GetProperties()
             Boolean,
             [](void*) -> Reflection::GenericValue
             {
-                History& history = History::Get();
-                return history.GetCurrentAction().has_value();
+                // History& history = History::Get();
+                return false; //history.GetCurrentAction().has_value();
             },
             nullptr
         ),
@@ -144,7 +144,7 @@ const Reflection::StaticPropertyMap& HistoryComponentManager::GetProperties()
             [](void*) -> Reflection::GenericValue
             {
                 History& history = History::Get();
-                return history.CanUndo();
+                return history.canUndo();
             },
             nullptr
         ),
@@ -154,7 +154,7 @@ const Reflection::StaticPropertyMap& HistoryComponentManager::GetProperties()
             [](void*) -> Reflection::GenericValue
             {
                 History& history = History::Get();
-                return history.CanRedo();
+                return history.canRedo();
             },
             nullptr
         ),
@@ -171,13 +171,13 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             REFLECTION_SPAN({ REFLECTION_OPTIONAL(Integer) }),
             [](void*, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                std::optional<size_t> actionId = history.TryBeginAction(inputs[0].AsString());
+                // History& history = History::Get();
+                // std::optional<size_t> actionId = history.TryBeginAction(inputs[0].AsString());
 
-                if (!actionId)
+                // if (!actionId)
                     return { Reflection::GenericValue::Null() };
-                else
-                    return { (uint32_t)actionId.value() };
+                // else
+                //     return { (uint32_t)actionId.value() };
             }
         } },
 
@@ -186,8 +186,8 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             {},
             [](void*, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                history.FinishAction((size_t)inputs[0].AsInteger());
+                // History& history = History::Get();
+                // history.FinishAction((size_t)inputs[0].AsInteger());
 
                 return {};
             }
@@ -198,8 +198,8 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             {},
             [](void*, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                history.DiscardAction((size_t)inputs[0].AsInteger());
+                // History& history = History::Get();
+                // history.DiscardAction((size_t)inputs[0].AsInteger());
 
                 return {};
             }
@@ -211,7 +211,7 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             [](void*, const std::vector<Reflection::GenericValue>&) -> std::vector<Reflection::GenericValue>
             {
                 History& history = History::Get();
-                history.ClearHistory();
+                history.changes.clear();
 
                 return {};
             }
@@ -222,8 +222,8 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             REFLECTION_SPAN({ Reflection::ValueType::String }),
             [](void*, const std::vector<Reflection::GenericValue>&) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                return { history.GetCannotUndoReason() };
+                // History& history = History::Get();
+                return { /* history.GetCannotUndoReason() */ };
             }
         } },
 
@@ -232,8 +232,8 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             REFLECTION_SPAN({ Reflection::ValueType::String }),
             [](void*, const std::vector<Reflection::GenericValue>&) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                return { history.GetCannotRedoReason() };
+                // History& history = History::Get();
+                return { /* history.GetCannotRedoReason() */ };
             }
         } },
 
@@ -243,7 +243,7 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             [](void*, const std::vector<Reflection::GenericValue>&) -> std::vector<Reflection::GenericValue>
             {
                 History& history = History::Get();
-                history.Undo();
+                history.undo();
 
                 return {};
             }
@@ -255,7 +255,7 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             [](void*, const std::vector<Reflection::GenericValue>&) -> std::vector<Reflection::GenericValue>
             {
                 History& history = History::Get();
-                history.Redo();
+                history.redo();
 
                 return {};
             }
@@ -266,10 +266,10 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             REFLECTION_SPAN({ REFLECTION_OPTIONAL(Map) }),
             [](void*, const std::vector<Reflection::GenericValue>&) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                const std::optional<History::Action>& action = history.GetCurrentAction();
+                // History& history = History::Get();
+                // const std::optional<History::Action>& action = history.GetCurrentAction();
 
-                if (!action.has_value())
+                // if (!action.has_value())
                     return { Reflection::GenericValue::Null() };
 
                 return { /* dumpActionData(*action) */ };
@@ -281,9 +281,9 @@ const Reflection::StaticMethodMap& HistoryComponentManager::GetMethods()
             REFLECTION_SPAN({ Reflection::ValueType::Map }),
             [](void*, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                History& history = History::Get();
-                const History::Action& action = history.GetActionHistory().at(inputs[0].AsInteger());
-                (void)action;
+                // History& history = History::Get();
+                // const History::Action& action = history.GetActionHistory().at(inputs[0].AsInteger());
+                // (void)action;
 
                 return { /* dumpActionData(action) */ };
             }

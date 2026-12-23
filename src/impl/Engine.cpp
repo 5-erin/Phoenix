@@ -1647,9 +1647,6 @@ void Engine::Shutdown()
         collection.RemovedEvent.Descriptor = nullptr;
     }
 
-    Log.Info("Shutting down History...");
-    history.shutdown();
-
     Log.Info("Shutting down Component Managers...");
     // skip the first "None" component manager
     for (size_t i = 1; i < (size_t)EntityComponent::count; i++)

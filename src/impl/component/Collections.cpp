@@ -60,14 +60,14 @@ const Reflection::StaticMethodMap& CollectionsComponentManager::GetMethods()
             [](void* p, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
                 const std::string tag = inputs[0].AsString();
-                const GameObjectManager::Collection& collection = GameObjectManager::Get()->GetCollection(tag);
+                // const GameObjectManager::Collection& collection = GameObjectManager::Get()->GetCollection(tag);
 
                 Reflection::GenericValue gv;
-                gv.Val.Event = {
-                    .Descriptor = collection.AddedEvent.Descriptor,
-                    .Reflector = static_cast<EcCollections*>(p)->Reference,
-                    .Name = "Collections:GetTagAddedSignal() -> Event",
-                };
+                // gv.Val.Event = {
+                //     .Descriptor = collection.AddedEvent.Descriptor,
+                //     .Reflector = static_cast<EcCollections*>(p)->Reference,
+                //     .Name = "Collections:GetTagAddedSignal() -> Event",
+                // };
 
                 gv.Type = Reflection::ValueType::EventSignal;
                 return { gv };
@@ -80,14 +80,14 @@ const Reflection::StaticMethodMap& CollectionsComponentManager::GetMethods()
             [](void* p, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
                 const std::string tag = inputs[0].AsString();
-                const GameObjectManager::Collection& collection = GameObjectManager::Get()->GetCollection(tag);
+                // const GameObjectManager::Collection& collection = GameObjectManager::Get()->GetCollection(tag);
 
                 Reflection::GenericValue gv;
-                gv.Val.Event = {
-                    .Descriptor = collection.RemovedEvent.Descriptor,
-                    .Reflector = static_cast<EcCollections*>(p)->Reference,
-                    .Name = "Collections:GetTagRemovedSignal() -> Event",
-                };
+                // gv.Val.Event = {
+                //     .Descriptor = collection.RemovedEvent.Descriptor,
+                //     .Reflector = static_cast<EcCollections*>(p)->Reference,
+                //     .Name = "Collections:GetTagRemovedSignal() -> Event",
+                // };
 
                 gv.Type = Reflection::ValueType::EventSignal;
                 return { gv };
@@ -163,26 +163,26 @@ const Reflection::StaticMethodMap& CollectionsComponentManager::GetMethods()
             REFLECTION_SPAN({ Reflection::ValueType::EventSignal }),
             [](void* p, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                const EcCollections* collections = static_cast<EcCollections*>(p);
-                GameObjectManager* objectManager = GameObjectManager::Get();
+                // const EcCollections* collections = static_cast<EcCollections*>(p);
+                // GameObjectManager* objectManager = GameObjectManager::Get();
 
                 EntityComponent ec = FindComponentTypeByName(inputs[0].AsStringView());
-                uint32_t datamodelId = inputs.size() > 1 && inputs[1].Type != Reflection::ValueType::Null
-                                            ? objectManager->FromGenericValue(inputs[1])->ObjectId
-                                            : collections->Object->OwningDataModel;
+                // uint32_t datamodelId = inputs.size() > 1 && inputs[1].Type != Reflection::ValueType::Null
+                //                             ? objectManager->FromGenericValue(inputs[1])->ObjectId
+                //                             : collections->Object->OwningDataModel;
 
                 if (ec == EntityComponent::None)
                     RAISE_RT("Invalid component type '{}'", inputs[0].AsStringView());
 
-                IComponentManager* cm = GetComponentManagerByComponentType(ec);
+                // IComponentManager* cm = GetComponentManagerByComponentType(ec);
 
                 Reflection::GenericValue gv;
-                gv.Val.Event = {
-                    .Descriptor = &cm->ComponentCreatedEvent,
-                    .Reflector = static_cast<EcCollections*>(p)->Reference,
-                    .Name = "Collections:GetComponentCreatedSignal() -> Event",
-                    .RestrictDataModel = datamodelId,
-                };
+                // gv.Val.Event = {
+                //     .Descriptor = &cm->ComponentCreatedEvent,
+                //     .Reflector = static_cast<EcCollections*>(p)->Reference,
+                //     .Name = "Collections:GetComponentCreatedSignal() -> Event",
+                //     .RestrictDataModel = datamodelId,
+                // };
 
                 gv.Type = Reflection::ValueType::EventSignal;
                 return { gv };
@@ -194,26 +194,26 @@ const Reflection::StaticMethodMap& CollectionsComponentManager::GetMethods()
             REFLECTION_SPAN({ Reflection::ValueType::EventSignal }),
             [](void* p, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                const EcCollections* collections = static_cast<EcCollections*>(p);
-                GameObjectManager* objectManager = GameObjectManager::Get();
+                // const EcCollections* collections = static_cast<EcCollections*>(p);
+                // GameObjectManager* objectManager = GameObjectManager::Get();
 
                 EntityComponent ec = FindComponentTypeByName(inputs[0].AsStringView());
-                uint32_t datamodelId = inputs.size() > 1 && inputs[1].Type != Reflection::ValueType::Null
-                                            ? objectManager->FromGenericValue(inputs[1])->ObjectId
-                                            : collections->Object->OwningDataModel;
+                // uint32_t datamodelId = inputs.size() > 1 && inputs[1].Type != Reflection::ValueType::Null
+                //                             ? objectManager->FromGenericValue(inputs[1])->ObjectId
+                //                             : collections->Object->OwningDataModel;
 
                 if (ec == EntityComponent::None)
                     RAISE_RT("Invalid component type '{}'", inputs[0].AsStringView());
 
-                IComponentManager* cm = GetComponentManagerByComponentType(ec);
+                // IComponentManager* cm = GetComponentManagerByComponentType(ec);
 
                 Reflection::GenericValue gv;
-                gv.Val.Event = {
-                    .Descriptor = &cm->ComponentDeletedEvent,
-                    .Reflector = static_cast<EcCollections*>(p)->Reference,
-                    .Name = "Collections:GetComponentDeletedSignal() -> Event",
-                    .RestrictDataModel = datamodelId,
-                };
+                // gv.Val.Event = {
+                //     .Descriptor = &cm->ComponentDeletedEvent,
+                //     .Reflector = static_cast<EcCollections*>(p)->Reference,
+                //     .Name = "Collections:GetComponentDeletedSignal() -> Event",
+                //     .RestrictDataModel = datamodelId,
+                // };
 
                 gv.Type = Reflection::ValueType::EventSignal;
                 return { gv };
