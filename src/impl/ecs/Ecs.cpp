@@ -120,6 +120,15 @@ const Reflection::FieldMap& ComponentRecordBase::getFields()
     return fields;
 }
 
+Reflection::GenericValue ComponentRecordBase::getData(uint64_t index)
+{
+    Reflection::GenericValue cell;
+    cell.as.component = { .cr = this, .index = index };
+    cell.Type = Reflection::ValueType::Component;
+
+    return cell;
+}
+
 void ComponentRecordBase::setData(uint64_t index, const Reflection::GenericValue& value)
 {
     const Reflection::FieldMap& fields = getFields();

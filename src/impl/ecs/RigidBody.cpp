@@ -50,15 +50,6 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
     };
 }
 
-Reflection::GenericValue RigidBodyComponentRecord::getData(uint64_t index)
-{
-    Reflection::GenericValue value;
-    value.Type = Reflection::ValueType::Component;
-    value.as.component = { .cr = this, .index = index };
-
-    return value;
-}
-
 Reflection::FieldMap& RigidBodyComponentRecord::getFields()
 {
     return fields;

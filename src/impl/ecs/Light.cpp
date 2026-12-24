@@ -9,15 +9,6 @@ PointLightComponentRecord::PointLightComponentRecord()
     };
 }
 
-Reflection::GenericValue PointLightComponentRecord::getData(uint64_t index)
-{
-    Reflection::GenericValue cell;
-    cell.as.component = { .cr = this, .index = index };
-    cell.Type = Reflection::ValueType::Component;
-
-    return cell;
-}
-
 Reflection::FieldMap& PointLightComponentRecord::getFields()
 {
     return fields;
@@ -32,15 +23,6 @@ SpotLightComponentRecord::SpotLightComponentRecord()
     };
 }
 
-Reflection::GenericValue SpotLightComponentRecord::getData(uint64_t index)
-{
-    Reflection::GenericValue cell;
-    cell.as.component = { .cr = this, .index = index };
-    cell.Type = Reflection::ValueType::Component;
-
-    return cell;
-}
-
 Reflection::FieldMap& SpotLightComponentRecord::getFields()
 {
     return fields;
@@ -53,15 +35,6 @@ DirectionalLightComponentRecord::DirectionalLightComponentRecord()
         { "color", ECS_FIELD(DirectionalLightComponentRecord, color, Color) },
         { "brightness", ECS_FIELD(DirectionalLightComponentRecord, brightness, Double) },
     };
-}
-
-Reflection::GenericValue DirectionalLightComponentRecord::getData(uint64_t index)
-{
-    Reflection::GenericValue cell;
-    cell.as.component = { .cr = this, .index = index };
-    cell.Type = Reflection::ValueType::Component;
-
-    return cell;
 }
 
 Reflection::FieldMap& DirectionalLightComponentRecord::getFields()

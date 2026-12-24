@@ -38,15 +38,6 @@ MeshComponentRecord::MeshComponentRecord()
     };
 }
 
-Reflection::GenericValue MeshComponentRecord::getData(uint64_t index)
-{
-    Reflection::GenericValue cell;
-    cell.as.component = { .cr = this, .index = index };
-    cell.Type = Reflection::ValueType::Component;
-
-    return cell;
-}
-
 Reflection::FieldMap& MeshComponentRecord::getFields()
 {
     return fields;

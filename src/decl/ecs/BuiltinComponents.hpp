@@ -24,6 +24,7 @@ struct Ec_
         SpotLight,
         DirectionalLight,
         RigidBody,
+        Sound,
 
         afterEnd,
         count = afterEnd - 1
@@ -44,6 +45,7 @@ constexpr std::string_view EcNames[] = {
     "phoenix.SpotLight",
     "phoenix.DirectionalLight",
     "phoenix.RigidBody",
+    "phoenix.Sound",
 };
 
 static_assert(std::size(EcNames) == Ec::count);

@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <cassert>
 #include <vector>
-#include <format>
 #include <span>
 
 #include "Reflection.hpp"
@@ -49,7 +48,7 @@ struct ComponentRecordBase
     Id insert(Id e);
     void remove(Id e);
 
-    virtual Reflection::GenericValue getData(uint64_t index) = 0;
+    virtual Reflection::GenericValue getData(uint64_t index);
     // Makes a copy of the data that is valid for at least the current session.
     virtual Reflection::GenericValue stow(uint64_t index);
     virtual void setData(uint64_t index, const Reflection::GenericValue& value);

@@ -51,8 +51,6 @@ struct RigidBodyComponentRecord : ComponentRecord<RigidBodyComponent>
 {
     RigidBodyComponentRecord();
 
-    Reflection::GenericValue getData(uint64_t index) override;
     Reflection::FieldMap& getFields() override;
-
     Reflection::FieldMap fields;
 };
