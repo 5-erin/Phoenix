@@ -27,7 +27,6 @@ struct PointLightComponentRecord : public ComponentRecord<PointLightComponent>
     PointLightComponentRecord();
 
     Reflection::GenericValue getData(uint64_t index) override;
-    void setData(uint64_t index, const Reflection::GenericValue& value) override;
     Reflection::FieldMap& getFields() override;
 
     Reflection::FieldMap fields;
@@ -38,7 +37,6 @@ struct SpotLightComponentRecord : public ComponentRecord<SpotLightComponent>
     SpotLightComponentRecord();
 
     Reflection::GenericValue getData(uint64_t index) override;
-    void setData(uint64_t index, const Reflection::GenericValue& value) override;
     Reflection::FieldMap& getFields() override;
 
     Reflection::FieldMap fields;
@@ -49,7 +47,6 @@ struct DirectionalLightComponentRecord : public ComponentRecord<DirectionalLight
     DirectionalLightComponentRecord();
 
     Reflection::GenericValue getData(uint64_t index) override;
-    void setData(uint64_t index, const Reflection::GenericValue& value) override;
     Reflection::FieldMap& getFields() override;
 
     Reflection::FieldMap fields;

@@ -1,6 +1,4 @@
 // Light.cpp, 28/11/2026
-#include <format>
-
 #include "ecs/Light.hpp"
 
 PointLightComponentRecord::PointLightComponentRecord()
@@ -18,19 +16,6 @@ Reflection::GenericValue PointLightComponentRecord::getData(uint64_t index)
     cell.Type = Reflection::ValueType::Component;
 
     return cell;
-}
-
-void PointLightComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
-{
-    value.ForEachMapPair([&](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
-    {
-        std::string_view field = k.AsStringView();
-
-        if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
-        else
-            throw std::runtime_error(std::format("Invalid field '{}'", field));
-    });
 }
 
 Reflection::FieldMap& PointLightComponentRecord::getFields()
@@ -56,19 +41,6 @@ Reflection::GenericValue SpotLightComponentRecord::getData(uint64_t index)
     return cell;
 }
 
-void SpotLightComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
-{
-    value.ForEachMapPair([&](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
-    {
-        std::string_view field = k.AsStringView();
-
-        if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
-        else
-            throw std::runtime_error(std::format("Invalid field '{}'", field));
-    });
-}
-
 Reflection::FieldMap& SpotLightComponentRecord::getFields()
 {
     return fields;
@@ -90,19 +62,6 @@ Reflection::GenericValue DirectionalLightComponentRecord::getData(uint64_t index
     cell.Type = Reflection::ValueType::Component;
 
     return cell;
-}
-
-void DirectionalLightComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
-{
-    value.ForEachMapPair([&](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
-    {
-        std::string_view field = k.AsStringView();
-
-        if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
-        else
-            throw std::runtime_error(std::format("Invalid field '{}'", field));
-    });
 }
 
 Reflection::FieldMap& DirectionalLightComponentRecord::getFields()

@@ -1,5 +1,4 @@
 // RigidBody.cpp, 17/12/2026
-#include <format>
 #include <nljson.hpp>
 
 #include "ecs/RigidBody.hpp"
@@ -58,19 +57,6 @@ Reflection::GenericValue RigidBodyComponentRecord::getData(uint64_t index)
     value.as.component = { .cr = this, .index = index };
 
     return value;
-}
-
-void RigidBodyComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
-{
-    value.ForEachMapPair([&](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
-    {
-        const std::string_view field = k.AsStringView();
-
-        if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
-        else
-            throw std::runtime_error(std::format("Invalid field '{}'", field));
-    });
 }
 
 Reflection::FieldMap& RigidBodyComponentRecord::getFields()

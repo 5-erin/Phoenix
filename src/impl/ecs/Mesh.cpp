@@ -1,6 +1,4 @@
 // Mesh.cpp, 06/11/2026
-#include <format>
-
 #include "ecs/Mesh.hpp"
 
 #include "asset/MaterialManager.hpp"
@@ -47,19 +45,6 @@ Reflection::GenericValue MeshComponentRecord::getData(uint64_t index)
     cell.Type = Reflection::ValueType::Component;
 
     return cell;
-}
-
-void MeshComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
-{
-    value.ForEachMapPair([&](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
-    {
-        std::string_view field = k.AsStringView();
-
-        if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
-        else
-            throw std::runtime_error(std::format("Invalid field '{}'", field));
-    });
 }
 
 Reflection::FieldMap& MeshComponentRecord::getFields()

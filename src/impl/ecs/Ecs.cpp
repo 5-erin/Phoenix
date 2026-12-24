@@ -120,6 +120,22 @@ const Reflection::FieldMap& ComponentRecordBase::getFields()
     return fields;
 }
 
+void ComponentRecordBase::setData(uint64_t index, const Reflection::GenericValue& value)
+{
+    const Reflection::FieldMap& fields = getFields();
+    assert(fields.size() > 0);
+
+    value.ForEachMapPair([&](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
+    {
+        const std::string_view field = k.AsStringView();
+
+        if (const auto& it = fields.find(field); it != fields.end())
+            it->second.Write(this, index, v);
+        else
+            throw std::runtime_error(std::format("Invalid field '{}'", field));
+    });
+}
+
 Reflection::GenericValue LuauComponentRecord::getData(uint64_t index)
 {
     if (owner)

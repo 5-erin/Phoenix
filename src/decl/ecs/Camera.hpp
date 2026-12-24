@@ -14,7 +14,6 @@ struct CameraComponentRecord : ComponentRecord<CameraComponent>
     CameraComponentRecord();
 
     Reflection::GenericValue getData(uint64_t index) override;
-    void setData(uint64_t index, const Reflection::GenericValue& value) override;
     Reflection::FieldMap& getFields() override;
 
     Reflection::FieldMap fields;
