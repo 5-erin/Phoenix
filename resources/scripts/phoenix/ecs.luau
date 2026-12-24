@@ -124,6 +124,8 @@ type ecs = {
     read SpotLight: Id<{ color: Color, brightness: number, spread: number }>,
     --- Built-in Directional Light component.
     read DirectionalLight: Id<{ direction: vector, color: Color, brightness: number }>,
+    --- Built-in Sound component.
+    read Sound: Id<{ asset: string, position: number, volume: number, read length: number, pitch: number, playing: boolean, loops: boolean }>,
 }
 
 local function load(): ecs

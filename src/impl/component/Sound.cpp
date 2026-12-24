@@ -203,7 +203,7 @@ void SoundComponentManager::UpdateListener(const glm::mat4& CameraTransform)
     ZoneScoped;
     assert(!IsHeadless);
 
-    ma_engine_listener_set_position(&AudioEngine, 0, CameraTransform[3][0], CameraTransform[3][2], CameraTransform[3][2]);
+    ma_engine_listener_set_position(&AudioEngine, 0, CameraTransform[3][0], CameraTransform[3][1], CameraTransform[3][2]);
 
     const glm::vec4& forward = CameraTransform[2];
     ma_engine_listener_set_direction(&AudioEngine, 0, forward[0], forward[1], forward[2]);

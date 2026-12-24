@@ -417,6 +417,7 @@ void Engine::Initialize(int ThreadCount, bool Headless)
     ShaderManagerInstance.Initialize(IsHeadlessMode);
     MaterialManagerInstance.Initialize(); // mat after tex and shd as it may attempt to load a texture and shader
     MeshProviderInstance.Initialize(IsHeadlessMode);
+    soundManager.initialize(IsHeadlessMode);
 
     world.initialize();
 
@@ -1669,7 +1670,7 @@ void Engine::Shutdown()
     TextureManagerInstance.Shutdown();
     ShaderManagerInstance.Shutdown();
     MeshProviderInstance.Shutdown();
-
+    soundManager.shutdown();
     ThreadManagerInstance.Shutdown();
 
     Log.Info("Shutting down libraries...");

@@ -500,6 +500,7 @@
         "Name": "Id",
         "PointLight": "Id",
         "RigidBody": "Id",
+        "Sound": "Id",
         "SpotLight": "Id",
         "Transform": "Id",
         "Wildcard": "Id",

@@ -48,6 +48,16 @@ world:set(sun, ecs.DirectionalLight, { direction = vector.create(0.5, 0.5, 0.5),
 
 scene.setCamera(camera)
 
+local hitSound = world:set(world:entity(), ecs.Sound, {
+    asset = "sounds/hitsound.mp3",
+    position = 0,
+    volume = 1,
+    pitch = 1,
+    playing = false,
+    loops = false,
+    length = 0,
+})
+
 local LAMB_SPEED = 4
 local DASH_LENGTH = 0.5
 local ATTACK_LENGTH = 0.3
@@ -124,6 +134,7 @@ local function attack()
         if vector.magnitude(herWhere - lambWhere) < 2.5 and vector.dot(vector.normalize(herWhere - lambWhere), vector.normalize(actionDirection)) > 0 then
             herHealth.current -= 1
             herMesh.tint = Color.new(herMesh.tint.R / 2, herMesh.tint.G / 2, herMesh.tint.B / 2)
+            hitSound.playing = true
 
             if herHealth.current <= 0 then
                 world:set(e, ecs.Transform, Matrix.translated(0, 100, 0))

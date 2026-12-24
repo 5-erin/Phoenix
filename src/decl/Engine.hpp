@@ -9,6 +9,7 @@
 #include "asset/TextureManager.hpp"
 #include "asset/ShaderManager.hpp"
 #include "asset/MeshProvider.hpp"
+#include "asset/SoundManager.hpp"
 #include "ThreadManager.hpp"
 #include "History.hpp"
 
@@ -87,6 +88,7 @@ public:
     TextureManager TextureManagerInstance;
     ShaderManager ShaderManagerInstance;
     MeshProvider MeshProviderInstance;
+    SoundManager soundManager;
     Physics PhysicsInstance;
     History history = History(world);
 

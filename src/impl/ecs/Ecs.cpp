@@ -9,6 +9,8 @@
 #include "ecs/Mesh.hpp"
 #include "ecs/Name.hpp"
 #include "ecs/Light.hpp"
+#include "ecs/Sound.hpp"
+#include "ecs/RigidBody.hpp"
 #include "script/ScriptEngine.hpp"
 #include "Log.hpp"
 
@@ -139,7 +141,10 @@ void ComponentRecordBase::setData(uint64_t index, const Reflection::GenericValue
         const std::string_view field = k.AsStringView();
 
         if (const auto& it = fields.find(field); it != fields.end())
-            it->second.Write(this, index, v);
+        {
+            if (it->second.Write)
+                it->second.Write(this, index, v);
+        }
         else
             throw std::runtime_error(std::format("Invalid field '{}'", field));
     });
@@ -200,6 +205,9 @@ void World::initialize()
     Id pointLight = component(new PointLightComponentRecord);
     Id spotLight = component(new SpotLightComponentRecord);
     Id directionalLight = component(new DirectionalLightComponentRecord);
+    Id rigidBody = component(new RigidBodyComponentRecord);
+    Id sound = component(new SoundComponentRecord);
+    assert(predicates.size() == Ec::count);
 
     add(childOf, exclusive);
 
@@ -219,6 +227,8 @@ void World::initialize()
     assert(pointLight == Ec::PointLight);
     assert(spotLight == Ec::SpotLight);
     assert(directionalLight == Ec::DirectionalLight);
+    assert(rigidBody == Ec::RigidBody);
+    assert(sound == Ec::Sound);
 
     (void)wildcard;
     (void)exclusive;
@@ -230,6 +240,8 @@ void World::initialize()
     (void)pointLight;
     (void)spotLight;
     (void)directionalLight;
+    (void)rigidBody;
+    (void)sound;
 }
 
 void World::shutdown()
