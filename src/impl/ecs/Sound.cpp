@@ -63,7 +63,7 @@ SoundComponentRecord::SoundComponentRecord()
                 }
                 else
                 {
-                    return 0.f;
+                    return sound.position;
                 }
             },
             .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)

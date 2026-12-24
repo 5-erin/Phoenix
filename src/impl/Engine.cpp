@@ -40,6 +40,7 @@
 #include "ecs/Camera.hpp"
 #include "ecs/Mesh.hpp"
 #include "ecs/Light.hpp"
+#include "ecs/Sound.hpp"
 #include "ecs/BuiltinComponents.hpp"
 
 static Engine* EngineInstance = nullptr;
@@ -482,7 +483,8 @@ static void accumulate(
     double deltaTime,
     const DirectionalLightComponent** sun,
     bool debugCollisionAabbs,
-    bool addToPhysicsWorld
+    bool addToPhysicsWorld,
+    Engine& engine
 )
 {
     ZoneScopedC(tracy::Color::LightGoldenrod);
@@ -542,6 +544,31 @@ static void accumulate(
     });
 
     #endif
+
+    if (!engine.IsHeadlessMode)
+    {
+        const Id SoundsQuery[] = { Ec::Sound };
+        world.query(SoundsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
+        {
+            const SoundComponent& sound = ((SoundComponentRecord*)datas[0].cr)->data[datas[0].index];
+
+            if (sound.track)
+            {
+                if (std::optional<World::ComponentData> tcd = world.find(e, Ec::Transform))
+                {
+                    const glm::mat4& trans = ((TransformComponentRecord*)tcd->cr)->data[tcd->index];
+                    ma_sound_set_spatialization_enabled(sound.track, true);
+                    ma_sound_set_position(sound.track, trans[3][0], trans[3][1], trans[3][2]);
+                }
+                else
+                {
+                    ma_sound_set_spatialization_enabled(sound.track, false);
+                }
+            }
+
+            return true;
+        });
+    }
 
     // TODO: Don't in headless.
     const Id RenderableMeshesQuery[] = { Ec::Mesh, Ec::Transform };
@@ -1469,7 +1496,7 @@ void Engine::Start()
             physWorld.Statics.clear();
             particleEmittersRenderList.clear();
 
-            accumulate(world, CurrentScene, physWorld, deltaTime, &sun, PhysicsInstance.DebugCollisionAabbs, true);
+            accumulate(world, CurrentScene, physWorld, deltaTime, &sun, PhysicsInstance.DebugCollisionAabbs, true, *this);
 
             // TODO weird skybox graphical corruption if we don't draw anything
             if (CurrentScene.RenderList.size() == 0)
