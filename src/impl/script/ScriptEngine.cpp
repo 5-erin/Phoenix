@@ -1663,7 +1663,7 @@ static void* l_alloc(void*, void* ptr, size_t, size_t nsize)
 
 static void pushComponentData(lua_State* L, const World::ComponentData& cd)
 {
-    if (LuauComponentRecord* lcr = (LuauComponentRecord*)cd.cr; cd.cr->isLuau && (!lcr->owner || lcr->owner == lua_mainthread(L)))
+    if (LuauComponentRecord* lcr = (LuauComponentRecord*)cd.cr; cd.cr->kind == RecordKind::Luau && (!lcr->owner || lcr->owner == lua_mainthread(L)))
     {
         lua_getref(L, lcr->data[cd.index]);
 
@@ -1774,7 +1774,6 @@ static int world_set(lua_State* L)
     World& world = luhx_checkworld(L, 1);
     Id e = luhx_checkid(L, 2);
     Id c = luhx_checkid(L, 3);
-    luaL_checkany(L, 4);
 
     World::ComponentData cd = {};
     if (std::optional<World::ComponentData> cdOpt = world.find(e, c))
@@ -1786,7 +1785,7 @@ static int world_set(lua_State* L)
         cd = world.add(e, c);
     }
 
-    if (cd.cr->isLuau)
+    if (cd.cr->kind == RecordKind::Luau)
     {
         LuauComponentRecord* lcr = (LuauComponentRecord*)cd.cr;
 
@@ -1808,7 +1807,7 @@ static int world_set(lua_State* L)
     }
     else
     {
-        cd.cr->setData(cd.index, ScriptEngine::ToGeneric(L, 4));
+        cd.cr->setData(cd.index, lua_gettop(L) >= 4 ? ScriptEngine::ToGeneric(L, 4) : Reflection::GenericValue::Null());
     }
 
     luhx_pushcomponent(L, cd.cr, cd.index);

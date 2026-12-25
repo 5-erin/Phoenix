@@ -635,7 +635,7 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
             {
                 for (const auto& [ c, cr ] : world.predicates)
                 {
-                    if (std::optional<World::ComponentData> target = world.find(e, c); target && !cr->isLuau)
+                    if (std::optional<World::ComponentData> target = world.find(e, c); target && cr->kind != RecordKind::Luau)
                     {
                         const Reflection::FieldMap& fields = cr->getFields();
                         const auto& fieldIt = fields.find(propName);

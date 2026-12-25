@@ -37,6 +37,13 @@ Id pairFirst(Id pair);
 Id pairSecond(Id pair);
 bool isPair(Id c);
 
+enum class RecordKind : uint8_t
+{
+    Normal,
+    Luau,
+    Tag,
+};
+
 struct ComponentRecordBase
 {
     virtual ~ComponentRecordBase() = default;
@@ -57,7 +64,7 @@ struct ComponentRecordBase
 
     std::unordered_map<Id, Id> sparse;
     std::vector<Id> dense;
-    bool isLuau = false;
+    RecordKind kind = RecordKind::Normal;
 };
 
 template <typename T>
@@ -75,7 +82,7 @@ struct LuauComponentRecord : ComponentRecordBase
 {
     LuauComponentRecord()
     {
-        isLuau = true;
+        kind = RecordKind::Luau;
     }
 
     void insertData() override

@@ -2063,7 +2063,9 @@ static std::string displayedName(World& world, Id id)
     if (std::optional<World::ComponentData> cd = world.find(id, Ec::Name))
         return ((NameComponentRecord*)cd->cr)->data[cd->index];
     else
-        return std::format("({:x})", id);
+        return isPair(id)
+            ? std::format("[{}, {}]", displayedName(world, pairFirst(id)), displayedName(world, pairSecond(id)))
+            : std::format("({:x})", id);
 }
 
 static void renderExplorerItem(World& world, Id e)
@@ -3097,7 +3099,7 @@ static void renderExplorer()
 
     world.query({}, [&](Id e, const std::vector<World::ComponentData>&)
     {
-        if (e > Ec::count && world.predicates.find(e) == world.predicates.end() && !world.find(e, pair(Ec::ChildOf, Ec::Wildcard)))
+        if (e > Ec::count && !world.find(e, pair(Ec::ChildOf, Ec::Wildcard)))
             renderExplorerItem(world, e);
 
         return true;
@@ -4234,99 +4236,99 @@ static void renderProperties()
         Id e = Selections[0];
         float halfWidth = ImGui::GetContentRegionAvail().x / 2.f;
 
-        ImGui::Text("ID: %lx", e);
+        struct Participation
+        {
+            Id c = 0;
+            ComponentRecordBase* cr = nullptr;
+            uint64_t index = UINT64_MAX;
+        };
+
+        std::vector<Participation> in;
 
         for (const auto& [ c, cr ] : world.predicates)
+        {
+            if (std::optional<uint64_t> index = cr->findIndex(e))
+                in.emplace_back(c, cr, index.value());
+        }
+
+        std::sort(in.begin(), in.end(), [](Participation a, Participation b)
+        {
+            // We want 'Normal', then 'Luau', then pairs, then 'Tag'.
+            return a.c < b.c || (int)a.cr->kind < (int)b.cr->kind;
+        });
+
+        for (const auto& [ c, cr, index ] : in)
         {
             ImGui::PushID(c);
 
             if (std::optional<uint64_t> index = cr->findIndex(e))
             {
-                if (isPair(c))
-                {
-                    Id relation = pairFirst(c);
-                    Id target = pairSecond(c);
+                ImGui::TextUnformatted(displayedName(world, c).c_str());
 
-                    if (std::optional<World::ComponentData> cd = world.find(c, Ec::Name))
+                if (cr->kind == RecordKind::Luau)
+                {
+                    ImGui::SameLine();
+                    LuauComponentRecord* lcr = (LuauComponentRecord*)cr;
+
+                    if (lcr->owner)
                     {
-                        ImGui::TextUnformatted(((NameComponentRecord*)cd->cr)->data[cd->index].c_str());
+                        ImGui::SetCursorPosX(halfWidth);
+                        ImGui::SetNextItemWidth(halfWidth);
+
+                        lua_pushliteral(lcr->owner, "");
+                        lua_getref(lcr->owner, lcr->data[index.value()]);
+
+                        if (debugVariable(lcr->owner, true, false))
+                        {
+                            lua_unref(lcr->owner, lcr->data[index.value()]);
+
+                            int ref = lua_ref(lcr->owner, -1);
+                            lua_rawseti(lcr->owner, LUA_REGISTRYINDEX, ref);
+                            lcr->data[index.value()] = ref;
+                        }
+
+                        lua_pop(lcr->owner, 2);
+                        ImGui::Separator();
                     }
                     else
                     {
-                        ImGui::Text(
-                            "[ %s, %s ]",
-                            displayedName(world, relation).c_str(), displayedName(world, target).c_str()
-                        );
+                        ImGui::Text("(No data.)");
                     }
                 }
-                else
+                else if (cr->kind == RecordKind::Normal)
                 {
-                    ImGui::TextUnformatted(displayedName(world, c).c_str());
                     ImGui::SameLine();
+                    const Reflection::GenericValue& value = cr->getData(index.value());
 
-                    if (cr->isLuau)
+                    if (value.Type == Reflection::ValueType::Component)
                     {
-                        LuauComponentRecord* lcr = (LuauComponentRecord*)cr;
+                        ImGui::NewLine();
+                        ImGui::Indent();
 
-                        if (lcr->owner)
+                        for (const auto& [ field, descriptor ] : cr->getFields())
                         {
-                            ImGui::SetCursorPosX(halfWidth);
-                            ImGui::SetNextItemWidth(halfWidth);
+                            ImGui::PushID(field.data());
 
-                            lua_pushliteral(lcr->owner, "");
-                            lua_getref(lcr->owner, lcr->data[index.value()]);
+                            ImGui::TextUnformatted(field.data());
+                            ImGui::SameLine();
 
-                            if (debugVariable(lcr->owner, true, false))
-                            {
-                                lua_unref(lcr->owner, lcr->data[index.value()]);
+                            const Reflection::GenericValue& inner = descriptor.Read(cr, index.value());
+                            std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
 
-                                int ref = lua_ref(lcr->owner, -1);
-                                lua_rawseti(lcr->owner, LUA_REGISTRYINDEX, ref);
-                                lcr->data[index.value()] = ref;
-                            }
+                            if (newInner)
+                                descriptor.Write(cr, index.value(), newInner.value());
 
-                            lua_pop(lcr->owner, 2);
-                            ImGui::Separator();
+                            ImGui::PopID();
                         }
-                        else
-                        {
-                            ImGui::Text("(No data.)");
-                        }
+
+                        ImGui::Unindent();
                     }
                     else
                     {
-                        const Reflection::GenericValue& value = cr->getData(index.value());
+                        std::optional<Reflection::GenericValue> newValue = renderFieldValue(value.Type, value, halfWidth);
 
-                        if (value.Type == Reflection::ValueType::Component)
-                        {
-                            ImGui::NewLine();
-                            ImGui::Indent();
-
-                            for (const auto& [ field, descriptor ] : cr->getFields())
-                            {
-                                ImGui::PushID(field.data());
-
-                                ImGui::TextUnformatted(field.data());
-                                ImGui::SameLine();
-
-                                const Reflection::GenericValue& inner = descriptor.Read(cr, index.value());
-                                std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
-
-                                if (newInner)
-                                    descriptor.Write(cr, index.value(), newInner.value());
-
-                                ImGui::PopID();
-                            }
-
-                            ImGui::Unindent();
-                        }
-                        else
-                        {
-                            std::optional<Reflection::GenericValue> newValue = renderFieldValue(value.Type, value, halfWidth);
-
-                            if (newValue)
-                                cr->setData(index.value(), newValue.value());
-                        }
+                        if (newValue)
+                            cr->setData(index.value(), newValue.value());
                     }
                 }
             }
@@ -4335,7 +4337,7 @@ static void renderProperties()
         }
     }
 
-    if (Selections.size() > 0)
+    if (false && Selections.size() > 0)
     {
         if (ImGui::IsWindowHovered() && ImGui::IsKeyDown(ImGuiKey_F2))
             FocusRenameSelection = true;
@@ -5981,8 +5983,7 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
 
     const char* vtn = luaL_typename(L, -1);
     constexpr ImGuiTreeNodeFlags NodeFlags = ImGuiTreeNodeFlags_SpanAvailWidth
-                                                | ImGuiTreeNodeFlags_AllowOverlap
-                                                | ImGuiTreeNodeFlags_DrawLinesFull;
+                                                | ImGuiTreeNodeFlags_AllowOverlap;
     ImGui::AlignTextToFramePadding();
     bool changed = false;
 
@@ -6109,6 +6110,7 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
         }
 
         ImGui::PushID(varname.c_str());
+        float width = ImGui::GetContentRegionAvail().x;
 
         // checking Dear ImGui issues apparently leaf `TreeNodeEx` can return true? 4833
         bool opened_what = false;
@@ -6117,8 +6119,8 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
             opened_what = ImGui::TreeNodeEx(
                 varname.c_str(),
                 NodeFlags | ImGuiTreeNodeFlags_Leaf,
-                "%s: %s",
-                varname.c_str(), valueString.c_str()
+                "%s",
+                varname.c_str()
             );
         }
 
@@ -6131,7 +6133,11 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
         if (editableValue)
         {
             if (withName)
+            {
                 ImGui::SameLine();
+                ImGui::SetCursorPosX(width / 2.f);
+                ImGui::SetNextItemWidth(width / 2.f);
+            }
 
             switch (lua_type(L, -1))
             {
@@ -6197,6 +6203,10 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
             }
             default: assert(false);
             }
+        }
+        else
+        {
+            ImGui::TextUnformatted(valueString.c_str());
         }
 
         ImGui::PopID();

@@ -1284,7 +1284,7 @@ void Engine::Start()
 
     for (auto [ _, cr ] : world.predicates)
     {
-        if (cr->isLuau)
+        if (cr->kind == RecordKind::Luau)
             ((LuauComponentRecord*)cr)->owner = ScriptManager.VMs.at(ROOT_LVM_NAME)->MainThread;
     }
 

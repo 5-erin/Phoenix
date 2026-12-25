@@ -1,21 +1,16 @@
 -- ecs.luau, 15/10/2026
 --- An identifier for something in the ECS world.
-export type Id<T = unknown> = {
+export type Id<T = unknown, U = T> = {
     --- This is phantom, type system-only data, and does not exist at runtime.
-    _T: T
+    read _T: T,
+    write _T: U,
 }
 
 --- An identifier for something in the ECS world, used only for reading.
-export type ReadId<T = unknown> = {
-    --- This is phantom, type system-only data, and does not exist at runtime.
-    read _T: T
-}
+export type ReadId<T = unknown> = Id<T, never>
 
 --- An identifier for something in the ECS world, used only for writing.
-export type WriteId<T = unknown> = {
-    --- This is phantom, type system-only data, and does not exist at runtime.
-    write _T: T
-}
+export type WriteId<T = never> = Id<unknown, T>
 
 --[[
 type function quererTy(fnTy: type)
@@ -40,46 +35,46 @@ type QueryIterator<T...> = setmetatable<{}, QueryIteratorMeta<T...>>
 
 type phantom<T> = index<T, "_T">
 
-export type Entity = ReadId
+export type Entity = Id<unknown, never>
 
 --- The ECS world.
 export type World = {
     --- Creates a new entity.
-    read entity: (self: World) -> ReadId,
+    read entity: (self: World) -> Id<nil>, -- TODO.
     --- Creates a new component.
     read component: <T>(self: World) -> Id<T>,
 
     --- Adds a component or pair (relationship) to an entity.
-    read add: <T>(self: World, e: ReadId, id: T & ReadId<nil>) -> (),
+    read add: <T>(self: World, e: Entity, id: T & WriteId<nil>) -> (),
     --- Removes a component or pair (relationship) from an entity.
-    read remove: (self: World, e: ReadId, id: ReadId) -> (),
+    read remove: (self: World, e: Entity, id: ReadId) -> (),
 
     --- Returns whether a Component exists on an Entity.
-    read has: (self: World, e: ReadId, c: ReadId) -> boolean,
+    read has: (self: World, e: Entity, c: ReadId) -> boolean,
 
     --- Finds component data on an entity. Returns `nil` if the component is not present.
     --- Use `get` if you do not want this behavior.
-    read find: <T>(self: World, e: ReadId, c: ReadId<T>) -> T?,
+    read find: <T>(self: World, e: Entity, c: ReadId<T>) -> T?,
 
     --- Gets component data on an entity. This will error if the component is not present.
     --- Use `find` if you do not want this behavior.
-    read get: <T>(self: World, e: ReadId, c: ReadId<T>) -> T,
+    read get: <T>(self: World, e: Entity, c: ReadId<T>) -> T,
 
     --- Sets component data on an entity. This will add the component if it is not present on `e`.
-    read set: <T>(self: World, e: ReadId, c: WriteId<T>, data: T) -> T,
+    read set: <T>(self: World, e: Entity, c: WriteId<T>, data: T) -> T,
 
     --- Find all entities targeted by the relationship with this entity.
-    read targetsOf: (self: World, e: ReadId, relation: ReadId) -> { ReadId },
+    read targetsOf: (self: World, e: Entity, relation: ReadId) -> { ReadId },
     --- Find the Nth entity (the first by default) targeted by the relationship with this entity.
-    read targetOf: (self: World, e: ReadId, relation: ReadId, index: number?) -> ReadId?,
+    read targetOf: (self: World, e: Entity, relation: ReadId, index: number?) -> ReadId?,
     --- Find all sources of a relationship (Recall that relationships are [Source] pair([Relation] [Target])).
     read sourcesOf: (self: World, relationship: ReadId) -> { ReadId },
     --- Find the Nth source (the first by default) of a relationship.
     read sourceOf: (self: World, relationship: ReadId, index: number?) -> ReadId?,
     --- Find the parent of this entity through the `ChildOf` relation. This is an abstraction over `targetOf`.
-    read parentOf: (self: World, e: ReadId) -> ReadId,
+    read parentOf: (self: World, e: Entity) -> Entity,
     --- Find all children of an entity through the `ChildOf` relation. This is an abstraction over `sourcesOf`.
-    read childrenOf: (self: World, e: ReadId) -> { ReadId },
+    read childrenOf: (self: World, e: Entity) -> { Entity },
 
     -- TODO: Replace this with the type function once the bug is fixed.
     --- Queries the world for all entities matching the given predicates.
@@ -96,15 +91,15 @@ export type World = {
 --- The ECS library.
 type ecs = {
     --- Provides a pair identifier between two ECS identifiers.
-    read pair: (predicate: ReadId, target: ReadId) -> WriteId,
+    read pair: <T>(predicate: Id<T>, target: Entity) -> Id<T?>,
     --- Returns whether the ID is a pair.
     read isPair: (id: ReadId) -> boolean,
     --- Returns the first component of the pair ID.
     --- Throws an error if the ID given is not a pair ID.
-    read pairFirst: (id: ReadId) -> boolean,
+    read pairFirst: (id: ReadId) -> Entity,
     --- Returns the second component of the pair ID.
     --- Throws an error if the ID given is not a pair ID.
-    read pairSecond: (id: ReadId) -> boolean,
+    read pairSecond: (id: ReadId) -> Entity,
 
     --- Relationship wildcard.
     read Wildcard: Id,

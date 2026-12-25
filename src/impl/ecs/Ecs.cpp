@@ -189,15 +189,38 @@ void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue
     lua_unref(owner, prev);
 }
 
+struct TagComponentRecord : ComponentRecordBase
+{
+    TagComponentRecord()
+    {
+        kind = RecordKind::Tag;
+    }
+
+    void insertData() override
+    {
+    }
+
+    Reflection::GenericValue getData(uint64_t index) override
+    {
+        return Reflection::GenericValue::Null();
+    }
+
+    void setData(uint64_t index, const Reflection::GenericValue& value) override
+    {
+        if (!value.IsNull())
+            throw std::runtime_error("In ':set': Tags cannot contain any data");
+    }
+};
+
 void World::initialize()
 {
     assert(predicates.size() == 0 && "World::initialize called multiple times!");
 
     NameComponentRecord* ncr = new NameComponentRecord;
 
-    Id wildcard = component(new LuauComponentRecord);
-    Id exclusive = component(new LuauComponentRecord);
-    Id childOf = component(new LuauComponentRecord);
+    Id wildcard = component(new TagComponentRecord);
+    Id exclusive = component(new TagComponentRecord);
+    Id childOf = component(new TagComponentRecord);
     Id name = component(ncr);
     Id transform = component(new TransformComponentRecord);
     Id camera = component(new CameraComponentRecord);
@@ -255,7 +278,7 @@ void World::shutdown()
 
 Id World::entity()
 {
-    return ++entityCount;
+    return component(new TagComponentRecord);
 }
 
 Id World::component(ComponentRecordBase* cr)
@@ -288,9 +311,6 @@ static World::ComponentData addPair(World& world, Id e, Id pair)
 
     if (const auto& old = world.predicates.find(pair); old != world.predicates.end())
     {
-        if (!old->second->isLuau)
-            throw std::runtime_error("Internal error: Pair was not a Luau record");
-
         cr = (LuauComponentRecord*)old->second;
     }
     else
@@ -306,10 +326,6 @@ World::ComponentData World::add(Id e, Id c)
 {
     if (isPair(c))
     {
-        const auto& it = predicates.find(pairFirst(c));
-        if (it == predicates.end())
-            throw std::runtime_error(std::format("Invalid relationship '{:x}' in pair", pairFirst(c)));
-
         Id relation = pairFirst(c);
         Id target = pairSecond(c);
 
@@ -323,11 +339,8 @@ World::ComponentData World::add(Id e, Id c)
     }
     else
     {
-        const auto& it = predicates.find(c);
-        if (it == predicates.end())
-            throw std::runtime_error(std::format("Cannot add invalid predicate '{:x}' to entity {:x} (expected component or pair ID)", c, e));
-
-        return { .cr = it->second, .index = it->second->insert(e) };
+        ComponentRecordBase* cr = predicates.at(c);
+        return { .cr = cr, .index = cr->insert(e) };
     }
 }
 
@@ -425,10 +438,8 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
         const auto& it = predicates.find(pred);
         if (it == predicates.end())
         {
-            if (isPair(pred))
-                return true; // Relationship not used anywhere.
-            else
-                throw std::runtime_error(std::format("Internal error: Invalid component {:x}", pred)); // It should be impossible to get a non-pair ID that doesn't refer to anything.
+            assert(isPair(pred));
+            return true;
         }
 
         crs.push_back(it->second);
@@ -473,12 +484,20 @@ World World::snapshot()
         // TODO: Maybe built-in components can live separately?
         if (c > Ec::count)
         {
-            assert(cr->isLuau);
             assert(then.predicates.find(c) == then.predicates.end());
 
-            LuauComponentRecord* lcr = new LuauComponentRecord;
-            lcr->owner = ((LuauComponentRecord*)cr)->owner;
-            then.predicates[c] = lcr;
+            if (cr->kind == RecordKind::Luau)
+            {
+                LuauComponentRecord* lcr = new LuauComponentRecord;
+                lcr->owner = ((LuauComponentRecord*)cr)->owner;
+                then.predicates[c] = lcr;
+            }
+            else
+            {
+                assert(cr->kind == RecordKind::Tag);
+                TagComponentRecord* tcr = new TagComponentRecord;
+                then.predicates[c] =  tcr;
+            }
         }
     }
 

@@ -6,7 +6,6 @@ local Types = require("@ed/Types")
 
 local version = require("@phoenix/version")
 local history = require("@phoenix/history")
-local engine = require("@phoenix/engine")
 local window = require("@phoenix/window")
 local imgui = require("@phoenix/imgui")
 local input = require("@phoenix/input")
