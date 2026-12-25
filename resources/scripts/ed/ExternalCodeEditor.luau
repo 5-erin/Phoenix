@@ -3,8 +3,6 @@ local ExternalCodeEditor = {
     RequestOpenSettingsMenuToConfigure = false,
 }
 
-local Engine = game:GetService("Engine")
-
 local process = require("@std/process")
 -- local json = require("@std/json")
 local fs = require("@std/fs")
@@ -13,12 +11,14 @@ local EditorSettingsMenu = require("@ed/EditorSettingsMenu")
 local ErrorMessage = require("@ed/ErrorMessage")
 local Preferences = require("@ed/Preferences")
 
-local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local json = require("@phoenix/json")
+local xfs = require("@phoenix/fs")
+local log = require("@phoenix/log")
 
 function ExternalCodeEditor.Open(ProjectName: string)
     if not Preferences.CodeEditorPath or #Preferences.CodeEditorPath == 0 then
-        engine.showMessageBox(
+        window.showMessage(
             "Configure Code Editor",
             "You have not configured what Code Editor you would like the Editor to use.\n"
             .. "You can set the command to launch your desired Code Editor in Editor Settings.\n"
@@ -34,7 +34,7 @@ function ExternalCodeEditor.Open(ProjectName: string)
             local folderPath = `@project/.vscode`
 
             if fs.type(folderPath) ~= "dir" then
-                local lsp = phoenix.fs.resolvepathabsolute("./lsp")
+                local lsp = xfs.resolvepathabsolute("./lsp")
 
                 local data = {
                     ["luau-lsp.types.definitionFiles"] = {
@@ -55,10 +55,10 @@ function ExternalCodeEditor.Open(ProjectName: string)
             end
         end
 
-        local result = process.system(`{ Preferences.CodeEditorPath } "{ phoenix.fs.resolvepathabsolute("@project") }"`).stdout
+        local result = process.system(`{ Preferences.CodeEditorPath } "{ xfs.resolvepathabsolute("@project") }"`).stdout
 
         if #result > 1 then
-            warn("Open code editor result: ", result)
+            log.warn(`Open code editor result: { result }`)
         end
     end
 end

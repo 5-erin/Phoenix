@@ -10,7 +10,7 @@ local State = require("@ed/State")
 
 local task = require("@std/task")
 
-local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local imgui = require("@phoenix/imgui")
 local tools = require("@phoenix/tools")
 local log = require("@phoenix/log")
@@ -471,7 +471,7 @@ log.onMessaged(function(Time, Type, Message, ExtraTags, Values)
     end
 
     if State.CurrentStage == "ProjectPlaying" and Message:find("Script VM was timed-out") and Preferences.CancelPlaytestWhenScriptTimesOut then
-        engine.showMessageBox("Playtest cancelled", "The playtest was cancelled because of a script timing-out.\nYou may disable this behavior in Editor Settings.", "ok", "error")
+        window.showMessage("Playtest cancelled", "The playtest was cancelled because of a script timing-out.\nYou may disable this behavior in Editor Settings.", "ok", "error")
         task.defer(State.ChangeStageTo, "ProjectEditing")
     end
 

@@ -10,7 +10,7 @@ local State = require("@ed/State")
 local Theme = require("@ed/Theme")
 
 local profiler = require("@phoenix/profiler")
-local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local imgui = require("@phoenix/imgui")
 local tools = require("@phoenix/tools")
 local task = require("@phoenix/task")
@@ -59,7 +59,7 @@ local function renderProjectSelectorTiles(Projects: { string } | { State.CachedP
     local cpos = imgui.cursorposition()
     local startX = cpos.x
 
-    local windowSizeX = Renderer.Resolution.x
+    local windowSizeX = window.size().x
     local lastnl = #Projects
     local hoveringOverWip = nil
 
@@ -135,7 +135,7 @@ local function renderProjectSelectorTiles(Projects: { string } | { State.CachedP
 end
 
 local function promptDeleteProject(Name)
-    local buttonSelection = engine.showMessageBox(
+    local buttonSelection = window.showMessage(
         "Are you sure?",
         `Are you sure you want to delete '{ Name }'? This cannot be undone.`,
         "yesno",

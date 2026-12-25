@@ -11,7 +11,7 @@ local Theme = require("@ed/Theme")
 
 local fs = require("@std/fs")
 
-local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local imgui = require("@phoenix/imgui")
 local json = require("@phoenix/json")
 local xfs = require("@phoenix/fs")
@@ -314,7 +314,7 @@ local function renderProjectSection()
             end)
 
             if not moveSuccess then
-                engine.showMessageBox(
+                window.showMessage(
                     "Failed to move projects",
                     `Failed to move your projects from '{ xfs.resolvepathabsolute(Preferences.ProjectsDirectory) }' to '{ xfs.resolvepathabsolute(newDir) }'.\n\nError: { err }\n\n`
                     .. `Your Projects directory has not been updated.`,

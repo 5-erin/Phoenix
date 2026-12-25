@@ -13,7 +13,7 @@ local State = require("@ed/State")
 local Types = require("@ed/Types")
 
 local profiler = require("@phoenix/profiler")
-local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local tools = require("@phoenix/tools")
 local json = require("@phoenix/json")
 local fs = require("@phoenix/fs")
@@ -65,7 +65,7 @@ DeveloperTools.BreakpointUpdated:Connect(function(file, breakpoint)
         end
     end
 
-    DeveloperTools:SetDocumentBreakpoints(file, valuesOf(breakpointsForScript))
+    tools.setVisualBreakpoints(file, valuesOf(breakpointsForScript))
 end)
 
 DeveloperTools.BreakpointRemoved:Connect(function(file, line)
@@ -92,7 +92,7 @@ DeveloperTools.BreakpointRemoved:Connect(function(file, line)
         end
     end
 
-    DeveloperTools:SetDocumentBreakpoints(file, valuesOf(breakpointsForScript or {}))
+    tools.setVisualBreakpoints(file, valuesOf(breakpointsForScript or {}))
 end)
 
 local function makeVisualizerForObject(Object: GameObject, Visualization: GameObject & EcTransform)
@@ -343,7 +343,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
 
     assert(State.Project.DataModel)
     if not Preferences.ClosingProjectSaveRequiresConfirmation
-        or engine.showMessageBox("Save?", "Save datamodel before closing the current project?", "yesno", "question", 1) == 1
+        or window.showMessage("Save?", "Save datamodel before closing the current project?", "yesno", "question", 1) == 1
     then
         State:SaveProject()
     end

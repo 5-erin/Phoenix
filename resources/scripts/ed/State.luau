@@ -5,12 +5,14 @@ local Preferences = require("@ed/Preferences")
 local Types = require("@ed/Types")
 
 local version = require("@phoenix/version")
+local history = require("@phoenix/history")
 local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local imgui = require("@phoenix/imgui")
 local input = require("@phoenix/input")
 local json = require("@phoenix/json")
 local log = require("@phoenix/log")
-local xfs = require("@phoenix/xfs")
+local xfs = require("@phoenix/fs")
 
 export type CachedProjectInfo = {
     Name: string,
@@ -379,7 +381,7 @@ local function openProject_(State: StateType, ManualPath: string?)
         imgui.endpopup()
 
         if not atLeastOneProject then
-            engine.showMessageBox("No projects", "You do not have any projects")
+            window.showMessage("No projects", "You do not have any projects")
             return
         end
 
@@ -389,7 +391,7 @@ local function openProject_(State: StateType, ManualPath: string?)
     local projectPath = `{ Preferences.ProjectsDirectory }/{ assert(path) }`
 
     if xfs.isfile(`{ projectPath }/phoenix.lock`) then
-        local choice = engine.showMessageBox(
+        local choice = window.showMessage(
             "Conflict",
             "The project appears to already be open in another instance of the Editor.\n "
                 .. "Would you like to open the project anyway?",
@@ -429,7 +431,7 @@ local function openProject_(State: StateType, ManualPath: string?)
 
     if not objects then
         error = error or "Unknown error"
-        engine.showMessageBox("Project Error", `Couldn't open project '{ path }': { error }`, "ok", "error")
+        window.showMessage("Project Error", `Couldn't open project '{ path }': { error }`, "ok", "error")
 
         return
     end
@@ -478,7 +480,7 @@ local function openProject_(State: StateType, ManualPath: string?)
 
     State.Project.DataModel:GetService("Environment")
 
-    History:ClearHistory()
+    history.clear()
     History.TargetDataModel = State.Project.DataModel
 
     State.ChangeStageTo("ProjectEditing")
@@ -506,7 +508,7 @@ end
 
 local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
     if not datamodel then
-        engine.showMessageBox("Save failed", "Failed to save: No datamodel", "ok", "error")
+        window.showMessage("Save failed", "Failed to save: No datamodel", "ok", "error")
         return
     end
 
@@ -558,7 +560,7 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
     local path = firstAttempt
 
     while true do
-        if engine.showMessageBox(
+        if window.showMessage(
             "Retry?",
             `Failed to save to {if path then xfs.resolvepathabsolute(path) else "path"} because of error: { errorMessage }\n\n Select another path and retry?`,
             "yesno",
@@ -610,7 +612,7 @@ local State: StateType = {
         tryToSave(editingDatamodel, "@_projres/scenes/root.world")
 
         if State.CurrentStage == "ProjectPlaying" then
-            if engine.showMessageBox("Also save Playtest state?", "Would you also like to save the state of the Playtest world as a separate file?", "yesno", "question", 1) == 1 then
+            if window.showMessage("Also save Playtest state?", "Would you also like to save the state of the Playtest world as a separate file?", "yesno", "question", 1) == 1 then
                 tryToSave(State.Project.DataModel)
             end
         end
@@ -623,7 +625,7 @@ local State: StateType = {
             local errorMessage = "Failed to open project: " .. tostring(err)
             log.warn("Failed to open project: " .. tostring(err))
 
-            engine.showMessageBox("Failed to open project", errorMessage, "ok", "error")
+            window.showMessage("Failed to open project", errorMessage, "ok", "error")
             State.CurrentStage = "SelectProject"
         end, State, ManualPath)
 
@@ -636,7 +638,7 @@ local State: StateType = {
             input.setCursorIcon(Enum.Cursor.NotAllowed)
 
             xpcall(createNewProject_, function(err)
-                engine.showMessageBox("Failed to create project", "Failed to create new project: " .. tostring(err), "ok", "error")
+                window.showMessage("Failed to create project", "Failed to create new project: " .. tostring(err), "ok", "error")
             end, State)
 
             input.setCursorIcon(Enum.Cursor.Arrow)

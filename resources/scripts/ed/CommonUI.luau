@@ -18,7 +18,9 @@ local Git = require("@ed/Git")
 
 local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
+local history = require("@phoenix/history")
 local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local imgui = require("@phoenix/imgui")
 local input = require("@phoenix/input")
 local tools = require("@phoenix/tools")
@@ -172,7 +174,7 @@ input.onKeyEvent(function(event)
 
     local key = event.Key
 
-    if key == Enum.Key.F5 and not History.CurrentActionName then
+    if key == Enum.Key.F5 then
         if State.CurrentStage == "ProjectEditing" then
             State.ChangeStageTo("ProjectPlaying")
         elseif State.CurrentStage == "ProjectPlaying" then
@@ -196,15 +198,15 @@ input.onScroll(function(scroll)
         return
     end
 
-    local cameraCam = world:find(scene.camera, ecs.Camera)
-    local cameraTrans = world:find(scene.camera, ecs.Transform)
+    local cameraCam = world:find(scene.camera(), ecs.Camera)
+    local cameraTrans = world:find(scene.camera(), ecs.Transform)
 
     if cameraCam and cameraTrans then
         if input.isKeyPressed(Enum.Key.LeftControl) then
             cameraCam.fieldOfView -= scroll.Delta.y * 5
         else
             local move = Workspace:ScreenPointToVector(input.cursorPosition()) * scroll.Delta.y * 5
-            world:set(scene.camera, ecs.Transform, cameraTrans + move)
+            world:set(scene.camera(), ecs.Transform, cameraTrans + move)
         end
     end
 end)
@@ -319,17 +321,11 @@ input.onMouseEvent(function(mie)
     TabButtonClicked = TabButtonHovering
 end)
 
-local function whyCannotPlaytest()
-    return if History.IsRecordingAction
-        then `You can't until the { assert(History.CurrentActionName) } Action finishes`
-        else nil
-end
-
 local function homeTab(_: number)
     local startY = imgui.cursorposition().y
 
     local inPlaytest = State.CurrentStage == "ProjectPlaying"
-    local currentActionTooltip = whyCannotPlaytest()
+    local currentActionTooltip = "This message shouldn't be visible!"
 
     if inPlaytest then
         if tabButton("Stop", "@_etextures/editor-icons/stop.png", not History.IsRecordingAction, nil, nil, currentActionTooltip or "Stop (F5)") then
@@ -367,7 +363,7 @@ local function homeTab(_: number)
                 importedOrError.Parent = State.Project.Workspace
                 DeveloperTools:SetExplorerSelections({ importedOrError })
 
-                local camTrans = world:find(scene.camera, ecs.Transform) or Matrix.identity
+                local camTrans = world:find(scene.camera(), ecs.Transform) or Matrix.identity
                 local hit = State.Project.Workspace:Raycast(camTrans.Translation, camTrans.Forward * 50)
 
                 if hit then
@@ -551,7 +547,7 @@ local function findEnginePath(): string?
         return commandPath
     end
 
-    local choice = engine.showMessageBox("Export", "The Engine executable could not be detected automatically. Please select the Engine executable file.", "okcancel", "warning", 1)
+    local choice = window.showMessage("Export", "The Engine executable could not be detected automatically. Please select the Engine executable file.", "okcancel", "warning", 1)
     if choice == 0 then
         return nil
     else
@@ -664,7 +660,7 @@ local function exportProject()
             print("Export button clicked")
 
             if fs.type(exportTo) == "dir" then
-                local chosenOption = engine.showMessageBox(
+                local chosenOption = window.showMessage(
                     "Export will overwrite",
                     `The directory:\n\n{ exportTo }\n\nalready exists. Are you sure you want to overwrite it? This will erase all of its content!`,
                     "yesno",
@@ -709,7 +705,7 @@ local function exportProject()
         configFile, substitutions = string.gsub(configFile, xfs.resolvepathabsolute(Configuration.StdPath), "./std")
 
         if substitutions == 0 then
-            engine.showMessageBox("Potential error", "@std was not linked, no possible substitutions were found in the resources/scripts/.config.luau file")
+            window.showMessage("Potential error", "@std was not linked, no possible substitutions were found in the resources/scripts/.config.luau file")
         end
 
         fs.writeStringToFile(configPath, configFile)
@@ -723,7 +719,7 @@ local function exportProject()
     end
 
     if enginePath:find("x64/Debug") and enginePath:find(".exe") then
-        engine.showMessageBox(
+        window.showMessage(
             "Windows Debug build",
             "Windows Debug builds cannot be distributed without additional dependencies"
         )
@@ -871,18 +867,18 @@ function CommonUI.RenderMainMenuBar(dt: number)
 
     if imgui.beginmenu("File") then
         if State.CurrentStage == "ProjectEditing" then
-            if imgui.menuitem("Undo", History.CanUndo) then
-                History:Undo()
+            if imgui.menuitem("Undo", history.canUndo()) then
+                history.undo()
             end
-            if not History.CanUndo then
-                imgui.setitemtooltip(History:GetCannotUndoReason())
+            if not history.canUndo() then
+                imgui.setitemtooltip("There's no history before this point to undo to")
             end
 
-            if imgui.menuitem("Redo", History.CanRedo) then
-                History:Redo()
+            if imgui.menuitem("Redo", history.canRedo()) then
+                history.redo()
             end
-            if not History.CanRedo then
-                imgui.setitemtooltip(History:GetCannotRedoReason())
+            if not history.canRedo() then
+                imgui.setitemtooltip("There's no history after this point to redo to")
             end
 
             if imgui.menuitem("Open in Code Editor") then
@@ -920,7 +916,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
                         end
 
                         if newProjectName ~= State.Project.Name and imgui.button("Save new name") then
-                            local buttonSelection = engine.showMessageBox("Rename project?", "Are you sure you want to rename the project?", "yesno")
+                            local buttonSelection = window.showMessage("Rename project?", "Are you sure you want to rename the project?", "yesno")
 
                             if buttonSelection == 1 then
                                 local prevName = State.Project.Name
@@ -951,7 +947,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
                         imgui.text("Project icon:")
 
                         if imgui.imagebutton("Icon", "@project/icon.png", vector.create(150, 150)) then
-                            local buttonSelection = engine.showMessageBox(
+                            local buttonSelection = window.showMessage(
                                 "Change icon?",
                                 "Change the project icon? Note that the original icon file will be overwritten!",
                                 "yesno",
@@ -1182,7 +1178,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
         if (HoveringOverMenuBar or HoveringOverRibbonTab or TabButtonHovering ~= nil or WindowHovering)
             and not input.isMouseButtonPressed(Enum.MouseButton.Right)
         then
-            local windowWidth = Renderer.Resolution.x
+            local windowWidth = window.size().x
 
             local TAB_HEIGHT = 175 * sf
 
@@ -1207,7 +1203,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
     if openAboutWindow then
         imgui.openpopup("About")
 
-        local ws = Renderer.Resolution
+        local ws = window.size()
 
         local ABOUT_SIZE_X, ABOUT_SIZE_Y = 375 * sf, 340 * sf
 
@@ -1265,13 +1261,13 @@ function CommonUI.RenderMainMenuBar(dt: number)
 
                 if canUpdate and imgui.button(buttonText) then
                     if State.CurrentStage ~= "SelectProject" then
-                        engine.showMessageBox("Update", "You must close the current project to update")
+                        window.showMessage("Update", "You must close the current project to update")
                     elseif fs.exists("./update.zip") then
-                        engine.showMessageBox("Update", "Delete or rename the 'update.zip' file in the Editor's installation directory to proceed", "ok", "error")
+                        window.showMessage("Update", "Delete or rename the 'update.zip' file in the Editor's installation directory to proceed", "ok", "error")
                     else
                         imgui.closecurrentpopup()
                         --State:ChangeStageTo("Update")
-                        engine.showMessageBox("W.I.P.", "Not in usable state after refactor :>")
+                        window.showMessage("W.I.P.", "Not in usable state after refactor :>")
                     end
                 else
                     imgui.dummy()
@@ -1300,7 +1296,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
 
         local SETTINGS_SIZE_X, SETTINGS_SIZE_Y = 1000 * sf, 600 * sf
 
-        local ws = Renderer.Resolution
+        local ws = window.size()
 
         imgui.setnextwindowposition((ws.x - SETTINGS_SIZE_X) / 2, (ws.y - SETTINGS_SIZE_Y) / 2)
         imgui.setnextwindowsize(SETTINGS_SIZE_X, SETTINGS_SIZE_Y)
@@ -1323,7 +1319,7 @@ end
 function CommonUI.RenderBottomBar()
     profiler.zoneBegin()
 
-    local w = Renderer.Resolution
+    local w = window.size()
 
     imgui.setnextwindowposition(0, w.y - 35)
     imgui.setnextwindowsize(w.x, 35 * imgui.scalefactor())
@@ -1458,7 +1454,7 @@ function CommonUI.RenderViewport(DeltaTime: number)
     local w = imgui.windowposition()
     local ws = imgui.windowsize()
 
-    local ews = Renderer.Resolution
+    local ews = window.size()
     State.ViewportRenderPosition = vector.create(w.x, w.y)
     State.ViewportRenderSize = vector.create(ws.x, ws.y)
 

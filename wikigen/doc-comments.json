@@ -2631,7 +2631,7 @@
           },
           "windowClicked": {
             "Description": "Returns whether the window background was clicked",
-            "Out": "boolean"
+            "Type": "(button: EnumMouseButton) -> boolean"
           },
           "windowhovered": {
             "Description": [

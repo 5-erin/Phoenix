@@ -8,6 +8,7 @@ local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
 local history = require("@phoenix/history")
 local engine = require("@phoenix/engine")
+local window = require("@phoenix/window")
 local input = require("@phoenix/input")
 local scene = require("@phoenix/scene")
 local json = require("@phoenix/json")
@@ -61,7 +62,7 @@ xpcall(function()
         fs.createDirectory(Preferences.ProjectsDirectory)
     end
 end, function(e)
-    engine.showMessageBox("Directory error", `Failed to create or check for important directories: { e }`)
+    window.showMessage("Directory error", `Failed to create or check for important directories: { e }`)
 end)
 
 local function handleEngineShutdown()
@@ -88,7 +89,7 @@ local function checkIfLatestVersionBuilt()
     end
 
     if #commitHashFetchResult == 40 and commitHashFetchResult ~= version.commit then
-        engine.showMessageBox(
+        window.showMessage(
             "Version mismatch",
             `Your source files are on commit { commitHashFetchResult:sub(1, 8) }, but the Engine is running on commit { string.sub(version.commit, 1, 8) }.\n`
                 .. "You may need to re-build the Engine. Behaviour of the Updater may be incorrect."
@@ -105,7 +106,7 @@ local function onError(err)
     end
 
     log.write(errorMessage, Enum.LogType.Error)
-    engine.showMessageBox("Editor error", errorMessage, "ok", "error")
+    window.showMessage("Editor error", errorMessage, "ok", "error")
 
     if State.Project.DataModel then
         local ser = scene.serialize({ State.Project.DataModel })
@@ -113,7 +114,7 @@ local function onError(err)
         local s, e = pcall(xfs.write, "scenes/autosave.world", ser, true)
 
         if not s then
-            engine.showMessageBox("Autosave failure", `Failed to create autosave: { e }`)
+            window.showMessage("Autosave failure", `Failed to create autosave: { e }`)
         end
     end
 end
@@ -244,11 +245,11 @@ function State.ChangeStageTo(NewStage: Types.Stage)
     State.CurrentStage = NewStage
 
     if NewStage == "ProjectEditing" then
-        engine.setWindowTitle(`Phoenix - Editing { State.Project.Name }`)
+        window.setTitle(`Phoenix - Editing { State.Project.Name }`)
     elseif NewStage == "ProjectPlaying" then
-        engine.setWindowTitle(`Phoenix - Playtesting { State.Project.Name }`)
+        window.setTitle(`Phoenix - Playtesting { State.Project.Name }`)
     else
-        engine.setWindowTitle("Phoenix")
+        window.setTitle("Phoenix")
     end
 end
 
@@ -305,7 +306,7 @@ if loadProjectIndex then
             if engine.headless then
                 engine.exit(1)
             else
-                engine.showMessageBox(
+                window.showMessage(
                     "Project not found",
                     `'{ name }' passed through the '--project' launch argument was not found in your Projects directory.`
                     .. `\nTried path: '{ checkPath }'`,
