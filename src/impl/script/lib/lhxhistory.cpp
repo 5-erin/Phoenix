@@ -76,6 +76,40 @@ static int history_redo(lua_State*)
     return 0;
 }
 
+static int history_current(lua_State* L)
+{
+    History& history = History::Get();
+
+    if (history.canUndo())
+    {
+        const History::Change& last = history.changes[history.currentWaypoint];
+        lua_pushlstring(L, last.name.data(), last.name.size());
+    }
+    else
+    {
+        lua_pushliteral(L, "No preceding changes.");
+    }
+
+    return 1;
+}
+
+static int history_next(lua_State* L)
+{
+    History& history = History::Get();
+
+    if (history.canRedo())
+    {
+        const History::Change& next = history.changes[history.currentWaypoint + 1];
+        lua_pushlstring(L, next.name.data(), next.name.size());
+    }
+    else
+    {
+        lua_pushliteral(L, "No succeeding changes.");
+    }
+
+    return 1;
+}
+
 static const luaL_Reg history_funcs[] = {
     { "start", history_start },
     { "clear", history_clear },
@@ -84,6 +118,8 @@ static const luaL_Reg history_funcs[] = {
     { "canRedo", history_canRedo },
     { "undo", history_undo },
     { "redo", history_redo },
+    { "current", history_current },
+    { "next", history_next },
     { NULL, NULL }
 };
 

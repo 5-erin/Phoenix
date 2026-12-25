@@ -287,13 +287,26 @@ schedule.frame(function(dt)
         end
     end
 
+    if history.canUndo() then
+        imgui.setitemtooltip(`Undo '{ history.current() }'?`)
+    else
+        imgui.setitemtooltip(history.current())
+    end
+
     imgui.sameline()
+
     if imgui.button("Redo") then
         if history.canRedo() then
             history.redo()
         else
             print(`Can't redo`)
         end
+    end
+
+    if history.canRedo() then
+        imgui.setitemtooltip(`{ history.next() } again`)
+    else
+        imgui.setitemtooltip(history.next())
     end
 
     local ents = {}

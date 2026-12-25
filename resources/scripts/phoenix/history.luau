@@ -13,6 +13,10 @@ type history = {
     read canUndo: () -> boolean,
     --- Clears all recorded history
     read clear: () -> (),
+    --- Provides the name of the current change (what `.undo` will revert), or an explanation string
+    read current: () -> string,
+    --- Provides the name of the change following the current change (what `.redo` will forward to), or an explanation string
+    read next: () -> string,
     --- Logs a "change" step that modified a set of entities, which `.undo` and `.redo` can step past
     read noteChanged: (name: string, entities: { read ecs.Entity }) -> (),
     --- Forwards the state of the world to how the next action left it

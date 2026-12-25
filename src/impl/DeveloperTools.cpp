@@ -4232,6 +4232,7 @@ static void renderProperties()
     if (Selections.size() > 0)
     {
         Engine* engine = Engine::Get();
+        History& history = engine->history;
         World& world = engine->world;
         Id e = Selections[0];
         float halfWidth = ImGui::GetContentRegionAvail().x / 2.f;
@@ -4263,7 +4264,8 @@ static void renderProperties()
 
             if (std::optional<uint64_t> index = cr->findIndex(e))
             {
-                ImGui::TextUnformatted(displayedName(world, c).c_str());
+                std::string name = displayedName(world, c);
+                ImGui::TextUnformatted(name.c_str());
 
                 if (cr->kind == RecordKind::Luau)
                 {
@@ -4285,6 +4287,8 @@ static void renderProperties()
                             int ref = lua_ref(lcr->owner, -1);
                             lua_rawseti(lcr->owner, LUA_REGISTRYINDEX, ref);
                             lcr->data[index.value()] = ref;
+
+                            history.noteChanged(std::format("Edit {}", name), { e });
                         }
 
                         lua_pop(lcr->owner, 2);
@@ -4316,7 +4320,10 @@ static void renderProperties()
                             std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
 
                             if (newInner)
+                            {
                                 descriptor.Write(cr, index.value(), newInner.value());
+                                history.noteChanged(std::format("Set {} of {} to {}", field, name, newInner.value().ToString()), { e });
+                            }
 
                             ImGui::PopID();
                         }
@@ -4328,7 +4335,10 @@ static void renderProperties()
                         std::optional<Reflection::GenericValue> newValue = renderFieldValue(value.Type, value, halfWidth);
 
                         if (newValue)
+                        {
                             cr->setData(index.value(), newValue.value());
+                            history.noteChanged(std::format("Set {} to {}", name, newValue.value().ToString()), { e });
+                        }
                     }
                 }
             }
@@ -5957,7 +5967,6 @@ const LuauCoroutineStatusDisplayInfo LuauCoroutineStatuses[] = {
 static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
 {
     ZoneScoped;
-    luaL_checkstack(L, 2, "debugVariable");
 
     std::string varname;
     switch (lua_type(L, -2))
@@ -6032,7 +6041,7 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
             {
                 lua_pushstring(L, "(metatable)");
                 lua_pushvalue(L, -2);
-                debugVariable(L);
+                changed |= debugVariable(L);
                 
                 lua_pop(L, 3);
             }
@@ -6045,6 +6054,7 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
             {
                 if (debugVariable(L, !isReadOnly))
                 {
+                    changed = true;
                     lua_pushvalue(L, -2);
                     lua_pushvalue(L, -2);
                     lua_settable(L, tableIndex);

@@ -550,6 +550,8 @@
         "canRedo": "function",
         "canUndo": "function",
         "clear": "function",
+        "current": "function",
+        "next": "function",
         "noteChanged": "function",
         "redo": "function",
         "start": "function",

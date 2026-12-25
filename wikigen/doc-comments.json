@@ -1990,6 +1990,14 @@
             "Description": "Clears all recorded history",
             "Type": "() -> ()"
           },
+          "current": {
+            "Description": "Provides the name of the current change (what `.undo` will revert), or an explanation string",
+            "Type": "() -> string"
+          },
+          "next": {
+            "Description": "Provides the name of the change following the current change (what `.redo` will forward to), or an explanation string",
+            "Type": "() -> string"
+          },
           "noteChanged": {
             "Description": "Logs a \"change\" step that modified a set of entities, which `.undo` and `.redo` can step past",
             "Type": "(name: string, entities: { read ecs.Entity }) -> ()"
