@@ -513,9 +513,7 @@
         "exit": "function",
         "headless": "boolean",
         "launchArguments": "table",
-        "onExit": "function",
-        "setWindowTitle": "function",
-        "showMessageBox": "function"
+        "onExit": "function"
       },
       "@phoenix/fs": {
         "copy": "function",
@@ -722,6 +720,13 @@
       "@phoenix/version": {
         "commit": "string",
         "readable": "string"
+      },
+      "@phoenix/window": {
+        "isFullscreen": "function",
+        "setFullscreen": "function",
+        "setTitle": "function",
+        "showMessage": "function",
+        "size": "function"
       },
       "Enum": {
         "CollisionType": {

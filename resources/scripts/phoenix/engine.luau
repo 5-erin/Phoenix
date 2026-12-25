@@ -9,11 +9,7 @@ type engine = {
     --- The launch arguments given to the engine. The first item is always a path to the engine executable
     read launchArguments: { read string },
     --- Registers a callback to be invoked as the game is closing
-    read onExit: <R...>(() -> R...) -> (),
-    --- Sets the title of the game window
-    read setWindowTitle: (title: string) -> (),
-    --- Shows a system message to the player. The returned number is the selected option: `0` for Cancel/No, `1` for Ok/Yes, `2` for No in `yesnocancel`. This is a blocking operation and no scripts or other parts of the engine run until the message is dismissed. Avoid using quotes and backticks in the message
-    read showMessageBox: (title: string, message: string, buttons: "ok" | "okcancel" | "yesno" | "yesnocancel" | nil, icon: "info" | "warning" | "error" | "question" | nil, defaultChoice: number?) -> number
+    read onExit: <R...>(() -> R...) -> ()
 }
 
 local function load(): engine

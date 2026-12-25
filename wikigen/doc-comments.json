@@ -2995,6 +2995,31 @@
           "commit": "The Git commit that was used to produce the engine build",
           "readable": "A human-readable identifier of the engine version"
         }
+      },
+      "@phoenix/window": {
+        "Description": "Game window",
+        "Members": {
+          "isFullscreen": {
+            "Description": "Whether the game window is in fullscreen mode or not",
+            "Type": "() -> boolean"
+          },
+          "setFullscreen": {
+            "Description": "Changes whether the game window is in fullscreen mode or not",
+            "Type": "(boolean) -> ()"
+          },
+          "setTitle": {
+            "Description": "Sets the title of the game window",
+            "Type": "(title: string) -> ()"
+          },
+          "showMessage": {
+            "Description": "Shows a system message to the player. The returned number is the selected option: `0` for Cancel/No, `1` for Ok/Yes, `2` for No in `yesnocancel`. This is a blocking operation and no scripts or other parts of the engine run until the message is dismissed. Avoid using quotes and backticks in the message",
+            "Type": "(title: string, message: string, buttons: \"ok\" | \"okcancel\" | \"yesno\" | \"yesnocancel\" | nil, icon: \"info\" | \"warning\" | \"error\" | \"question\" | nil, defaultChoice: number?) -> number"
+          },
+          "size": {
+            "Description": "The size of the game window, in pixels",
+            "Type": "() -> vector"
+          }
+        }
       }
     }
   }

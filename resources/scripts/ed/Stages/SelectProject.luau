@@ -39,7 +39,7 @@ function SelectProject.Enter(_prev)
     fs.setunqualifiedroot("./")
 
     for _, tool in tools.names do
-        DeveloperTools:SetToolEnabled(tool, false)
+        tools.setOpen(tool, false)
     end
 end
 

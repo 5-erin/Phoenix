@@ -77,6 +77,9 @@ void Engine::OnWindowResized(int NewSizeX, int NewSizeY)
 
 void Engine::SetIsFullscreen(bool MakeFullscreen)
 {
+    if (IsHeadlessMode)
+        return;
+
     if (IsFullscreen == MakeFullscreen)
         return;
 
