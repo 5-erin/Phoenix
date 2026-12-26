@@ -34,6 +34,7 @@ struct Ec_
 using Ec = Ec_::EC;
 
 constexpr std::string_view EcNames[] = {
+    "<INVALID>",
     "phoenix.Wildcard",
     "phoenix.Exclusive",
     "phoenix.ChildOf",
@@ -48,4 +49,4 @@ constexpr std::string_view EcNames[] = {
     "phoenix.Sound",
 };
 
-static_assert(std::size(EcNames) == Ec::count);
+static_assert(std::size(EcNames) == Ec::afterEnd);

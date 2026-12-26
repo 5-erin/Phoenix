@@ -237,7 +237,7 @@ void World::initialize()
     for (Id c = Ec::start; c <= Ec::count; c++)
     {
         ComponentData cName = add(c, name);
-        ncr->data[cName.index] = EcNames[c - 1];
+        ncr->data[cName.index] = EcNames[c];
     }
 
     assert(wildcard == Ec::Wildcard);

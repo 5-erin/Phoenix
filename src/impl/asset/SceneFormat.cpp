@@ -413,7 +413,7 @@ static Id createEntityFromJsonItem(const nlohmann::json& Item, uint32_t ItemInde
             {
                 world.add(e, c);
 
-                if (name == "Mesh")
+                if (c == Ec::Mesh)
                     world.add(e, Ec::Transform);
             }
             else
@@ -568,8 +568,6 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
         }
         */
 
-        std::string name = item.find("Name") != item.end() ? (std::string)item["Name"] : "<UNNAMED>";
-
         if (const auto& idIt = item.find("$_objectId"); idIt != item.end())
             sceneIdToEntityId[(uint32_t)idIt.value()] = e;
 
@@ -579,7 +577,7 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
             std::string propName = propIt.key();
 
             // reserved prefix for data which needs to be saved but isn't a property
-            if (propName[0] == '$' && propName[1] == '_')
+            if (propName.size() > 2 && propName[0] == '$' && propName[1] == '_')
                 continue;
 
             if (Version < 2.11f && propName == "Asset")
@@ -588,15 +586,15 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
             if (Version < 2.13f && propName == "MetallnessFactor")
                 propName = "MetalnessFactor";
 
-            if (Version < 2.14f && propName == "LocalSize" && item.find("LocalTransform") != item.end())
-                continue; // handle in `LocalTransform` branch
-
-            if (propName == "localSize")
+            if (propName == "LocalSize")
             {
-                World::ComponentData cd = world.add(e, Ec::Transform);
-
                 // TODO SetLocalSize
-                glm::mat4 already = cd.cr->getData(cd.index).AsMatrix();
+                glm::mat4 already = { 1.f };
+
+                if (std::optional<World::ComponentData> cd = world.find(e, Ec::Transform))
+                    already = cd->cr->getData(cd->index).AsMatrix();
+
+                World::ComponentData cd = world.add(e, Ec::Transform);
                 ((TransformComponentRecord*)cd.cr)->data[cd.index] = glm::scale(already, getVector3FromJson(propIt.value()));
                 continue;
             }
@@ -607,14 +605,18 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
                 world.add(e, Ec::Mesh);
             }
             else if (propName == "Transparency")
+            {
                 propName = "opacity";
+            }
             else if (propName == "Transform")
             {
+                glm::mat4 already = { 1.f };
+
+                if (std::optional<World::ComponentData> cd = world.find(e, Ec::Transform))
+                    already = cd->cr->getData(cd->index).AsMatrix();
+
                 World::ComponentData cd = world.add(e, Ec::Transform);
-
-                glm::mat4 already = cd.cr->getData(cd.index).AsMatrix();
                 cd.cr->setData(cd.index, getMatrixFromJson(propIt.value()) * already);
-
                 continue;
             }
 
@@ -625,50 +627,35 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
 
             if (propName == "name")
             {
-                std::optional<World::ComponentData> cd = world.find(e, Ec::Name);
-                if (!cd)
-                    cd = world.add(e, Ec::Name);
-
-                cd->cr->setData(cd->index, (std::string)memberValue);
+                World::ComponentData cd = world.add(e, Ec::Name);
+                cd.cr->setData(cd.index, (std::string)memberValue);
             }
             else
             {
-                for (const auto& [ c, cr ] : world.predicates)
+                for (Id c = Ec::start; c < Ec::count; c++)
                 {
-                    if (std::optional<World::ComponentData> target = world.find(e, c); target && cr->kind != RecordKind::Luau)
+                    ComponentRecordBase* cr = world.predicates.at(c);
+                    const Reflection::FieldMap& fields = cr->getFields();
+                    const auto& fieldIt = fields.find(propName);
+
+                    if (fieldIt != fields.end())
                     {
-                        const Reflection::FieldMap& fields = cr->getFields();
-                        const auto& fieldIt = fields.find(propName);
+                        foundField = true;
 
-                        if (fieldIt != fields.end())
+                        if (!fieldIt->second.Read)
                         {
-                            foundField = true;
-
-                            if (!fieldIt->second.Read)
-                            {
-                                SF_WARN("'{}' is read-only!", fieldIt->first);
-                                break;
-                            }
-
-                            Reflection::GenericValue assignment = castJsonToGeneric(propName, fieldIt->second.Type, memberValue);
-                            if (propName == "opacity")
-                                assignment = 1.0 - assignment.AsDouble();
-
-                            if (const auto& sizeIt = item.find("Size"); propName == "absolute" && sizeIt != item.end())
-                            {
-                                glm::vec3 size = getVector3FromJson(sizeIt.value());
-                                glm::mat4 trans = assignment.AsMatrix();
-
-                                glm::vec3 pos = {};
-                                glm::quat rot = {};
-                                DecomposeTRS(trans, &pos, &rot);
-
-                                assignment = glm::translate(glm::mat4(1.f), pos) * glm::mat4_cast(rot) * glm::scale(glm::mat4(1.f), size);
-                            }
-
-                            fieldIt->second.Write(cr, target->index, assignment);
+                            SF_WARN("'{}' is read-only!", fieldIt->first);
                             break;
                         }
+
+                        World::ComponentData target = world.add(e, c);
+
+                        Reflection::GenericValue assignment = castJsonToGeneric(propName, fieldIt->second.Type, memberValue);
+                        if (propName == "opacity")
+                            assignment = 1.0 - assignment.AsDouble();
+
+                        fieldIt->second.Write(cr, target.index, assignment);
+                        break;
                     }
                 }
 
