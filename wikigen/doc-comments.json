@@ -2437,10 +2437,6 @@
               "`ImGui::SameLine`"
             ]
           },
-          "scalefactor": {
-            "Description": "UI scale factor",
-            "Out": "number"
-          },
           "scrollherex": {
             "Description": "`ImGui::SetScrollHereX`"
           },
@@ -3010,6 +3006,10 @@
           "isFullscreen": {
             "Description": "Whether the game window is in fullscreen mode or not",
             "Type": "() -> boolean"
+          },
+          "scaleFactor": {
+            "Description": "UI scale factor",
+            "Out": "number"
           },
           "setFullscreen": {
             "Description": "Changes whether the game window is in fullscreen mode or not",

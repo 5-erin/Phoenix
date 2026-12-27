@@ -611,7 +611,6 @@
         "rgbaedit": "function",
         "rgbedit": "function",
         "sameline": "function",
-        "scalefactor": "function",
         "scrollherex": "function",
         "scrollherey": "function",
         "separator": "function",
@@ -725,6 +724,7 @@
       },
       "@phoenix/window": {
         "isFullscreen": "function",
+        "scaleFactor": "function",
         "setFullscreen": "function",
         "setTitle": "function",
         "showMessage": "function",

@@ -128,8 +128,6 @@ type imgui = {
     read rgbedit: (( Label: string, Color: { number } ) -> (boolean)),
     --- `ImGui::SameLine`
     read sameline: ((  ) -> ()),
-    --- UI scale factor
-    read scalefactor: ((  ) -> (number)),
     --- `ImGui::SetScrollHereX`
     read scrollherex: ((  ) -> ()),
     --- `ImGui::SetScrollHereY`

@@ -4,6 +4,8 @@
 type window = {
     --- Whether the game window is in fullscreen mode or not
     read isFullscreen: () -> boolean,
+    --- UI scale factor
+    read scaleFactor: ((  ) -> (number)),
     --- Changes whether the game window is in fullscreen mode or not
     read setFullscreen: (boolean) -> (),
     --- Sets the title of the game window

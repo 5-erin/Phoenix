@@ -1090,12 +1090,6 @@ static int imgui_focuskeyboardhere(lua_State* L)
     return 0;
 }
 
-static int imgui_scalefactor(lua_State* L)
-{
-    lua_pushnumber(L, Engine::Get()->ScaleFactor);
-    return 1;
-}
-
 static int imgui_collapsingheader(lua_State* L)
 {
     lua_pushboolean(L, ImGui::CollapsingHeader(luaL_checkstring(L, 1)));
@@ -1278,7 +1272,6 @@ static luaL_Reg imgui_funcs[] = {
     { "getstylecolor", imgui_getstylecolor },
     { "setstylecolor", imgui_setstylecolor },
     { "focuskeyboardhere", imgui_focuskeyboardhere },
-    { "scalefactor", imgui_scalefactor },
     { "collapsingheader", imgui_collapsingheader },
     { "rgbedit", imgui_rgbedit },
     { "rgbaedit", imgui_rgbaedit },

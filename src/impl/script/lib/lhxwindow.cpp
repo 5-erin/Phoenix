@@ -75,12 +75,21 @@ static int window_showMessage(lua_State* L)
     return 1;
 }
 
+static int window_scaleFactor(lua_State* L)
+{
+    Engine* engine = Engine::Get();
+
+    lua_pushnumber(L, engine->ScaleFactor);
+    return 1;
+}
+
 static const luaL_Reg window_funcs[] = {
     { "size", window_size },
     { "isFullscreen", window_isFullscreen },
     { "setFullscreen", window_setFullscreen },
     { "setTitle", window_setTitle },
     { "showMessage", window_showMessage },
+    { "scaleFactor", window_scaleFactor },
     { NULL, NULL }
 };
 
