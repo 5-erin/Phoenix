@@ -4209,7 +4209,6 @@ static std::optional<Reflection::GenericValue> renderFieldValue(Reflection::Valu
         ImGui::TextUnformatted(value.ToString().c_str());
     }
 
-    ImGui::Separator();
     return std::nullopt;
 }
 
@@ -4320,14 +4319,15 @@ static void renderProperties()
                             std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
 
                             if (newInner)
-                            {
                                 descriptor.Write(cr, index.value(), newInner.value());
-                                history.noteChanged(std::format("Set {} of {} to {}", field, name, newInner.value().ToString()), { e });
-                            }
+
+                            if (ImGui::IsItemDeactivatedAfterEdit())
+                                history.noteChanged(std::format("Set {} of {} to {}", field, name, newInner.value_or(inner).ToString()), { e });
 
                             ImGui::PopID();
                         }
 
+                        ImGui::Separator();
                         ImGui::Unindent();
                     }
                     else
@@ -4335,10 +4335,12 @@ static void renderProperties()
                         std::optional<Reflection::GenericValue> newValue = renderFieldValue(value.Type, value, halfWidth);
 
                         if (newValue)
-                        {
                             cr->setData(index.value(), newValue.value());
-                            history.noteChanged(std::format("Set {} to {}", name, newValue.value().ToString()), { e });
-                        }
+
+                        if (ImGui::IsItemDeactivatedAfterEdit())
+                            history.noteChanged(std::format("Set {} to {}", name, newValue.value_or(value).ToString()), { e });
+
+                        ImGui::Separator();
                     }
                 }
             }
@@ -6171,8 +6173,11 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
                 {
                     lua_pop(L, 1);
                     lua_pushnumber(L, value);
-                    changed = true;
                 }
+
+                if (ImGui::IsItemDeactivatedAfterEdit())
+                    changed = true;
+
                 break;
             }
             case LUA_TSTRING:
@@ -6191,8 +6196,10 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
                 {
                     lua_pop(L, 1);
                     lua_pushstring(L, buf);
-                    changed = true;
                 }
+
+                if (ImGui::IsItemDeactivatedAfterEdit())
+                    changed = true;
 
                 delete[] buf;
                 break;
@@ -6207,8 +6214,11 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
                 {
                     lua_pop(L, 1);
                     lua_pushvector(L, buf[0], buf[1], buf[2]);
-                    changed = true;
                 }
+
+                if (ImGui::IsItemDeactivatedAfterEdit())
+                    changed = true;
+
                 break;
             }
             default: assert(false);
