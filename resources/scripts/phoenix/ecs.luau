@@ -88,6 +88,15 @@ export type World = {
         & (<A, B, C, D, E>(World, A, B, C, D, E) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>, phantom<D>, phantom<E>>),
 }
 
+export type Mesh = {
+    asset: string,
+    material: string,
+    tint: Color,
+    opacity: number,
+    castsShadows: boolean,
+    culling: EnumFaceCulling,
+}
+
 --- The ECS library.
 type ecs = {
     --- Provides a pair identifier between two ECS identifiers.
@@ -112,7 +121,7 @@ type ecs = {
     --- Built-in Camera component.
     read Camera: Id<{ fieldOfView: number, flycam: boolean }>,
     --- Built-in Mesh component.
-    read Mesh: Id<{ asset: string, material: string, tint: Color, opacity: number }>,
+    read Mesh: Id<Mesh>,
     --- Built-in Point Light component.
     read PointLight: Id<{ color: Color, brightness: number }>,
     --- Built-in Spot Light component.

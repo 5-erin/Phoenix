@@ -3,4 +3,18 @@
 
 #include <cstdint>
 
-enum class FaceCullingMode : uint8_t { None, BackFace, FrontFace };
+struct FaceCullingMode_
+{
+    enum FCM : uint8_t
+    {
+        start,
+
+        None = start,
+        BackFace,
+        FrontFace,
+
+        count
+    };
+};
+
+using FaceCullingMode = FaceCullingMode_::FCM;

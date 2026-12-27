@@ -7,6 +7,27 @@ local scene = require("@phoenix/scene")
 local world = require("@phoenix/world")
 local ecs = require("@phoenix/ecs")
 
+type function Partial(ty: type)
+    assert(ty:is("table"))
+
+    for name, prop in ty:properties() do
+        ty:setproperty(name, types.optional(assert(prop.read)))
+    end
+
+    return ty
+end
+
+local function makeMesh(base: Partial<ecs.Mesh>): ecs.Mesh
+    return {
+        asset = base.asset or "phoenix://meshes/Cube",
+        material = base.material or "phoenix://materials/Smooth.mtl",
+        tint = base.tint or Color.new(1, 1, 1),
+        opacity = base.opacity or 1,
+        castsShadows = base.castsShadows or true,
+        culling = base.culling or Enum.FaceCulling.Back,
+    }
+end
+
 local Likes = world:component()
 
 local Health = world:component<<{ current: number, read max: number }>>()
@@ -26,7 +47,7 @@ world:set(childA, ecs.Name, "A")
 world:set(childB, ecs.Name, "B")
 world:set(descendant, ecs.Name, "descendant")
 
-local floorMesh = world:set(childA, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Checkered.mtl", tint = Color.new(1, 1, 1), opacity = 1 })
+local floorMesh = world:set(childA, ecs.Mesh, makeMesh{ material = "phoenix://materials/Checkered.mtl" })
 
 world:add(descendant, ecs.pair(ecs.ChildOf, childA))
 
@@ -61,23 +82,22 @@ local HERETIC_COUNT = 5
 
 local theLamb = world:entity()
 world:set(theLamb, ecs.Transform, Matrix.identity)
-local lambHealth = { current = 5, max = 5 }
-world:set(theLamb, Health, lambHealth)
-local lambMesh = world:set(theLamb, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Smooth.mtl", tint = Color.new(1, 1, 1), opacity = 1 })
+local lambHealth = world:set(theLamb, Health, { current = 5, max = 5 })
+local lambMesh = world:set(theLamb, ecs.Mesh, makeMesh{})
 local actionDirection = vector.create(0, 0, -1)
 local attackTime = ATTACK_LENGTH
 local dashingTime = DASH_LENGTH
 
 for i = 1, HERETIC_COUNT do
     local her = world:entity()
-    world:set(her, ecs.Mesh, { asset = "phoenix://meshes/Cube", material = "phoenix://materials/Smooth.mtl", tint = Color.new(1, 0, 0), opacity = 1 })
+    world:set(her, ecs.Mesh, makeMesh{ tint = Color.new(1, 0, 0) })
     world:set(her, ecs.Transform, Matrix.translated(math.random(-12.5, 12.5), 0, math.random(-12.5, 12.5)))
     world:set(her, Health, { max = 2, current = 2 })
     world:set(her, Heretic, { attackTime = ATTACK_LENGTH, attackDirection = vector.zero, lastAttacked = os.clock(), spotted = 0 })
 end
 
 local winScreen = world:entity()
-local winMesh = world:set(winScreen, ecs.Mesh, { asset = "phoenix://meshes/Cube", opacity = 1, material = "heretics-defeated", tint = Color.new(1, 1, 1) })
+local winMesh = world:set(winScreen, ecs.Mesh, makeMesh{ material = "heretics-defeated" })
 world:set(winScreen, ecs.Transform, Matrix.identity)
 
 history.start()
@@ -333,7 +353,7 @@ schedule.frame(function(dt)
             end
 
             if imgui.itemdeactivatedafteredit() then
-                history.noteChanged("Renamed", { sel })
+                history.noteChanged("Rename", { sel })
             end
         end
 
@@ -374,7 +394,7 @@ schedule.frame(function(dt)
             end
 
             if noteChange then
-                history.noteChanged("Moved", { sel })
+                history.noteChanged("Move", { sel })
             end
         end
 
@@ -388,7 +408,7 @@ schedule.frame(function(dt)
             health.current = imgui.inputnumber("##current", health.current)
 
             if imgui.itemdeactivatedafteredit() then
-                history.noteChanged("Changed health", { sel })
+                history.noteChanged("Change health", { sel })
             end
 
             imgui.text(`Max: { health.max }`)
@@ -407,7 +427,7 @@ schedule.frame(function(dt)
             end
 
             if imgui.itemdeactivatedafteredit() then
-                history.noteChanged("Changed strength", { sel })
+                history.noteChanged("Change strength", { sel })
             end
         end
 

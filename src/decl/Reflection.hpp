@@ -288,7 +288,6 @@ namespace Reflection
 
     struct FieldDescriptor
     {
-        const std::string_view Name = "";
         const FieldReader Read = nullptr;
         const FieldWriter Write = nullptr;
 

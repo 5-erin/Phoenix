@@ -2,6 +2,7 @@
 #include <lualib.h>
 
 #include "script/luhx.hpp"
+#include "script/ScriptEngine.hpp"
 #include "script/LightUserdataTags.hpp"
 #include "script/UserdataTags.hpp"
 #include "ecs/Ecs.hpp"
@@ -89,7 +90,37 @@ const ComponentUserdata* luhx_checkcomponent(lua_State* L, int idx)
 
 void luhx_pushcomponent(lua_State* L, ComponentRecordBase* cr, uint64_t index)
 {
-    ComponentUserdata* cu = (ComponentUserdata*)lua_newuserdatataggedwithmetatable(L, sizeof(ComponentUserdata), UserdataTag::Component);
-    cu->cr = cr;
-    cu->index = index;
+    if (cr->kind == RecordKind::Luau)
+    {
+        const LuauComponentRecord* lcr = (const LuauComponentRecord*)cr;
+
+        if (lcr->owner)
+        {
+            int ref = lcr->data[index];
+
+            if (lua_mainthread(lcr->owner) == lua_mainthread(L))
+            {
+                lua_getref(L, ref);
+            }
+            else
+            {
+                lua_getref(lcr->owner, ref);
+
+                Reflection::GenericValue v = ScriptEngine::ToGeneric(lcr->owner, -1);
+                lua_pop(lcr->owner, 1);
+
+                ScriptEngine::PushGenericValue(L, v);
+            }
+        }
+        else
+        {
+            lua_pushnil(L);
+        }
+    }
+    else
+    {
+        ComponentUserdata* cu = (ComponentUserdata*)lua_newuserdatataggedwithmetatable(L, sizeof(ComponentUserdata), UserdataTag::Component);
+        cu->cr = cr;
+        cu->index = index;
+    }
 }

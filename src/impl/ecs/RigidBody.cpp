@@ -16,7 +16,6 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
         { "resitution", ECS_FIELD(RigidBodyComponentRecord, restitution, Double) },
         { "gravityFactor", ECS_FIELD(RigidBodyComponentRecord, gravityFactor, Double) },
         { "hullsFile", Reflection::FieldDescriptor{
-            .Name = "hullsFile",
             .Read = ECS_FIELD_READ(RigidBodyComponentRecord, hullsFile),
             .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
             {
@@ -27,21 +26,16 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
             }
         } },
         { "collider", Reflection::FieldDescriptor{
-            .Name = "collider",
-            .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
-            {
-                const RigidBodyComponentRecord* rbcr = (RigidBodyComponentRecord*)cr;
-                return (int64_t)(rbcr->data[index].collider);
-            },
+            .Read = ECS_FIELD_READ(RigidBodyComponentRecord, collider),
             .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
             {
                 RigidBodyComponentRecord* rbcr = (RigidBodyComponentRecord*)cr;
                 int64_t collider = value.AsInteger();
 
-                if (collider < 0 || collider >= (int64_t)Collider::count)
-                    throw std::runtime_error(std::format("Invalid collider type '{}'", collider));
-
-                rbcr->data[index].collider = (Collider)collider;
+                if (collider >= Collider::start && collider < Collider::count)
+                    rbcr->data[index].collider = (Collider)collider;
+                else
+                    throw std::runtime_error(std::format("Invalid collider kind '{}'", collider));
             },
             .Type = Reflection::ValueType::Integer,
         } },

@@ -10,7 +10,6 @@ SoundComponentRecord::SoundComponentRecord()
 {
     fields = {
         { "asset", Reflection::FieldDescriptor{
-            .Name = "asset",
             .Read = ECS_FIELD_READ(SoundComponentRecord, asset),
             .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
             {
@@ -23,7 +22,6 @@ SoundComponentRecord::SoundComponentRecord()
             .Type = Reflection::ValueType::String,
         } },
         { "length", Reflection::FieldDescriptor{
-            .Name = "length",
             .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 SoundComponentRecord* scr = (SoundComponentRecord*)cr;
@@ -46,7 +44,6 @@ SoundComponentRecord::SoundComponentRecord()
             .Type = Reflection::ValueType::Double,
         } },
         { "position", Reflection::FieldDescriptor{
-            .Name = "position",
             .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 const SoundComponentRecord* scr = (const SoundComponentRecord*)cr;
@@ -87,7 +84,6 @@ SoundComponentRecord::SoundComponentRecord()
             .Type = Reflection::ValueType::Double,
         } },
         { "volume", Reflection::FieldDescriptor{
-            .Name = "volume",
             .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 const SoundComponentRecord* scr = (const SoundComponentRecord*)cr;
@@ -111,7 +107,6 @@ SoundComponentRecord::SoundComponentRecord()
             .Type = Reflection::ValueType::Double,
         } },
         { "pitch", Reflection::FieldDescriptor{
-            .Name = "pitch",
             .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 const SoundComponentRecord* scr = (const SoundComponentRecord*)cr;
@@ -135,7 +130,6 @@ SoundComponentRecord::SoundComponentRecord()
             .Type = Reflection::ValueType::Double,
         } },
         { "playing", Reflection::FieldDescriptor{
-            .Name = "playing",
             .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 const SoundComponentRecord* scr = (const SoundComponentRecord*)cr;
@@ -165,7 +159,6 @@ SoundComponentRecord::SoundComponentRecord()
             .Type = Reflection::ValueType::Boolean,
         } },
         { "loops", Reflection::FieldDescriptor{
-            .Name = "loops",
             .Read = [](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue
             {
                 const SoundComponentRecord* scr = (const SoundComponentRecord*)cr;

@@ -1,6 +1,7 @@
 // Mesh.cpp, 06/11/2026
-#include "ecs/Mesh.hpp"
+#include <format>
 
+#include "ecs/Mesh.hpp"
 #include "asset/MaterialManager.hpp"
 #include "asset/MeshProvider.hpp"
 
@@ -35,6 +36,20 @@ MeshComponentRecord::MeshComponentRecord()
         } },
         { "tint", ECS_FIELD(MeshComponentRecord, tint, Color) },
         { "opacity", ECS_FIELD(MeshComponentRecord, opacity, Double) },
+        { "culling", Reflection::FieldDescriptor{
+            .Read = ECS_FIELD_READ(MeshComponentRecord, culling),
+            .Write = [](ComponentRecordBase* cr, uint64_t index, const Reflection::GenericValue& value)
+            {
+                MeshComponentRecord* mcr = (MeshComponentRecord*)cr;
+                int64_t culling = value.AsInteger();
+
+                if (culling >= FaceCullingMode::start && culling < FaceCullingMode::count)
+                    mcr->data[index].culling = (FaceCullingMode)culling;
+                else
+                    throw std::runtime_error(std::format("Invalid culling mode '{}'", culling));
+            },
+        } },
+        { "castsShadows", ECS_FIELD(MeshComponentRecord, castsShadows, Boolean) },
     };
 }
 

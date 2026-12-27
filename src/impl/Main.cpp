@@ -278,20 +278,7 @@ static void init(Engine* engine, const EngineInitConfig& InitConfig)
     }
     else
     {
-        ObjectHandle dm = GameObjectManager::s_Create(EntityComponent::DataModel);
-        ObjectHandle wp = GameObjectManager::s_Create(EntityComponent::Workspace);
-        ObjectHandle cam = GameObjectManager::s_Create(EntityComponent::Camera);
-        ObjectHandle light = GameObjectManager::s_Create(EntityComponent::DirectionalLight);
-
-        wp->SetParent(dm);
-        cam->SetParent(wp);
-        light->SetParent(wp);
-        wp->FindComponent<EcWorkspace>()->SetSceneCamera(cam);
-        cam->FindComponent<EcCamera>()->UseSimpleController = true;
-
-        dm->FindComponent<EcDataModel>()->LiveScripts = InitConfig.ScriptTool.value();
-
-        roots.push_back(dm);
+        engine->Config["Entry"] = InitConfig.ScriptTool.value();
     }
 
     PHX_ENSURE_MSG(worldLoadSuccess, "World failed to load: " + SceneFormat::GetLastErrorString());

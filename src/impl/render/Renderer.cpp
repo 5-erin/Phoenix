@@ -376,9 +376,9 @@ void Renderer::DrawScene(
             if (shader.GpuId == UINT32_MAX)
                 continue;
 
-            // the MESH, MATERIAL, TRANSPARENCY and REFLECTIVITY must be the same
-                // for a set of objects to be instanced together
-                // And it needs to be on the GPU
+            // the MESH, MATERIAL, FACE CULLING, TRANSPARENCY and REFLECTIVITY must be the same
+            // for a set of objects to be instanced together
+            // And it needs to be on the GPU
             Mesh& mesh = meshProvider->GetMeshResource(renderData.RenderMeshId);
 
             uint64_t hash = 0;
@@ -401,12 +401,15 @@ void Renderer::DrawScene(
                 }
             }
             else
+            {
                 // yum
                 hash = renderData.RenderMeshId
                         + static_cast<uint64_t>(renderData.MaterialId * 500u)
                         + (renderData.Opacity < 1.f ? 5000000ull : 0ull)
                         + static_cast<uint64_t>(renderData.MetalnessFactor * 115)
-                        + static_cast<uint64_t>(renderData.RoughnessFactor * 115);
+                        + static_cast<uint64_t>(renderData.RoughnessFactor * 115)
+                        + static_cast<uint64_t>(renderData.FaceCulling * 1000u);
+            }
 
             auto it = instancingList.find(hash);
             if (it == instancingList.end())

@@ -3,14 +3,22 @@
 
 #include "ecs/Ecs.hpp"
 
-enum class Collider : uint8_t
+struct Collider_
 {
-    Cube,          // Cube
-    Sphere,        // Sphere
-    Hulls,         // Hulls file
-    MeshComponent, // Use the mesh from the attached `Mesh` component directly (usually a bad idea)
-    count
+    enum C : uint8_t
+    {
+        start,
+
+        Cube = start,  // Cube
+        Sphere,        // Sphere
+        Hulls,         // Hulls file
+        MeshComponent, // Use the mesh from the attached `Mesh` component directly (usually a bad idea)
+
+        count
+    };
 };
+
+using Collider = Collider_::C;
 
 struct RigidBodyComponent
 {
