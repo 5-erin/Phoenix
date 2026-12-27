@@ -828,6 +828,7 @@ static void traverseAndRenderUIHierarchy(
     });
 }
 
+/*
 static void renderUIElements(Engine* EngineObject, GameObject* Root, Renderer& renderer)
 {
     ZoneScoped;
@@ -854,6 +855,7 @@ static void renderUIElements(Engine* EngineObject, GameObject* Root, Renderer& r
     traverseAndRenderUIHierarchy(Root, renderer, viewportSize, shader, gpuMesh);
     glDisable(GL_BLEND);
 }
+*/
 
 ImVec2 Engine::GetViewportInputRectSize() const
 {
@@ -901,32 +903,24 @@ void Engine::m_Render(double deltaTime, const std::vector<EcParticleEmitter*>& p
     ImVec2 viewportSize = GetViewportInputRectSize();
     float aspectRatio = viewportSize.x / viewportSize.y;
 
-    const ObjectHandle& sceneCamObject = m_Workspace->FindComponent<EcWorkspace>()->GetSceneCamera();
-    EcCamera* sceneCamera = sceneCamObject->FindComponent<EcCamera>();
+    const float NearZ = 0.1f;
+    const float FarZ = 1000.f;
 
     const Camera camera = getCamera(this, world);
-    // TODO TEMP
-    // Also this is setting world transform when `TransformComponent` is relative transform.
-    sceneCamera->SetWorldTransform(camera.transform);
-    sceneCamera->FieldOfView = camera.fieldOfView;
-
-    // we do this AFTER  `traverseHierarchy` in case any Scripts
-    // update the camera transform
-    glm::mat4 renderMatrix = sceneCamera->GetRenderMatrix(aspectRatio);
-
-    const glm::mat4& camTrans = camera.transform;
-
-    glm::mat4 view = glm::inverse(camTrans);
-    view[3] = glm::vec4(0.f, 0.f, 0.f, 1.f);
 
     glm::mat4 projection = glm::perspective(
         glm::radians(camera.fieldOfView),
         aspectRatio,
-        sceneCamera->NearPlane,
-        sceneCamera->FarPlane
+        NearZ,
+        FarZ
     );
 
-    glm::mat4 skyRenderMatrix = projection * view;
+    glm::mat4 worldView = glm::inverse(camera.transform);
+    glm::mat4 skyView = worldView;
+    skyView[3] = glm::vec4(0.f, 0.f, 0.f, 1.f);
+
+    glm::mat4 worldRenderMatrix = projection * worldView;
+    glm::mat4 skyRenderMatrix = projection * skyView;
 
     SkyboxShader.SetUniform("Phoenix_RenderMatrix", skyRenderMatrix);
     SkyboxShader.SetUniform("Phoenix_Time", GetRunningTime());
@@ -967,15 +961,16 @@ void Engine::m_Render(double deltaTime, const std::vector<EcParticleEmitter*>& p
     glEnable(GL_DEPTH_TEST);
 
     // Main render pass
-    RendererContext.DrawScene(CurrentScene, renderMatrix, sceneCamera->GetWorldTransform(), GetRunningTime(), DebugWireframeRendering);
+    RendererContext.DrawScene(CurrentScene, worldRenderMatrix, camera.transform, GetRunningTime(), DebugWireframeRendering);
 
     for (EcParticleEmitter* emitter : particleEmitters)
-        emitter->Render(renderMatrix);
+        emitter->Render(worldRenderMatrix);
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
 
+    /*
     if (GameObject* interface = ForegroundDataModel->FindChildWithComponent(EntityComponent::Interface))
         renderUIElements(this, interface, RendererContext);
 
@@ -989,6 +984,7 @@ void Engine::m_Render(double deltaTime, const std::vector<EcParticleEmitter*>& p
                 renderUIElements(this, inter.Dereference(), RendererContext);
         }
     }
+    */
 
     //Do framebuffer stuff after everything is drawn
 
@@ -1166,6 +1162,7 @@ void Engine::SetForegroundDataModel(const ObjectHandle& Foreground)
     if (!IsDataModelBound(Foreground))
         RAISE_RT("Tried to make an unbound datamodel the foreground datamodel");
 
+    /*
     if (ForegroundDataModel)
     {
         EcDataModel* dm = ForegroundDataModel->FindComponent<EcDataModel>();
@@ -1175,6 +1172,7 @@ void Engine::SetForegroundDataModel(const ObjectHandle& Foreground)
     }
 
     ForegroundDataModel = Foreground;
+    */
 
     ObjectManager.DataModel = Foreground->ObjectId;
     Foreground->FindComponent<EcDataModel>()->BindServices();
@@ -1275,11 +1273,11 @@ void Engine::Start()
     }
 
     Log.Info("Validating DataModel...");
-    ensureDataModelValid(ForegroundDataModel.Dereference());
 
     Log.Info("Final initializations...");
 
-    ScriptManager.Initialize(); // can only do this after datamodel is bound
+    ScriptManager.Initialize(); // can only do this after world is loaded
+    ScriptManager.run(Config.value("Entry", "scripts/main.luau"), ROOT_LVM_NAME);
     ComponentManagers.Sound.IsHeadless = IsHeadlessMode;
 
     for (auto [ _, cr ] : world.predicates)
@@ -1315,32 +1313,6 @@ void Engine::Start()
         TIME_SCOPE_AS_N("EntireFrame", EntireFrameTimerScope);
         ZoneScopedNC("Frame", tracy::Color::PaleTurquoise);
 
-        if (ForegroundDataModel->IsDestructionPending)
-        {
-            Log.Warning("`Destroy` called on DataModel, shutting down");
-            break;
-        }
-
-        m_Workspace = ForegroundDataModel->FindChildWithComponent(EntityComponent::Workspace);
-
-        if (!m_Workspace)
-            RAISE_RT("Workspace was removed");
-
-        if (EcDataModel* dm = PrimaryDataModel->FindComponent<EcDataModel>())
-        {
-            if (dm->Closed)
-            {
-                ExitCode = dm->ExitCode;
-                Close();
-                // run for an additional frame to process callbacks
-            }
-        }
-        else
-        {
-            Log.Warning("DataModel component removed from Primary Data Model, shutting down");
-            break;
-        }
-
         RunningTime = GetRunningTime();
         RendererContext.AccumulatedDrawCallCount = 0;
 
@@ -1368,11 +1340,6 @@ void Engine::Start()
 
         firstFrame = false;
         Timing::ScopedTimer framwWorkTimerScope(FrameWorkTimer.TimerId);
-
-        if (EcDataModel* dm = ForegroundDataModel->FindComponent<EcDataModel>())
-            dm->Bind();
-        else
-            RAISE_RT("Foreground datamodel lost datamodel component");
 
         if (!IsHeadlessMode)
             TextureManagerInstance.FinalizeAsyncLoadedTextures();
@@ -1460,12 +1427,11 @@ void Engine::Start()
             }
         }
 
-        EcWorkspace* workspaceComponent = m_Workspace->FindComponent<EcWorkspace>();
-        ObjectHandle sceneCamObject = workspaceComponent->GetSceneCamera();
-        EcCamera* sceneCamera = sceneCamObject->FindComponent<EcCamera>();
-
         if (!IsHeadlessMode)
-            workspaceComponent->UpdateSoundListener();
+        {
+            if (std::optional<World::ComponentData> cd = world.find(camera, Ec::Transform))
+                soundManager.updateListener(((TransformComponentRecord*)cd->cr)->data[cd->index]);
+        }
 
         for (size_t i = 0; i < BoundDataModels.size();)
         {
@@ -1484,10 +1450,6 @@ void Engine::Start()
         waitForParallelVMs(this);
         ScriptManager.StepVMs(deltaTime); // serial phase
         dispatchParallelVMs(this, deltaTime);
-
-        // fetch the camera again because of potential CurrentScene changes that may have caused re-alloc'd
-        // (really need a generic `Ref` system)
-        sceneCamera = sceneCamObject->FindComponent<EcCamera>();
 
         const DirectionalLightComponent* sun = nullptr;
         {
@@ -1509,11 +1471,9 @@ void Engine::Start()
                     .Opacity = 0.f
                 });
 
+            /*
             if (PhysicsInstance.DebugSpatialHeat)
             {
-                workspaceComponent = m_Workspace->FindComponent<EcWorkspace>();
-                assert(workspaceComponent);
-
                 for (const auto& it : workspaceComponent->SpatialHash)
                 {
                     if (it.second.size() == 0)
@@ -1529,8 +1489,7 @@ void Engine::Start()
                     });
                 }
             }
-
-            sceneCamera = sceneCamObject->FindComponent<EcCamera>();
+            */
         }
 
         if (PhysicsInstance.Simulating && !PhysicsInstance.SimulatingForcePaused && physWorld.Dynamics.size() > 0)
@@ -1581,7 +1540,7 @@ void Engine::Start()
             );
             sunView[3] = glm::vec4(glm::vec3(sunView[3]) + glm::vec3() /* sun->ShadowViewOffset */, 1.f);
             if (true /* sun->ShadowViewMoveWithCamera */)
-                sunView[3] = glm::vec4(glm::vec3(sunView[3]) - glm::vec3(sceneCamera->GetWorldTransform()[3]), 1.f);
+                sunView[3] = glm::vec4(glm::vec3(sunView[3]) - glm::vec3(getCamera(this, world).transform[3]), 1.f);
 
             glm::mat4 sunRenderMatrix = sunOrtho * sunView;
 
@@ -1664,10 +1623,6 @@ void Engine::Shutdown()
 
     world.shutdown();
 
-    ForegroundDataModel->Destroy();
-    ForegroundDataModel.Clear();
-    PrimaryDataModel.Clear();
-    m_Workspace = {};
     BoundDataModels.clear();
 
     DeveloperTools::Shutdown();

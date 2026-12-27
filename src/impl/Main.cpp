@@ -295,18 +295,6 @@ static void init(Engine* engine, const EngineInitConfig& InitConfig)
     }
 
     PHX_ENSURE_MSG(worldLoadSuccess, "World failed to load: " + SceneFormat::GetLastErrorString());
-
-    if (roots.size() > 1)
-        Log.Warning("More than 1 root object in the World, anything other than the first will be ignored");
-
-    PHX_ENSURE_MSG(!roots.empty(), "No root objects in World!");
-
-    const ObjectHandle& root = roots[0];
-    PHX_ENSURE_MSG(root->FindComponent<EcDataModel>(), "Root Object was not a DataModel!");
-
-    engine->BindDataModel(root, true, true);
-    engine->SetForegroundDataModel(root);
-    engine->PrimaryDataModel = root;
 }
 
 static bool isBoolArgument(const char* v, const char* param)

@@ -59,8 +59,8 @@ public:
     AllComponentManagers ComponentManagers;
     ScriptEngine ScriptManager;
 
-    ObjectHandle ForegroundDataModel; // rendered
-    ObjectHandle PrimaryDataModel;
+    // ObjectHandle ForegroundDataModel; // rendered
+    // ObjectHandle PrimaryDataModel;
 
     // `OnFrameBegin` fires.
     struct BoundDataModel
@@ -129,8 +129,6 @@ public:
 private:
     void m_InitializeVideo();
     void m_Render(double DeltaTime, const std::vector<EcParticleEmitter*>&);
-
-    ObjectRef m_Workspace;
 
     int m_DrawnFramesInSecond = -1;
     bool m_IsRunning = false;

@@ -91,12 +91,12 @@ static int schedule(lua_State* L, double sleepTime, int taskStackIndex, int numF
 
     lua_getglobal(L, "game");
     Reflection::GenericValue dmgv = ScriptEngine::ToGeneric(L, -1);
-    GameObject* dm = GameObjectManager::Get()->FromGenericValue(dmgv);
+    // GameObject* dm = GameObjectManager::Get()->FromGenericValue(dmgv);
 
     ScriptEngine::YieldedCoroutine yc = {
         .Coroutine = DL,
         .CoroutineReference = ref,
-        .DataModel = dm,
+        // .DataModel = dm,
         .RmDeferred = {
             .ResumeAt = GetRunningTime() + sleepTime,
             .Arguments = arguments,

@@ -252,7 +252,7 @@ static lua_State* loadModule(const std::string& Module, EcDataModel* Dm)
             .DebugString = "DataModel",
             .Coroutine = L,
             .CoroutineReference = ref,
-            .DataModel = Dm->Object,
+            // .DataModel = Dm->Object,
             .RmWait = { 0.f, 0.f },
             .Mode = ScriptEngine::YieldedCoroutine::ResumptionMode::Wait,
         });

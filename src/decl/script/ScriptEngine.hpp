@@ -65,7 +65,6 @@ public:
 
         lua_State* Coroutine = nullptr;
         int CoroutineReference = INT32_MAX;
-        ObjectRef DataModel = {};
 
         union {
             struct {
@@ -156,6 +155,8 @@ public:
 
     static lua_Status Resume(lua_State* L, lua_State* from, int narg);
     static lua_Status ProtectedCall(lua_State* L, int narg, int nret, int errfunc);
+
+    void run(const std::string& script, const std::string& vm);
 
     static Reflection::GenericValue ToGeneric(
         lua_State*,

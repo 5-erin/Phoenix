@@ -678,13 +678,6 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
         }
     }
 
-    // TEMP
-    ObjectHandle datamodel = GameObjectManager::s_Create(EntityComponent::DataModel);
-    ObjectHandle workspace = GameObjectManager::s_Create(EntityComponent::Workspace);
-
-    datamodel->FindComponent<EcDataModel>()->LiveScripts = "scripts/ed/ecstest.luau";
-    workspace->SetParent(datamodel);
-
     for (uint32_t itemIndex = 0; itemIndex < gameObjectsNode.size(); itemIndex++)
     {
         const nlohmann::json& item = gameObjectsNode[itemIndex];
@@ -696,7 +689,7 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
         }
     }
 
-    return { datamodel };
+    return {};
 }
 
 static std::vector<Id> loadSceneVersion3(const std::string& contents, float version, bool* success)

@@ -130,7 +130,7 @@ static void queueEvent(
         .DebugString = "DeferredEventResumption",
         .Coroutine = co,
         .CoroutineReference = runnerRef,
-        .DataModel = dmRef,
+        // .DataModel = dmRef,
         .RmEventCallback = {
             .Event = rev,
             .Reflector = reflector,

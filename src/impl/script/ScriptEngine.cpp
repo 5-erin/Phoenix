@@ -2537,6 +2537,86 @@ lua_Status ScriptEngine::ProtectedCall(lua_State* L, int narg, int nret, int err
     return (lua_Status)status; //finishCoroutine(L, status);
 }
 
+void ScriptEngine::run(const std::string& script, const std::string& vm)
+{
+    std::string modulePath = script;
+    bool isAotBytecode = false;
+
+    if (!std::filesystem::is_regular_file(modulePath))
+    {
+        if (std::filesystem::is_regular_file(modulePath + "c")) // if the path ends in `.luau`, check `.luauc`
+            modulePath.append("c");
+        else if (std::filesystem::is_regular_file(modulePath + ".luau"))
+            modulePath.append(".luau");
+        else if (std::filesystem::is_regular_file(modulePath + ".luauc"))
+            modulePath.append(".luauc");
+    }
+
+    if (modulePath.find(".luauc") == modulePath.size() - strlen(".luauc"))
+        isAotBytecode = true;
+
+    bool readSuccess = true;
+    std::string sourceCodeOrBytecode = FileRW::ReadFile(modulePath, &readSuccess);
+
+    if (!readSuccess)
+    {
+        Log.ErrorF(
+            "Failed to load '{}': {}",
+            script, sourceCodeOrBytecode // `sourceCodeOrBytecode` will be the error message
+        );
+
+        return;
+    }
+
+    auto vmIt = VMs.find(vm);
+    if (vmIt == VMs.end())
+        RAISE_RT("Tried to use invalid VM '{}' to run '{}'", vm, script);
+
+    ScriptEngine::LuauVM& lvm = *vmIt->second;
+    lua_State* mainThread = lvm.MainThread;
+
+    lua_State* L = lua_newthread(mainThread);
+    luaL_sandboxthread(L);
+
+    std::string bytecode;
+
+    if (isAotBytecode)
+        bytecode = sourceCodeOrBytecode;
+    else
+        bytecode = ScriptEngine::CompileBytecode(sourceCodeOrBytecode);
+
+    int result = ScriptEngine::LoadBytecode(L, bytecode, "@" + FileRW::ResolvePathNormalized(script));
+
+    if (result == 0)
+    {
+        ZoneScopedN("ResumeMain");
+        ZoneText(script.data(), script.size());
+
+        lua_pushthread(L);
+        int ref = lua_ref(L, -1);
+        lua_pop(L, 1);
+
+        // We can't resume this immediately because it can cause the DataModel to be re-allocated
+        lvm.YieldedCoroutines.push_back(ScriptEngine::YieldedCoroutine{
+            .DebugString = "DataModel",
+            .Coroutine = L,
+            .CoroutineReference = ref,
+            .RmWait = { 0.f, 0.f },
+            .Mode = ScriptEngine::YieldedCoroutine::ResumptionMode::Wait,
+        });
+    }
+    else
+    {
+        Log.ErrorF(
+            "Script run failed: {}",
+            lua_tostring(L, -1)
+        );
+
+        lua_resetthread(L);
+        lua_pop(mainThread, 1);
+    }
+}
+
 nlohmann::json ScriptEngine::DumpApiToJson()
 {
     lua_State* base = lua_newstate(l_alloc, nullptr);
