@@ -21,7 +21,6 @@ local childA = world:entity()
 local childB = world:entity()
 local descendant = world:entity()
 local camera = world:entity()
-local sun = world:entity()
 
 world:set(childA, ecs.Name, "A")
 world:set(childB, ecs.Name, "B")
@@ -42,9 +41,6 @@ world:set(camera, ecs.Name, "Camera")
 world:set(camera, ecs.Transform, Matrix.identity)
 world:set(camera, ecs.Camera, { fieldOfView = 90, flycam = false })
 world:set(camera, ecs.PointLight, { color = Color.new(1, 1, 1), brightness = 1 })
-
-world:set(sun, ecs.Name, "Sun")
-world:set(sun, ecs.DirectionalLight, { direction = vector.create(0.5, 0.5, 0.5), color = Color.new(1, 1, 1), brightness = 1 })
 
 scene.setCamera(camera)
 

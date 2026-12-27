@@ -15,7 +15,7 @@ struct EcDataModel : public Component<EntityComponent::DataModel>
     void BindServices();
     void UnbindServices();
 
-    std::string LiveScripts = "scripts/Main.luau";
+    std::string LiveScripts = "scripts/main.luau";
     std::string VM = ROOT_LVM_NAME;
     uint32_t Workspace = UINT32_MAX;
 

@@ -616,7 +616,7 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
                     already = cd->cr->getData(cd->index).AsMatrix();
 
                 World::ComponentData cd = world.add(e, Ec::Transform);
-                cd.cr->setData(cd.index, getMatrixFromJson(propIt.value()) * already);
+                cd.cr->setData(cd.index, already * getMatrixFromJson(propIt.value()));
                 continue;
             }
 
