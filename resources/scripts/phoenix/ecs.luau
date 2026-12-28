@@ -30,7 +30,7 @@ end
 ]]--
 
 --type QueryIteratorMeta<T...> = { read __iter: (QueryIterator<T...>) -> (quererTy<(Entity, T...) -> ()>, Entity) }
-type QueryIteratorMeta<T...> = { read __iter: (QueryIterator<T...>) -> ((Id) -> (Id, T...), Id) }
+type QueryIteratorMeta<T...> = { read __iter: (QueryIterator<T...>) -> ((Id) -> (Entity, T...), Id) }
 type QueryIterator<T...> = setmetatable<{}, QueryIteratorMeta<T...>>
 
 type phantom<T> = index<T, "_T">
@@ -112,6 +112,9 @@ type ecs = {
     --- Returns the second component of the pair ID.
     --- Throws an error if the ID given is not a pair ID.
     read pairSecond: (id: ReadId) -> Entity,
+
+    --- Creates a new world.
+    read create: () -> World,
 
     --- Relationship wildcard.
     read Wildcard: Id,

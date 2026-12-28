@@ -33,7 +33,7 @@ function SelectProject.Enter(_prev)
     assert(typeof(rpjson) == "table")
 
     State.RecentProjects = rpjson :: typeof(State.RecentProjects)
-    State.SavedProjectsCache = nil
+    CommonUI.RefreshSavedProjects()
 
     PluginManager.Shutdown()
     fs.setunqualifiedroot("./")
@@ -55,7 +55,7 @@ local SelectorHoveringOver: number? = nil
 local OpenProjectContextMenu = false
 local ProjectContextMenuTarget = 0
 
-local function renderProjectSelectorTiles(Projects: { string } | { State.CachedProjectInfo })
+local function renderProjectSelectorTiles(Projects: { string } | { State.CachedProjectInfo? })
     local cpos = imgui.cursorposition()
     local startX = cpos.x
 
@@ -64,7 +64,7 @@ local function renderProjectSelectorTiles(Projects: { string } | { State.CachedP
     local hoveringOverWip = nil
 
     for i = #Projects, 1, -1 do
-        local projInfo = Projects[i]
+        local projInfo = assert(Projects[i])
         local projName = if typeof(projInfo) == "string" then projInfo else projInfo.Name
         local clicked = false
         local hovered = false
@@ -145,11 +145,10 @@ local function promptDeleteProject(Name)
     if buttonSelection == 1 then
         fs.remove(`{ Preferences.ProjectsDirectory }/{ Name }`)
 
-        AssetManager:UnloadTexture(`{ Preferences.ProjectsDirectory }/{ Name }/icon.png`)
+        -- AssetManager:UnloadTexture(`{ Preferences.ProjectsDirectory }/{ Name }/icon.png`)
         table.remove(State.RecentProjects, table.find(State.RecentProjects, Name))
         State:SaveRecents()
-
-        State.SavedProjectsCache = nil
+        CommonUI.RefreshSavedProjects()
     end
 end
 
@@ -187,43 +186,6 @@ local function renderRenderProjects()
 end
 
 local function renderSavedProjects()
-    if not State.SavedProjectsCache then
-        State.SavedProjectsCache = {}
-        assert(State.SavedProjectsCache)
-
-        for path, type in fs.listdir(Preferences.ProjectsDirectory) do
-            if type == "d" and fs.isfile(path .. "/phoenix.conf") then
-                local conf = json.parse(assert(fs.read(path .. "/phoenix.conf")))
-                assert(typeof(conf) == "table")
-                local title = conf["GameTitle" :: string]
-                assert(typeof(title == "string"))
-
-                local engine = "Unknown"
-                local savedTime = 0
-                local created = 0
-
-                local editorConfContents = fs.read(path .. "/phoenix.editor")
-
-                if editorConfContents then
-                    local editorConf = json.parse(assert(fs.read(path .. "/phoenix.editor"))) :: any
-                    local savedInfo = editorConf.Saved
-                    local createdInfo = conf["Created" :: string] :: any
-
-                    engine = if typeof(savedInfo) == "table" then savedInfo.EngineVersion else "0"
-                    savedTime = if typeof(savedInfo) == "table" then savedInfo.Time else 0
-                    created = if typeof(createdInfo) == "table" then createdInfo.Time else 0
-                end
-
-                table.insert(State.SavedProjectsCache, {
-                    EngineVersion = engine,
-                    Created = created,
-                    Saved = savedTime,
-                    Name = title
-                })
-            end
-        end
-    end
-
     imgui.text("All Projects")
     imgui.newline()
 
@@ -234,7 +196,7 @@ local function renderSavedProjects()
     cpos = imgui.cursorposition()
     imgui.setcursorposition(cpos.x + 10, cpos.y)
 
-    renderProjectSelectorTiles(assert(State.SavedProjectsCache))
+    renderProjectSelectorTiles(State.SavedProjectsCache)
 
     if OpenProjectContextMenu then
         imgui.openpopup("ProjectContextMenu")
@@ -242,9 +204,9 @@ local function renderSavedProjects()
     end
     
     if imgui.beginpopup("ProjectContextMenu") then
-        if State.SavedProjectsCache and imgui.menuitem("Delete") then
+        if imgui.menuitem("Delete") then
             local proj = State.SavedProjectsCache[ProjectContextMenuTarget]
-            promptDeleteProject(proj.Name)
+            promptDeleteProject(assert(proj).Name)
         end
 
         imgui.endpopup()
@@ -263,7 +225,7 @@ local ProjectCategories = {
         Icon = "@_etextures/editor-icons/open.png",
         Render = renderSavedProjects,
         OnSwitchTo = function()
-            State.SavedProjectsCache = nil
+            CommonUI.RefreshSavedProjects()
         end,
     }
 }

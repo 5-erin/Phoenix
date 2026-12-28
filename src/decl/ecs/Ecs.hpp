@@ -44,8 +44,6 @@ enum class RecordKind : uint8_t
     Tag,
 };
 
-struct World;
-
 struct ComponentRecordBase
 {
     virtual ~ComponentRecordBase() = default;
@@ -97,8 +95,6 @@ struct LuauComponentRecord : ComponentRecordBase
     lua_State* owner = nullptr;
     std::vector<int> data;
 };
-
-struct lua_State;
 
 struct World
 {

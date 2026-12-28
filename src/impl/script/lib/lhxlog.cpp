@@ -25,7 +25,7 @@ static int log_write(lua_State* L)
 {
     std::string_view message = luhx_checkstring(L, 1);
     int type = luaL_optinteger(L, 2, Logging::MessageType::Info);
-    std::string_view tags = luhx_optstring(L, 2, "");
+    std::string_view tags = luhx_optstring(L, 3, "");
 
     if (type < 0 || type >= Logging::MessageType::count)
         luaL_error(L, "Invalid log type '%d'", type);

@@ -26,6 +26,7 @@ local function valuesOf<I, V>(t: { read [I]: V }): { V }
     return values
 end
 
+--[[
 DeveloperTools.DebuggerRequestedStop:Connect(function()
     if State.CurrentStage == "ProjectPlaying" then
         State.ChangeStageTo("ProjectEditing")
@@ -49,6 +50,7 @@ ScriptEngine.BreakpointMoved:Connect(function(Script, OriginalLine, NewLine)
 
     tools.setVisualBreakpoints(Script, valuesOf(scriptBreakpoints))
 end)
+]]--
 
 function ProjectPlaying.Enter(_prev)
     input.setCursorIcon(Enum.Cursor.NotAllowed)

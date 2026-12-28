@@ -183,7 +183,6 @@ static void doApiDump(Engine* engine)
     ZoneScoped;
 
     Log.Info("Dumping API...");
-    engine->ScriptManager.Initialize();
 
     nlohmann::json apiDump;
     apiDump["GameObject"] = GameObject::DumpApiToJson();
@@ -191,7 +190,6 @@ static void doApiDump(Engine* engine)
 
     PHX_CHECK(FileRW::WriteFile("./apidump.json", apiDump.dump(2)));
 
-    engine->ScriptManager.Shutdown();
     Log.Info("API dump finished");
 }
 

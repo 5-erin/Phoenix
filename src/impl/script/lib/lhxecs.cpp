@@ -43,11 +43,21 @@ static int ecs_pairSecond(lua_State* L)
     return 1;
 }
 
+static int ecs_create(lua_State* L)
+{
+    World* world = new World;
+    world->initialize(lua_mainthread(L));
+
+    luhx_pushworld(L, *world);
+    return 1;
+}
+
 static const luaL_Reg ecs_funcs[] = {
     { "pair", ecs_pair },
     { "isPair", ecs_isPair },
     { "pairFirst", ecs_pairFirst },
     { "pairSecond", ecs_pairSecond },
+    { "create", ecs_create },
 
     { nullptr, nullptr }
 };

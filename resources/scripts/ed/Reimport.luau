@@ -1,6 +1,6 @@
 -- Reimport.luau, 30/05/2026
 type Watcher = {
-    Models: { GameObject & EcModel },
+    Models: { ecs.Id },
     Disconnect: () -> (),
 }
 
@@ -9,10 +9,12 @@ local Reimport = {
     ModelModifiedTimes = {} :: { [string]: number },
 }
 
-local AssetManager = game:GetService("AssetManager")
-local Collections = game:GetService("Collections")
-local Logging = game:GetService("Logging")
-local History = game:GetService("History")
+local history = require("@phoenix/history")
+local world = require("@phoenix/world")
+local json = require("@phoenix/json")
+local ecs = require("@phoenix/ecs")
+local log = require("@phoenix/log")
+local xfs = require("@phoenix/fs")
 
 local Configuration = require("@ed/Configuration")
 local ErrorMessage = require("@ed/ErrorMessage")
@@ -21,18 +23,16 @@ local Preferences = require("@ed/Preferences")
 -- local json = require("@std/json")
 local fs = require("@std/fs")
 
-local json = phoenix.json
-
 if fs.type("./editor/models.json") == "file" then
     Reimport.ModelModifiedTimes = json.parse(assert(fs.readFileToString("./editor/models.json"))) :: { [string]: number }
 end
 
-local function onReimportableTagAdded(Object: GameObject)
+local function onReimportableTagAdded(Object: ecs.Id)
     if not Object:HasComponent("Model") or not Object:HasComponent("Transform") then
         return
     end
 
-    Reimport.WatchModel(Object :: GameObject & EcModel)
+    Reimport.WatchModel(Object :: ecs.Id)
 end
 
 local function onReimportableTagRemoved(Object: GameObject)
@@ -67,16 +67,13 @@ local function doReimport(path, watcher, actionName)
     end)
 
     if not success then
-        Logging:Write(`Re-import failed: { importedOrError }`, Enum.LogType.Error)
+        log.error(`Re-import failed: { importedOrError }`)
         return
     end
 
     print(`Re-importing { path }`)
 
-    assert(typeof(importedOrError) == "GameObject")
-    local action = History:TryBeginAction(actionName)
-
-    for _, model in watcher.Models :: { GameObject & EcModel } do
+    for _, model in watcher.Models do
         -- preserve tags, name, parent, object ID
 
         for _, child in model:GetChildren() do
@@ -88,10 +85,7 @@ local function doReimport(path, watcher, actionName)
         end
     end
 
-    if action then
-        History:FinishAction(action)
-    end
-
+    history.noteChanged(actionName, watcher.Models)
     Reimport.ModelModifiedTimes[path] = fs.metadata(path).modified:toSeconds()
 end
 
@@ -114,7 +108,7 @@ end
 local function dummyDisconnect(): ()
 end
 
-function Reimport.WatchModel(reimportable: GameObject & EcModel)
+function Reimport.WatchModel(reimportable: ecs.Id)
     local watcher = Reimport.Watchers[reimportable.ImportPath]
 
     if watcher then
@@ -127,7 +121,7 @@ function Reimport.WatchModel(reimportable: GameObject & EcModel)
 
     if fs.type(reimportable.ImportPath) == "file" then
         ErrorMessage.Push(`Cannot watch { reimportable:GetFullName() } for auto re-import, file '{ reimportable.ImportPath }' not found`)
-        warn(debug.traceback())
+        log.warn(debug.traceback())
         return
     end
 
@@ -135,7 +129,7 @@ function Reimport.WatchModel(reimportable: GameObject & EcModel)
         Models = { reimportable },
         Disconnect = dummyDisconnect
     }
-    watcher.Disconnect = phoenix.fs.watch(reimportable.ImportPath, wrapReimportWatcher(reimportable, watcher))
+    watcher.Disconnect = xfs.watch(reimportable.ImportPath, wrapReimportWatcher(reimportable, watcher))
 
     Reimport.Watchers[reimportable.ImportPath] = watcher
 end
@@ -150,7 +144,7 @@ function Reimport.CheckAll()
     end
 end
 
-Collections:GetTagAddedSignal(Configuration.ReimportableModelTag):Connect(onReimportableTagAdded)
-Collections:GetTagRemovedSignal(Configuration.ReimportableModelTag):Connect(onReimportableTagRemoved)
+-- Collections:GetTagAddedSignal(Configuration.ReimportableModelTag):Connect(onReimportableTagAdded)
+-- Collections:GetTagRemovedSignal(Configuration.ReimportableModelTag):Connect(onReimportableTagRemoved)
 
 return Reimport

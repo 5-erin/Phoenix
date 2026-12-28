@@ -1,4 +1,6 @@
 -- ed/Types.luau, 23/10/2025
+local ecs = require("@phoenix/ecs")
+
 export type Stage = "None" | "SelectProject" | "ProjectEditing" | "ProjectPlaying" | "Update"
 
 export type ToolbarButton = {
@@ -26,8 +28,7 @@ export type Plugin = {
 }
 
 export type Project = {
-    DataModel: (GameObject & EcDataModel)?,
-    Workspace: (GameObject & EcWorkspace)?,
+    World: ecs.World?,
     Name: string,
     IsTempPath: boolean,
     HasGitRepository: boolean,

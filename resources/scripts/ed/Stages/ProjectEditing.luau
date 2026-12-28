@@ -1,6 +1,13 @@
 -- stages/ProjectEditing.luau, 29/05/2026
 local ProjectEditing = {}
 
+local profiler = require("@phoenix/profiler")
+local window = require("@phoenix/window")
+local tools = require("@phoenix/tools")
+local scene = require("@phoenix/scene")
+local json = require("@phoenix/json")
+local fs = require("@phoenix/fs")
+
 local EditorCameraTransform = require("@ed/EditorCameraTransform")
 local Configuration = require("@ed/Configuration")
 local ErrorMessage = require("@ed/ErrorMessage")
@@ -12,15 +19,9 @@ local Output = require("@ed/Output")
 local State = require("@ed/State")
 local Types = require("@ed/Types")
 
-local profiler = require("@phoenix/profiler")
-local window = require("@phoenix/window")
-local tools = require("@phoenix/tools")
-local json = require("@phoenix/json")
-local fs = require("@phoenix/fs")
-
 local ProjectClosedByDataModelConnection = nil
 local LastSelectedInEditMode = {}
-local EditorCam = Workspace.SceneCamera
+local EditorCam = scene.camera()
 
 local VisualizationsChangedConnections: { [GameObject]: {
     read Moved: EventConnection?,
@@ -43,6 +44,7 @@ local function valuesOf<I, V>(t: { read [I]: V }): { V }
     return values
 end
 
+--[[
 DeveloperTools.BreakpointUpdated:Connect(function(file, breakpoint)
     local breakpointsForScript = Breakpoints[file]
 
@@ -94,6 +96,7 @@ DeveloperTools.BreakpointRemoved:Connect(function(file, line)
 
     tools.setVisualBreakpoints(file, valuesOf(breakpointsForScript or {}))
 end)
+]]--
 
 local function makeVisualizerForObject(Object: GameObject, Visualization: GameObject & EcTransform)
     -- TODO luau cast
@@ -121,8 +124,7 @@ local function makeVisualizerForObject(Object: GameObject, Visualization: GameOb
 end
 
 function ProjectEditing.Enter(PreviousStage: Types.Stage)
-    assert(State.Project.DataModel)
-    assert(State.Project.Workspace)
+    assert(State.Project.World)
 
     DeveloperTools:SetExplorerRoot(State.Project.DataModel)
     DeveloperTools:SetExplorerSelections({})

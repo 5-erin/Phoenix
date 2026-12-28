@@ -23,7 +23,8 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
                 RigidBodyComponent& rb = rbcr->data[index];
                 rb.hullsFile = value.AsString();
                 rb.loadHullsFile();
-            }
+            },
+            .Type = Reflection::ValueType::String,
         } },
         { "collider", Reflection::FieldDescriptor{
             .Read = ECS_FIELD_READ(RigidBodyComponentRecord, collider),

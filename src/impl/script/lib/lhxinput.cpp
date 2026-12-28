@@ -173,7 +173,7 @@ static int input_cursorIcon(lua_State* L)
 
 static int input_setCursorIcon(lua_State* L)
 {
-    int cursor = luaL_checkinteger(L, 3);
+    int cursor = luaL_checkinteger(L, 1);
     if (cursor < GLFW_ARROW_CURSOR || cursor > GLFW_NOT_ALLOWED_CURSOR)
         luaL_error(L, "Invalid cursor '%d'", cursor);
 

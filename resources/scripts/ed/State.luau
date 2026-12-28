@@ -1,17 +1,19 @@
 -- State.luau, 30/05/2026
+local version = require("@phoenix/version")
+local history = require("@phoenix/history")
+local window = require("@phoenix/window")
+local input = require("@phoenix/input")
+local scene = require("@phoenix/scene")
+local world = require("@phoenix/world")
+local json = require("@phoenix/json")
+local ecs = require("@phoenix/ecs")
+local log = require("@phoenix/log")
+local xfs = require("@phoenix/fs")
+
 local ExternalCodeEditor = require("@ed/ExternalCodeEditor")
 local Configuration = require("@ed/Configuration")
 local Preferences = require("@ed/Preferences")
 local Types = require("@ed/Types")
-
-local version = require("@phoenix/version")
-local history = require("@phoenix/history")
-local window = require("@phoenix/window")
-local imgui = require("@phoenix/imgui")
-local input = require("@phoenix/input")
-local json = require("@phoenix/json")
-local log = require("@phoenix/log")
-local xfs = require("@phoenix/fs")
 
 export type CachedProjectInfo = {
     Name: string,
@@ -25,24 +27,24 @@ type StateType = {
     CurrentStage: Types.Stage,
     LastAutosaved: number,
     RecentProjects: { string },
-    SavedProjectsCache: { CachedProjectInfo }?,
-    PlaytestRestoreState: (GameObject & EcDataModel)?,
+    SavedProjectsCache: { CachedProjectInfo? },
+    PlaytestRestoreState: ecs.World?,
     ViewportRenderPosition: vector,
     ViewportRenderSize: vector,
 
     SaveRecents: (StateType) -> (),
     SaveToRecents: (StateType, string) -> (),
     SaveProject: (StateType) -> (),
-    OpenProject: (StateType, ManualPath: string?) -> (),
+    OpenProject: (StateType, path: string) -> (),
     CreateNewProject: (StateType, Catch: boolean?) -> (),
     ChangeStageTo: (Types.Stage) -> (),
 }
 
-local EditorCam = assert(Workspace.SceneCamera)
+local editorCam = scene.camera()
+world:get(editorCam, ecs.Camera).flycam = true
 
-EditorCam.UseSimpleController = true
-ScriptEngine:SetVMAllowedExecutionTime(_VMNAME, 0)
-ScriptEngine:DetachDebuggerFromVM(_VMNAME)
+-- ScriptEngine:SetVMAllowedExecutionTime(_VMNAME, 0)
+-- ScriptEngine:DetachDebuggerFromVM(_VMNAME)
 
 local function saveRecents(State: StateType)
     xfs.write(Configuration.RecentProjectsPath, json.encode(State.RecentProjects))
@@ -142,26 +144,10 @@ local function createNewProject_(State: StateType)
 
     xfs.write("@_projres/scripts/.config.luau", configFile)
 
-    local dm = GameObject.fromTemplate("DataModel")
-    local projWp = GameObject.fromTemplate("Workspace")
-    local camera = GameObject.fromTemplate("Camera")
-    local dl = GameObject.fromTemplate("DirectionalLight")
-
-    dm.Name = name
-    projWp.Name = "Workspace"
-    camera.Name = "Camera"
-    dl.Name = "DirectionalLight"
-    projWp.SceneCamera = camera
-    dl.Parent = projWp
-
-    projWp.Parent = dm
-    camera.Parent = projWp
-    State.Project.DataModel = dm
+    State.Project.World = ecs.create()
 
     State:SaveProject()
     State:OpenProject(State.Project.Name)
-
-    State.SavedProjectsCache = nil
 end
 
 local function isFileEditorBuildAtLeast(config: { read Saved: { read EditorBuild: unknown } }, build)
@@ -326,68 +312,8 @@ local function handleEmbeddedFilesMigration(config: any)
     end
 end
 
-local function openProject_(State: StateType, ManualPath: string?)
-    local path = ManualPath
-    local selecting = not path
-    local atLeastOneProject = false
-
-    if selecting then
-        imgui.openpopup("Select Project")
-    end
-
-    while selecting do
-        local open = imgui.beginpopupmodal("Select Project", true)
-
-        if not open then
-            print("Closed selector")
-            return
-        end
-
-        imgui.text("Projects")
-
-        for proj, type in xfs.listdir(Preferences.ProjectsDirectory) do
-            if type ~= "d" then
-                continue
-            end
-
-            local conf = xfs.read(proj .. "/phoenix.conf")
-            local name: string? = nil
-
-            if conf then
-                local confdata = json.parse(conf)
-                -- TODO: fix cast
-                assert(typeof(confdata) == "table")
-                local title = confdata["GameTitle" :: string]
-                assert(typeof(title) == "string")
-                name = title
-            end
-
-            if name then
-                if imgui.button(name) then
-                    selecting = false
-                    path = name
-                    break
-                end
-
-                if not atLeastOneProject then
-                    atLeastOneProject = true
-                end
-            end
-        end
-
-        imgui.dummy()
-
-        imgui.endpopup()
-
-        if not atLeastOneProject then
-            window.showMessage("No projects", "You do not have any projects")
-            return
-        end
-
-        game.OnFrameBegin:Wait()
-    end
-
-    local projectPath = `{ Preferences.ProjectsDirectory }/{ assert(path) }`
+local function openProject_(State: StateType, path: string)
+    local projectPath = `{ Preferences.ProjectsDirectory }/{ path }`
 
     if xfs.isfile(`{ projectPath }/phoenix.lock`) then
         local choice = window.showMessage(
@@ -408,7 +334,6 @@ local function openProject_(State: StateType, ManualPath: string?)
     xfs.definealias("project", projectPath)
     xfs.definealias("_projres", "@project/resources")
     xfs.setunqualifiedroot("@project/")
-    assert(path)
 
     if not xfs.isdirectory("@project") then
         error(`Directory for project '{ path }' not found: '{ xfs.resolvepathabsolute("@project") }'`)
@@ -426,67 +351,26 @@ local function openProject_(State: StateType, ManualPath: string?)
     handleCheckeredAndSmoothMigration(config)
     handleEmbeddedFilesMigration(config)
 
-    local objects, error = AssetManager:LoadScene("@_projres/scenes/root.world")
+    local projectWorld = ecs.create()
 
-    if not objects then
-        error = error or "Unknown error"
-        window.showMessage("Project Error", `Couldn't open project '{ path }': { error }`, "ok", "error")
+    local success, data = pcall(xfs.read, "@_projres/scenes/root.world")
 
+    if not success then
+        window.showMessage("Project error", `Couldn't open project '{ path }': { error }`, "ok", "error")
         return
     end
 
+    scene.deserialize(projectWorld, tostring(data))
+
     State.Project.Name = path
+    State.Project.World = projectWorld
     saveToRecents(State, State.Project.Name)
 
-    for _, v in objects do
-        if v:HasComponent("DataModel") then
-            State.Project.DataModel = v :: any
-            break
-        end
-    end
-
-    if not State.Project.DataModel then
-        State.Project.DataModel = GameObject.fromTemplate("DataModel")
-        print("Re-created DataModel")
-    end
-
-    assert(State.Project.DataModel)
-    State.Project.Workspace = State.Project.DataModel:FindChildWithComponent("Workspace")
-
-    if not State.Project.Workspace then
-        local newWorkspace = GameObject.fromTemplate("Workspace")
-
-        newWorkspace.SceneCamera = GameObject.fromTemplate("Camera")
-        newWorkspace.SceneCamera.Parent = newWorkspace
-
-        newWorkspace.Name = "Workspace"
-        newWorkspace.SceneCamera.Name = "Camera"
-        newWorkspace.Parent = State.Project.DataModel
-
-        State.Project.Workspace = newWorkspace
-        log.warn("Re-created Workspace")
-    end
-
-    assert(State.Project.Workspace)
-    if not State.Project.Workspace.SceneCamera then
-        local cam = GameObject.fromTemplate("Camera")
-        cam.Name = "Camera"
-        cam.Parent = State.Project.Workspace
-        State.Project.Workspace.SceneCamera = cam
-
-        log.warn("Re-created camera")
-    end
-
-    State.Project.DataModel:GetService("Environment")
-
     history.clear()
-    History.TargetDataModel = State.Project.DataModel
 
     State.ChangeStageTo("ProjectEditing")
 
-    local module = State.Project.DataModel.LiveScripts
-    State.Project.DataModel.LiveScripts = ""
-
+    --[[
     Engine:BindDataModel(State.Project.DataModel, { Rendered = true, Simulated = false })
     Engine:SetForegroundDataModel(State.Project.DataModel)
 
@@ -498,6 +382,7 @@ local function openProject_(State: StateType, ManualPath: string?)
     ScriptEngine:SetVMAllowedExecutionTime(Configuration.GameEditingVMName, Preferences.ScriptAllowedExecutionTime)
 
     State.Project.DataModel.LiveScripts = module
+    ]]--
     State.Project.HasGitRepository = xfs.isdirectory("@project/.git")
 
     if Preferences.AutoLaunchCodeEditorOnProjectOpen then
@@ -505,12 +390,19 @@ local function openProject_(State: StateType, ManualPath: string?)
     end
 end
 
-local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
-    if not datamodel then
-        window.showMessage("Save failed", "Failed to save: No datamodel", "ok", "error")
+local function tryToSave(world: ecs.World?, firstAttempt: string?)
+    if not world then
+        window.showMessage("Save failed", "Failed to save: No world", "ok", "error")
         return
     end
 
+    local entities: { ecs.Entity } = {}
+
+    for e in world:query() do
+        table.insert(entities, e)
+    end
+
+    local data = scene.serialize(world, entities)
     local succeeded, errorMessage
 
     if not firstAttempt then
@@ -549,7 +441,7 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
             log.warn(`Failed to set the Saved date for Project { xfs.resolvepath("@project/phoenix.conf") }: { modifiedDateError }`)
         end
 
-        succeeded, errorMessage = AssetManager:SaveScene({ datamodel }, firstAttempt)
+        succeeded, errorMessage = xfs.write(firstAttempt, data, true)
 
         if succeeded then
             return
@@ -576,7 +468,7 @@ local function tryToSave(datamodel: GameObject?, firstAttempt: string?)
             continue
         end
 
-        succeeded, errorMessage = AssetManager:SaveScene({ datamodel} , path)
+        succeeded, errorMessage = xfs.write(path, data, true)
         if succeeded then
             print("Saved")
             break
@@ -593,6 +485,7 @@ local State: StateType = {
         HasGitRepository = false,
     },
     RecentProjects = {},
+    SavedProjectsCache = {},
     CurrentStage = "None",
     LastAutosaved = 0,
     ViewportRenderPosition = vector.zero,
@@ -602,22 +495,22 @@ local State: StateType = {
     SaveToRecents = saveToRecents,
 
     SaveProject = function(State: StateType)
-        local editingDatamodel = State.Project.DataModel
+        local editingWorld = State.Project.World
 
         if State.CurrentStage == "ProjectPlaying" then
-            editingDatamodel = State.PlaytestRestoreState
+            editingWorld = State.PlaytestRestoreState
         end
 
-        tryToSave(editingDatamodel, "@_projres/scenes/root.world")
+        tryToSave(editingWorld, "@_projres/scenes/root.world")
 
         if State.CurrentStage == "ProjectPlaying" then
             if window.showMessage("Also save Playtest state?", "Would you also like to save the state of the Playtest world as a separate file?", "yesno", "question", 1) == 1 then
-                tryToSave(State.Project.DataModel)
+                tryToSave(State.Project.World)
             end
         end
     end,
 
-    OpenProject = function(State: StateType, ManualPath: string?)
+    OpenProject = function(State: StateType, path: string)
         input.setCursorIcon(Enum.Cursor.NotAllowed)
 
         xpcall(openProject_, function(err)
@@ -626,7 +519,7 @@ local State: StateType = {
 
             window.showMessage("Failed to open project", errorMessage, "ok", "error")
             State.CurrentStage = "SelectProject"
-        end, State, ManualPath)
+        end, State, path)
 
         input.setCursorIcon(Enum.Cursor.Arrow)
         State.LastAutosaved = os.clock()

@@ -504,6 +504,7 @@
         "SpotLight": "Id",
         "Transform": "Id",
         "Wildcard": "Id",
+        "create": "function",
         "isPair": "function",
         "pair": "function",
         "pairFirst": "function",

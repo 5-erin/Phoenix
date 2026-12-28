@@ -1,9 +1,8 @@
 -- HistoryView.luau, 17/12/2025
-local History = game:GetService("History")
+local history = require("@phoenix/history")
+local imgui = require("@phoenix/imgui")
 
 local ErrorMessage = require("./ErrorMessage")
-
-local imgui = phoenix.imgui
 
 local Viewer = {}
 Viewer.Open = false
@@ -12,7 +11,7 @@ local ActionDataCache = {}
 local ActionDataCacheWaypoint = 0
 local ContextMenuTargetId = 0
 
-local function renderAction(action: HistoryAction, id)
+local function renderAction(action: history.Action, id)
     local openContextMenu = false
 
     local open = imgui.treenode(`{action.Name}##{id}`)

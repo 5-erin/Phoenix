@@ -55,7 +55,7 @@ static int scene_deserialize(lua_State* L)
     }
     else
     {
-        assert(lua_type(L, 2) == LUA_TBUFFER);
+        assert(lua_type(L, 2) == LUA_TSTRING);
         data = luhx_checkstring(L, 2);
     }
 

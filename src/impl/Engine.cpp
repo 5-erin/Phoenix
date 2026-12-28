@@ -425,6 +425,9 @@ void Engine::Initialize(int ThreadCount, bool Headless)
 
     ScriptManager.Initialize();
     world.initialize(ScriptManager.VMs.at(ROOT_LVM_NAME)->MainThread);
+    camera = world.entity();
+    world.add(camera, Ec::Camera);
+    world.add(camera, Ec::Transform);
 
     if (!PHX_HEADLESS_BUILD && !IsHeadlessMode)
     {

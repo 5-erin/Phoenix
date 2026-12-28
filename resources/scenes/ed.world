@@ -5,60 +5,6 @@ PHNXENGI
 #SceneName scenes/ed.world
 
 {
-  "GameObjects": [
-    {
-      "$_class": "DataModel",
-      "$_objectId": 0,
-      "Enabled": true,
-      "Name": "EditorDataModel",
-      "Serializes": true,
-      "LiveScripts": "scripts/ed/ecstest.luau"
-    },
-    {
-      "$_class": "Workspace",
-      "$_objectId": 1,
-      "Enabled": true,
-      "Name": "Workspace",
-      "Parent": 0,
-      "SceneCamera": 2,
-      "Serializes": true
-    },
-    {
-      "$_class": "Camera",
-      "$_objectId": 2,
-      "Enabled": true,
-      "FieldOfView": 90.0,
-      "Name": "Camera",
-      "Parent": 1,
-      "Serializes": true,
-      "Transform": [
-        [
-          1.0,
-          0.0,
-          -0.0,
-          0.0
-        ],
-        [
-          -0.0,
-          1.0,
-          -0.0,
-          0.0
-        ],
-        [
-          0.0,
-          0.0,
-          1.0,
-          0.0
-        ],
-        [
-          -0.0,
-          -0.0,
-          0.0,
-          1.0
-        ]
-      ],
-      "UseSimpleController": true
-    }
-  ],
+  "GameObjects": [],
   "SceneName": "scenes/ed.world"
 }

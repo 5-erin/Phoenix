@@ -13,6 +13,7 @@ local input = require("@phoenix/input")
 local scene = require("@phoenix/scene")
 local world = require("@phoenix/world")
 local json = require("@phoenix/json")
+local ecs = require("@phoenix/ecs")
 local log = require("@phoenix/log")
 local xfs = require("@phoenix/fs")
 
@@ -98,19 +99,25 @@ local function checkIfLatestVersionBuilt()
     end
 end
 
-local function onError(err)
+local function onError_(err)
     assert(State)
 
     local errorMessage = `An error occurred: { debug.traceback(err, 2) }`
-    if State.Project.DataModel then
+    if State.Project.World then
         errorMessage ..= "\n\nThe Editor will perform a save to the file 'resources/scenes/autosave.world', please ensure nothing important is stored at that location before proceeding."
     end
 
     log.write(errorMessage, Enum.LogType.Error)
     window.showMessage("Editor error", errorMessage, "ok", "error")
 
-    if State.Project.DataModel then
-        local ser = scene.serialize(world, { State.Project.DataModel })
+    if State.Project.World then
+        local entities: { ecs.Entity } = {}
+
+        for e in State.Project.World:query() do
+            table.insert(entities, e)
+        end
+
+        local ser = scene.serialize(State.Project.World, entities)
 
         local s, e = pcall(xfs.write, "scenes/autosave.world", ser, true)
 
@@ -118,6 +125,12 @@ local function onError(err)
             window.showMessage("Autosave failure", `Failed to create autosave: { e }`)
         end
     end
+end
+
+local function onError(err)
+    xpcall(onError_, function(e)
+        window.showMessage(`Error handler panic`, `Error handler panicked: { debug.traceback(tostring(e)) }`, "ok", "error")
+    end, err)
 end
 
 local WasHoldingCtrlKeyDown = false
@@ -242,7 +255,7 @@ function State.ChangeStageTo(NewStage: Types.Stage)
     end
 
     PluginManager.OnEditorStageChanged(State.CurrentStage, NewStage)
-    CoreTools.OnEditorStageChanged(NewStage)
+    -- CoreTools.OnEditorStageChanged(NewStage)
     State.CurrentStage = NewStage
 
     if NewStage == "ProjectEditing" then

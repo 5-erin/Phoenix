@@ -1,21 +1,6 @@
 -- CommonUI.luau, 30/05/2026
 local CommonUI = {}
 
-local ExternalCodeEditor = require("@ed/ExternalCodeEditor")
-local EditorSettingsMenu = require("@ed/EditorSettingsMenu")
-local Configuration = require("@ed/Configuration")
-local PluginManager = require("@ed/PluginManager")
-local ErrorMessage = require("@ed/ErrorMessage")
-local HistoryView = require("@ed/HistoryView")
-local Preferences = require("@ed/Preferences")
-local TagViewer = require("@ed/TagEditor")
-local CoreTools = require("@ed/CoreTools")
-local Reimport = require("@ed/Reimport")
-local Output = require("@ed/Output")
-local State = require("@ed/State")
-local Theme = require("@ed/Theme")
-local Git = require("@ed/Git")
-
 local profiler = require("@phoenix/profiler")
 local version = require("@phoenix/version")
 local history = require("@phoenix/history")
@@ -33,6 +18,20 @@ local xfs = require("@phoenix/fs")
 
 local task = require("@std/task")
 local fs = require("@std/fs")
+
+local ExternalCodeEditor = require("@ed/ExternalCodeEditor")
+local EditorSettingsMenu = require("@ed/EditorSettingsMenu")
+local Configuration = require("@ed/Configuration")
+local PluginManager = require("@ed/PluginManager")
+local ErrorMessage = require("@ed/ErrorMessage")
+local HistoryView = require("@ed/HistoryView")
+local Preferences = require("@ed/Preferences")
+local CoreTools = require("@ed/CoreTools")
+local Reimport = require("@ed/Reimport")
+local Output = require("@ed/Output")
+local State = require("@ed/State")
+local Theme = require("@ed/Theme")
+local Git = require("@ed/Git")
 
 local HoveringOverMenuBar = false
 local HoveringOverRibbonTab = false
@@ -824,6 +823,42 @@ local function updateGitBranches()
     GitBranchesLastUpdated = os.clock()
 end
 
+function CommonUI.RefreshSavedProjects()
+    State.SavedProjectsCache = {}
+
+    for path, type in xfs.listdir(Preferences.ProjectsDirectory) do
+        if type == "d" and xfs.isfile(path .. "/phoenix.conf") then
+            local conf = json.parse(assert(xfs.read(path .. "/phoenix.conf")))
+            assert(typeof(conf) == "table")
+            local title = conf["GameTitle" :: string]
+            assert(typeof(title == "string"))
+
+            local engine = "Unknown"
+            local savedTime = 0
+            local created = 0
+
+            local editorConfContents = xfs.read(path .. "/phoenix.editor")
+
+            if editorConfContents then
+                local editorConf = json.parse(assert(xfs.read(path .. "/phoenix.editor"))) :: any
+                local savedInfo = editorConf.Saved
+                local createdInfo = conf["Created" :: string] :: any
+
+                engine = if typeof(savedInfo) == "table" then savedInfo.EngineVersion else "0"
+                savedTime = if typeof(savedInfo) == "table" then savedInfo.Time else 0
+                created = if typeof(createdInfo) == "table" then createdInfo.Time else 0
+            end
+
+            table.insert(State.SavedProjectsCache, {
+                EngineVersion = engine,
+                Created = created,
+                Saved = savedTime,
+                Name = title
+            })
+        end
+    end
+end
+
 function CommonUI.RenderMainMenuBar(dt: number)
     profiler.zoneBegin()
 
@@ -842,7 +877,7 @@ function CommonUI.RenderMainMenuBar(dt: number)
         end
     end
 
-    local sf = imgui.scalefactor()
+    local sf = window.scaleFactor()
     local pushedCol = State.CurrentStage == "ProjectPlaying"
 
     if pushedCol then
@@ -1084,9 +1119,14 @@ function CommonUI.RenderMainMenuBar(dt: number)
         end
 
         if State.CurrentStage == "SelectProject" then
-            if imgui.menuitem("Open") then
-                State.SavedProjectsCache = nil
-                task.defer(State.OpenProject, State, nil) -- TODO luau type error when `nil` is not supplied
+            if imgui.beginmenu("Open") then
+                for _, proj in State.SavedProjectsCache do
+                    if imgui.menuitem(proj.Name) then
+                        task.defer(State.OpenProject, State, proj.Name)
+                    end
+                end
+
+                imgui.endmenu()
             end
 
             if imgui.menuitem("New") then
