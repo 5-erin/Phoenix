@@ -1,5 +1,6 @@
 // TODO: cleanup code!
 
+#include <charconv>
 #include <chrono>
 #include <nljson.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -127,7 +128,7 @@ static glm::mat4 getMatrixFromJson(const nlohmann::json& Json)
     return mat;
 }
 
-static float getVersion(const std::string& MapFileContents)
+static float getVersion(const std::string_view& MapFileContents)
 {
     size_t matchLocation = MapFileContents.find("#Version");
 
@@ -135,8 +136,8 @@ static float getVersion(const std::string& MapFileContents)
 
     if (matchLocation != std::string::npos)
     {
-        std::string subStr = MapFileContents.substr(matchLocation + 9, 4);
-        version = std::stof(subStr);
+        std::string_view subStr = MapFileContents.substr(matchLocation + 9, 4);
+        std::from_chars(subStr.data(), subStr.data() + subStr.size(), version);
     }
 
     return version;
@@ -144,7 +145,7 @@ static float getVersion(const std::string& MapFileContents)
 
 static std::expected<std::vector<Id>, std::string> loadSceneVersion1(
     World& world,
-    const std::string& data
+    const std::string_view& data
 )
 {
     ZoneScoped;
@@ -491,7 +492,7 @@ static Reflection::GenericValue castJsonToGeneric(const std::string_view& propNa
 }
 
 // kill with fire
-static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& world, const std::string& Contents, float Version)
+static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& world, const std::string_view& Contents, float Version)
 {
     ZoneScoped;
     nlohmann::json jsonData;
@@ -685,7 +686,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& worl
     return {};
 }
 
-static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& world, const std::string& data, float version)
+static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& world, const std::string_view& data, float version)
 {
     ZoneScoped;
     nlohmann::json json;
@@ -761,8 +762,8 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
 }
 
 std::expected<std::vector<Id>, std::string> SceneFormat::deserialize(
-    Word& world,
-    const std::string& data,
+    World& world,
+    const std::string_view& data
 )
 {
     ZoneScoped;
@@ -778,15 +779,17 @@ std::expected<std::vector<Id>, std::string> SceneFormat::deserialize(
         ));
     }
 
-    std::string jsonFileContents = data.substr(jsonStartLoc);
-    std::expected<std::vector<ObjectHandle>, std::string> result;
+    std::string_view jsonFileContents = data.substr(jsonStartLoc);
 
     if (version >= 1.f && version < 2.f)
-        result = loadSceneVersion1(jsonFileContents);
+        return loadSceneVersion1(world, jsonFileContents);
+
     else if (version >= 2.f && version < 3.f)
-        result = loadSceneVersion2(jsonFileContents, version, SuccessPtr);
+        return loadSceneVersion2(world, jsonFileContents, version);
+
     else if (version >= 3.f && version < 4.f)
-        result = loadSceneVersion3(jsonFileContents, version, SuccessPtr);
+        return loadSceneVersion3(world, jsonFileContents, version);
+
     else
     {
         return std::unexpected(std::format(
@@ -794,8 +797,6 @@ std::expected<std::vector<Id>, std::string> SceneFormat::deserialize(
             version
         ));
     }
-
-    return result;
 }
 
 static nlohmann::json castGenericToJson(const Reflection::GenericValue& value)
@@ -816,36 +817,51 @@ static nlohmann::json castGenericToJson(const Reflection::GenericValue& value)
 
     case Reflection::ValueType::Color:
     {
-        Color col = value.AsColor();
-        return { col.R, col.G, col.B };
+        Color col = value.as.color;
+        nlohmann::json color = nlohmann::json::object();
+        color["type"] = "Color";
+        color["value"] = { col.R, col.G, col.B };
+
+        return color;
     }
 
     case Reflection::ValueType::Vector2:
     {
-        const glm::vec2 vec = value.AsVector2();
-        return { vec.x, vec.y };
+        glm::vec2 vec = value.as.vector2;
+        nlohmann::json vector2 = nlohmann::json::object();
+        vector2["type"] = "Vector2";
+        vector2["value"] = { vec.x, vec.y };
+
+        return vector2;
     }
 
     case Reflection::ValueType::Vector3:
     {
-        const glm::vec3& vec = value.AsVector3();
-        return { vec.x, vec.y, vec.z };
+        glm::vec3 vec = value.as.vector3;
+        nlohmann::json vector3 = nlohmann::json::object();
+        vector3["type"] = "Vector3";
+        vector3["value"] = { vec.x, vec.y, vec.z };
+
+        return vector3;
     }
 
     case Reflection::ValueType::Matrix:
     {
         const glm::mat4& mat = value.AsMatrix();
-        nlohmann::json matJ = nlohmann::json::array();
+        nlohmann::json matrix = nlohmann::json::object();
+        nlohmann::json matrixValue = nlohmann::json::array();
+        matrix["type"] = "Matrix";
 
         for (int col = 0; col < 4; col++)
         {
-            matJ[col] = nlohmann::json::array();
+            matrixValue[col] = nlohmann::json::array();
 
             for (int row = 0; row < 4; row++)
-                matJ[col][row] = mat[col][row];
+                matrixValue[col][row] = mat[col][row];
         }
 
-        return matJ;
+        matrix["value"] = matrixValue;
+        return matrix;
     }
 
     case Reflection::ValueType::Array:
@@ -857,6 +873,46 @@ static nlohmann::json castGenericToJson(const Reflection::GenericValue& value)
             array[i] = castGenericToJson(gvArray[i]);
 
         return array;
+    }
+
+    case Reflection::ValueType::Map:
+    {
+        nlohmann::json map = nlohmann::json::object();
+        // TODO: We can technically support non-string keys, if we serialize it as an array of key-value pairs instead.
+        nlohmann::json mapValue = nlohmann::json::object();
+        map["type"] = "Map";
+
+        bool allStringKeys = true;
+        Reflection::GenericValue firstNonStringKey;
+
+        value.ForEachMapPair([&allStringKeys, &firstNonStringKey](const Reflection::GenericValue& k, const Reflection::GenericValue&)
+        {
+            if (k.Type == Reflection::ValueType::String)
+            {
+                return true;
+            }
+            else
+            {
+                allStringKeys = false;
+                firstNonStringKey = k;
+                return false;
+            }
+        });
+
+        if (!allStringKeys)
+        {
+            Log.ErrorF("Cannot serialize non-string key '{}'", firstNonStringKey.ToString());
+            return map;
+        }
+
+        value.ForEachMapPair([&mapValue](const Reflection::GenericValue& k, const Reflection::GenericValue& v)
+        {
+            mapValue[k.AsString()] = castGenericToJson(v);
+            return true;
+        });
+
+        map["value"] = mapValue;
+        return map;
     }
 
     case Reflection::ValueType::Null:
@@ -947,7 +1003,7 @@ void Serializer::SerializeObject(GameObject* Object, bool IsRootNode)
         }
         else
         {
-            ser = castGenericToJson(Object, propName, value);
+            ser = castGenericToJson(value);
         }
 
         item[propName] = ser;
@@ -963,7 +1019,7 @@ void Serializer::SerializeObject(GameObject* Object, bool IsRootNode)
     Items.push_back(item);
 }
 
-void serializeEntity(const World& world, Id e, nlohmann::json& entities, nlohmann::json& components)
+void serializeEntity(const World& world, Id e, nlohmann::json& entities, nlohmann::json& components, bool isRoot)
 {
     entities.push_back(e);
 
@@ -981,29 +1037,30 @@ void serializeEntity(const World& world, Id e, nlohmann::json& entities, nlohman
             });
         }
     }
+
+    std::vector<Id> childOfQuery = { pair(Ec::ChildOf, e) };
+    world.query(childOfQuery, [&](Id child, const std::vector<World::ComponentData>&)
+    {
+        serializeEntity(world, child, entities, components, false);
+        return true;
+    });
 }
 
-std::string SceneFormat::serialize(const World& world, const std::vector<Id>& entities, const std::string& name)
+std::string SceneFormat::serialize(const World& world, const std::vector<Id>& entities, const std::string_view& name)
 {
     ZoneScoped;
 
     nlohmann::json json;
     json["SceneName"] = name;
 
-    nlohmann::json entities;
-    nlohmann::json components;
+    nlohmann::json jsonEntities;
+    nlohmann::json jsonComponents;
 
     for (Id e : entities)
-    {
-        serializeEntity(world, e, entities, components);
+        serializeEntity(world, e, jsonEntities, jsonComponents, true);
 
-        std::vector<Id> childOfQuery = { pair(Ec::ChildOf, e) };
-        world.query(childOfQuery, [](Id child, const std::vector<ComponentData>&)
-        {
-            serializeEntity(world, child, entities, components);
-            return true;
-        });
-    }
+    json["entities"] = jsonEntities;
+    json["components"] = jsonComponents;
 
     std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
     std::chrono::year_month_day ymd = std::chrono::floor<std::chrono::days>(now);
@@ -1012,13 +1069,16 @@ std::string SceneFormat::serialize(const World& world, const std::vector<Id>& en
                             + std::to_string((uint32_t)ymd.month()) + "-"
                             + std::to_string((int32_t)ymd.year());
 
-    std::string data = std::string("PHOENIXF\n")
-                            + "#Version 3.00\n"
-                            + "#Asset Scene\n"
-                            + "#Date " + dateStr + "\n"
-                            + "#SceneName " + SceneName + "\n"
-                            + "\n"
-                            + json.dump(2);
+    std::string data = std::format(
+        "PHOENIXF\n"
+        "#Version 3.00\n"
+        "#Asset Scene\n"
+        "#Date {}\n"
+        "#SceneName {}\n"
+        "\n"
+        "{}",
+        dateStr, name, json.dump(2)
+    );
 
     return data;
 }

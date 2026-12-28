@@ -233,9 +233,9 @@ const Reflection::StaticMethodMap& AssetServiceComponentManager::GetMethods()
             [](void*, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
                 const std::string& path = std::string(inputs[0].AsStringView());
-	            ObjectHandle loaded = ModelLoader(path, PHX_GAMEOBJECT_NULL_ID).Model;
+	            // ObjectHandle loaded = ModelLoader(path, PHX_GAMEOBJECT_NULL_ID).Model;
 
-                return { loaded->ToGenericValue() };
+                return { /* loaded->ToGenericValue() */ };
             }
         } },
 
@@ -247,10 +247,11 @@ const Reflection::StaticMethodMap& AssetServiceComponentManager::GetMethods()
                 bool readSuccess = true;
                 std::string contents = FileRW::ReadFile(inputs[0].AsString(), &readSuccess);
 
-                if (!readSuccess)
+                // if (!readSuccess)
                     return { Reflection::GenericValue::Null(), contents };
 
-                std::vector<ObjectHandle> objects = SceneFormat::Deserialize(contents, &readSuccess);
+                /*
+                std::vector<ObjectHandle> objects = SceneFormat::deserialize(contents, &readSuccess);
 
                 if (!readSuccess)
                     return { Reflection::GenericValue::Null(), SceneFormat::GetLastErrorString() };
@@ -262,6 +263,7 @@ const Reflection::StaticMethodMap& AssetServiceComponentManager::GetMethods()
                     returnArray.push_back(obj->ToGenericValue());
 
                 return { Reflection::GenericValue(returnArray), "" };
+                */
             }
         } },
 
@@ -273,6 +275,7 @@ const Reflection::StaticMethodMap& AssetServiceComponentManager::GetMethods()
                 std::vector<GameObject*> objects;
                 objects.reserve(inputs[0].Size);
 
+                /*
                 for (const Reflection::GenericValue& gv : inputs[0].AsArray())
                     objects.push_back(GameObjectManager::Get()->FromGenericValue(gv));
 
@@ -283,7 +286,7 @@ const Reflection::StaticMethodMap& AssetServiceComponentManager::GetMethods()
 
                 if (!writeSuccess)
                     return { false, error };
-                else
+                else */
                     return { true, "" };
             }
         } },

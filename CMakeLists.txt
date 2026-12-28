@@ -27,11 +27,6 @@ file(GLOB_RECURSE PHX_SRCS
 )
 
 add_executable(Phoenix ${PHX_SRCS})
-target_compile_features(Phoenix PUBLIC cxx_std_20)
-
-if (NOT MSVC)
-	target_compile_options(Phoenix PUBLIC -std=gnu++20)
-endif()
 
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" FILES ${PHX_SRCS})
 target_sources(Phoenix PRIVATE README.md phoenix.conf)

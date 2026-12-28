@@ -263,9 +263,6 @@ static void init(Engine* engine, const EngineInitConfig& InitConfig)
 
     const std::string mapFile = InitConfig.RootScene.value_or(engine->Config.value("RootScene", "scenes/root.world"));
 
-    bool worldLoadSuccess = true;
-    std::vector<ObjectHandle> roots;
-
     if (!InitConfig.ScriptTool)
     {
         bool fileRead = true;
@@ -274,14 +271,15 @@ static void init(Engine* engine, const EngineInitConfig& InitConfig)
         if (!fileRead)
             RAISE_RT("Failed to read root scene file '{}': {}", mapFile, fileContentsOrError);
 
-        roots = SceneFormat::Deserialize(fileContentsOrError, &worldLoadSuccess);
+        if (std::expected<std::vector<Id>, std::string> result = SceneFormat::deserialize(engine->world, fileContentsOrError);
+            !result
+        )
+            throw std::runtime_error(std::format("World '{}' failed to load: {}", mapFile, result.error()));
     }
     else
     {
         engine->Config["Entry"] = InitConfig.ScriptTool.value();
     }
-
-    PHX_ENSURE_MSG(worldLoadSuccess, "World failed to load: " + SceneFormat::GetLastErrorString());
 }
 
 static bool isBoolArgument(const char* v, const char* param)

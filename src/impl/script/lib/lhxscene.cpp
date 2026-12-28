@@ -23,14 +23,58 @@ static int scene_setCamera(lua_State* L)
 
 static int scene_serialize(lua_State* L)
 {
-    // TODO.
+    const World& world = luhx_checkworld(L, 1);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    std::string_view name = luhx_optstring(L, 3, "scene.serialize");
+
+    std::vector<Id> roots;
+    roots.reserve(lua_objlen(L, 2));
+
+    for (int iter = 0; (iter = lua_rawiter(L, 2, iter) != -1);)
+        roots.push_back(luhx_checkid(L, -1));
+
+    std::string ser = SceneFormat::serialize(world, roots, name);
+
+    memcpy(lua_newbuffer(L, ser.size()), ser.data(), ser.size());
     return 1;
 }
 
 static int scene_deserialize(lua_State* L)
 {
-    // TODO.
-    return 1;
+    World& world = luhx_checkworld(L, 1);
+    luaL_argcheck(L, lua_type(L, 2) == LUA_TBUFFER || lua_type(L, 2) == LUA_TSTRING, 2, "expected buffer or string");
+
+    std::string_view data;
+
+    if (lua_type(L, 2) == LUA_TBUFFER)
+    {
+        size_t len = 0;
+        char* bytes = (char*)lua_tobuffer(L, 2, &len);
+
+        data = { bytes, len };
+    }
+    else
+    {
+        assert(lua_type(L, 2) == LUA_TBUFFER);
+        data = luhx_checkstring(L, 2);
+    }
+
+    if (std::expected<std::vector<Id>, std::string> result = SceneFormat::deserialize(world, data))
+    {
+        lua_createtable(L, result->size(), 0);
+
+        for (int i = 0; i < (int)result->size(); i++)
+        {
+            luhx_pushid(L, result->at(i));
+            lua_rawseti(L, -2, i + 1);
+        }
+
+        return 1;
+    }
+    else
+    {
+        luaL_error(L, "%s", result.error().c_str());
+    }
 }
 
 static const luaL_Reg scene_funcs[] = {

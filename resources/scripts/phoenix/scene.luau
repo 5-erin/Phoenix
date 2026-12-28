@@ -7,9 +7,9 @@ type scene = {
     --- Retrieves the entity currently set as the main scene camera
     read camera: () -> ecs.Entity,
     --- Deserializes entities from serialized content
-    read deserialize: (data: buffer) -> { ecs.Entity },
+    read deserialize: (world: ecs.World, data: buffer | string) -> { ecs.Entity },
     --- Serializes the given set of entities
-    read serialize: (entities: { read ecs.Entity }) -> buffer,
+    read serialize: (world: ecs.World, entities: { read ecs.Entity }, sceneName: string?) -> buffer,
     --- Sets the main scene camera. If the new entity does not have both a `Transform` or `Camera` component, it will not be respected
     read setCamera: (camera: ecs.Entity) -> ()
 }

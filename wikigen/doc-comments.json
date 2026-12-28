@@ -2855,11 +2855,11 @@
           },
           "deserialize": {
             "Description": "Deserializes entities from serialized content",
-            "Type": "(data: buffer) -> { ecs.Entity }"
+            "Type": "(world: ecs.World, data: buffer | string) -> { ecs.Entity }"
           },
           "serialize": {
             "Description": "Serializes the given set of entities",
-            "Type": "(entities: { read ecs.Entity }) -> buffer"
+            "Type": "(world: ecs.World, entities: { read ecs.Entity }, sceneName: string?) -> buffer"
           },
           "setCamera": {
             "Description": "Sets the main scene camera. If the new entity does not have both a `Transform` or `Camera` component, it will not be respected",

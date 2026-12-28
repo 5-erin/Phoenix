@@ -5,6 +5,103 @@
 // Also in `ScriptEngine.cpp`!!
 #define JSON_ENCODED_DATA_TAG "__HX_EncodedData"
 
+
+static glm::vec2 getVector2FromJson(const nlohmann::json& Json)
+{
+    glm::vec2 Vec2;
+
+    try
+    {
+        Vec2 = glm::vec2(
+            Json[0],
+            Json[1]
+        );
+    }
+    catch (const nlohmann::json::type_error& TErr)
+    {
+        Log.WarningF(
+            "Could not read Vector2: {}",
+            TErr.what()
+        );
+    }
+
+    return Vec2;
+}
+
+static glm::vec3 getVector3FromJson(const nlohmann::json& Json)
+{
+    glm::vec3 Vec3;
+
+    try
+    {
+        Vec3 = glm::vec3(
+            Json[0],
+            Json[1],
+            Json[2]
+        );
+    }
+    catch (const nlohmann::json::type_error& TErr)
+    {
+        Log.WarningF(
+            "Could not read Vector3: {}",
+            TErr.what()
+        );
+    }
+
+    return Vec3;
+}
+
+static Color getColorFromJson(const nlohmann::json& Json)
+{
+    Color col;
+
+    try
+    {
+        col = Color(
+            Json[0],
+            Json[1],
+            Json[2]
+        );
+    }
+    catch (const nlohmann::json::type_error& TErr)
+    {
+        Log.WarningF(
+            "Could not read Color: {}",
+            TErr.what()
+        );
+    }
+
+    return col;
+}
+
+static glm::mat4 getMatrixFromJson(const nlohmann::json& Json)
+{
+    glm::mat4 mat;
+
+    try
+    {
+        // 01/09/2024:
+        // not even explicitly saying they're `float`s with
+        // "<4, 4, float>" will get GLM to cast them :pensive:
+        // like bro they'll listen to you if you tell them
+        // don't be angry at them they don't even know what you want them to do
+        // :,(
+
+        for (int col = 0; col < 4; col++)
+            for (int row = 0; row < 4; row++)
+                mat[col][row] = float(Json[col][row]);
+    }
+    catch (const nlohmann::json::type_error& TErr)
+    {
+        Log.WarningF(
+            "Could not read Matrix: {}",
+            TErr.what()
+        );
+    }
+
+    return mat;
+}
+
 Reflection::GenericValue JsonToGeneric(const nlohmann::json& v)
 {
     switch (v.type())
@@ -37,6 +134,24 @@ Reflection::GenericValue JsonToGeneric(const nlohmann::json& v)
     }
     case nlohmann::json::value_t::object:
     {
+        if (const auto& it = v.find("type"); it != v.end() && v.find("value") != v.end())
+        {
+            const auto& value = v.at("value");
+
+            if (it.value() == "Color")
+                return getColorFromJson(value);
+            else if (it.value() == "Vector2")
+                return getVector2FromJson(value);
+            else if (it.value() == "Vector3")
+                return getVector3FromJson(value);
+            else if (it.value() == "Matrix")
+                return getMatrixFromJson(value);
+            else if (it.value() == "Map")
+                return JsonToGeneric(value);
+
+            // Fallthrough.
+        }
+
         std::vector<Reflection::GenericValue> arr;
 
         for (auto it = v.begin(); it != v.end(); ++it)

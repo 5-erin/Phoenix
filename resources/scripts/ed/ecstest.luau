@@ -100,6 +100,9 @@ local winScreen = world:entity()
 local winMesh = world:set(winScreen, ecs.Mesh, makeMesh{ material = "heretics-defeated" })
 world:set(winScreen, ecs.Transform, Matrix.identity)
 
+local ser = scene.serialize(world, { childA })
+print(buffer.tostring(ser))
+
 history.start()
 
 print("")
