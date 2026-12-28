@@ -169,37 +169,23 @@ void ComponentRecordBase::setData(uint64_t index, const Reflection::GenericValue
     });
 }
 
+LuauComponentRecord::LuauComponentRecord(lua_State* owner)
+    : owner(owner)
+{
+    kind = RecordKind::Luau;
+}
+
 Reflection::GenericValue LuauComponentRecord::getData(uint64_t index)
 {
-    if (owner)
-    {
-        Reflection::GenericValue gv;
-        gv.as.luauRef = { .L = owner, .ref = data[index] };
-        gv.Type = Reflection::ValueType::LuauRef;
+    Reflection::GenericValue gv;
+    gv.as.luauRef = { .L = owner, .ref = data[index] };
+    gv.Type = Reflection::ValueType::LuauRef;
 
-        return gv;
-    }
-    else
-    {
-        return Reflection::GenericValue::Null();
-    }
+    return gv;
 }
 
 void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
 {
-    if (!owner)
-    {
-        if (value.Type == Reflection::ValueType::LuauRef)
-        {
-            owner = value.as.luauRef.L;
-        }
-        else
-        {
-            Log.Warning("Uh oh, discarding `::setData` because we don't have a VM owning us!");
-            return;
-        }
-    }
-
     int prev = data[index];
 
     ScriptEngine::PushGenericValue(owner, value);
@@ -231,9 +217,10 @@ struct TagComponentRecord : ComponentRecordBase
     }
 };
 
-void World::initialize()
+void World::initialize(lua_State* owner)
 {
     assert(predicates.size() == 0 && "World::initialize called multiple times!");
+    this->owner = owner;
 
     NameComponentRecord* ncr = new NameComponentRecord(*this);
 
@@ -257,6 +244,9 @@ void World::initialize()
     {
         ComponentData cName = add(c, name);
         ncr->data[cName.index] = EcNames[c];
+
+        // We do this in `NameComponentRecord::setData` as well.
+        named[std::string(EcNames[c])] = c;
     }
 
     assert(wildcard == Ec::Wildcard);
@@ -334,7 +324,7 @@ static World::ComponentData addPair(World& world, Id e, Id pair)
     }
     else
     {
-        cr = new LuauComponentRecord;
+        cr = new LuauComponentRecord(world.owner);
         world.predicates[pair] = cr;
     }
 
@@ -493,29 +483,31 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
     return e > entityCount;
 }
 
-World World::snapshot() const
+World* World::clone() const
 {
-    World then;
-    then.initialize();
+    World* then = new World;
+    then->initialize(owner);
 
     for (auto [ c, cr ] : predicates)
     {
         // TODO: Maybe built-in components can live separately?
         if (c > Ec::count)
         {
-            assert(then.predicates.find(c) == then.predicates.end());
+            assert(then->predicates.find(c) == then->predicates.end());
 
             if (cr->kind == RecordKind::Luau)
             {
-                LuauComponentRecord* lcr = new LuauComponentRecord;
-                lcr->owner = ((LuauComponentRecord*)cr)->owner;
-                then.predicates[c] = lcr;
+                LuauComponentRecord* lcr = new LuauComponentRecord(owner);
+                then->predicates[c] = lcr;
+                then->entityCount++;
             }
             else
             {
                 assert(cr->kind == RecordKind::Tag);
+
                 TagComponentRecord* tcr = new TagComponentRecord;
-                then.predicates[c] =  tcr;
+                then->predicates[c] =  tcr;
+                then->entityCount++;
             }
         }
     }
@@ -525,10 +517,16 @@ World World::snapshot() const
         for (auto [ c, cr ] : predicates)
         {
             if (std::optional<uint64_t> index = cr->findIndex(e))
-                then.add(e, c).cr->setData(index.value(), cr->stow(index.value()));
+            {
+                World::ComponentData cd = then->add(e, c);
+                cd.cr->setData(cd.index, cr->stow(index.value())); // TODO: Indexes ending up different?
+            }
         }
     }
 
-    then.entityCount = entityCount;
+    // TODO.
+    // assert(then->predicates.size() == predicates.size());
+    // assert(then->entityCount == entityCount);
+    then->entityCount = entityCount;
     return then;
 }

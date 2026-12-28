@@ -30,11 +30,11 @@ History& History::Get()
 void History::start()
 {
     if (started)
-        previous.shutdown();
+        previous->shutdown();
     else
         started = true;
 
-    previous = world.snapshot();
+    previous = world.clone();
 }
 
 void History::clear()
@@ -60,7 +60,7 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
         {
             if (std::optional<uint64_t> index = cr->findIndex(e))
             {
-                ComponentRecordBase* pcr = previous.predicates.at(c);
+                ComponentRecordBase* pcr = previous->predicates.at(c);
 
                 Reflection::GenericValue previous = pcr->stow(index.value());
                 Reflection::GenericValue next = cr->stow(index.value());

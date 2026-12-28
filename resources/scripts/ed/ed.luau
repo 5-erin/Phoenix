@@ -11,6 +11,7 @@ local engine = require("@phoenix/engine")
 local window = require("@phoenix/window")
 local input = require("@phoenix/input")
 local scene = require("@phoenix/scene")
+local world = require("@phoenix/world")
 local json = require("@phoenix/json")
 local log = require("@phoenix/log")
 local xfs = require("@phoenix/fs")
@@ -109,7 +110,7 @@ local function onError(err)
     window.showMessage("Editor error", errorMessage, "ok", "error")
 
     if State.Project.DataModel then
-        local ser = scene.serialize({ State.Project.DataModel })
+        local ser = scene.serialize(world, { State.Project.DataModel })
 
         local s, e = pcall(xfs.write, "scenes/autosave.world", ser, true)
 

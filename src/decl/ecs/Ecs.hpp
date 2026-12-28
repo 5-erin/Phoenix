@@ -44,6 +44,8 @@ enum class RecordKind : uint8_t
     Tag,
 };
 
+struct World;
+
 struct ComponentRecordBase
 {
     virtual ~ComponentRecordBase() = default;
@@ -82,26 +84,25 @@ struct ComponentRecord : public ComponentRecordBase
 
 struct LuauComponentRecord : ComponentRecordBase
 {
-    LuauComponentRecord()
-    {
-        kind = RecordKind::Luau;
-    }
+    LuauComponentRecord(lua_State* owner);
 
     void insertData() override
     {
-        data.push_back(0);
+        data.push_back(0); // `LUA_REFNIL`.
     }
 
     Reflection::GenericValue getData(uint64_t index) override;
     void setData(uint64_t index, const Reflection::GenericValue& value) override;
 
-    struct lua_State* owner = nullptr;
+    lua_State* owner = nullptr;
     std::vector<int> data;
 };
 
+struct lua_State;
+
 struct World
 {
-    void initialize();
+    void initialize(lua_State* owner);
     void shutdown();
 
     Id entity();
@@ -127,9 +128,10 @@ struct World
         Id start = 0
     ) const;
 
-    World snapshot() const;
+    World* clone() const;
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
     std::unordered_map<std::string, Id> named;
     uint64_t entityCount = 0;
+    lua_State* owner = nullptr;
 };

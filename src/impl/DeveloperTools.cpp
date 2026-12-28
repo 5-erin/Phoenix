@@ -3114,18 +3114,30 @@ static void renderExplorer()
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("Explorer_DragGameObject"))
         {
             // History::ScopedAction action = { "DragAndDropObject" };
-            uint32_t child = *(uint32_t*)payload->Data;
+            Id* objects = (Id*)payload->Data;
+            int count = payload->DataSize / sizeof(Id);
 
             try
             {
-                if (GameObject* dragging = GameObjectManager::Get()->FindById(child))
+                Selections.clear();
+
+                for (int index = 0; index < count; index++)
                 {
-                    dragging->SetParent(ExplorerRoot);
-                    if (!ImGui::IsKeyDown(ImGuiKey_LeftShift))
+                    Id dragging = objects[index];
+
+                    if (std::optional<Id> parent = world.parentOf(dragging))
+                    {
+                        world.remove(dragging, pair(Ec::ChildOf, *parent));
+
+                        if (!ImGui::IsKeyDown(ImGuiKey_LeftShift))
+                        {
                             ExplorerShouldSeekToCurrentSelection = true;
+                            ExplorerShouldSeekToCurrentSelection_Frame = true;
+                        }
+
+                        Selections.emplace_back(dragging);
+                    }
                 }
-                else
-                    setErrorMessage("Object was deleted");
             }
             catch (const std::runtime_error& e)
             {
@@ -4272,27 +4284,28 @@ static void renderProperties()
                 if (cr->kind == RecordKind::Luau)
                 {
                     LuauComponentRecord* lcr = (LuauComponentRecord*)cr;
+                    int& ref = lcr->data[*index];
 
-                    if (lcr->owner)
+                    if (ref != LUA_REFNIL)
                     {
                         ImGui::SameLine();
+                        lua_State* owner = lcr->owner;
 
-                        lua_pushliteral(lcr->owner, "");
-                        lua_getref(lcr->owner, lcr->data[index.value()]);
+                        lua_pushliteral(owner, "");
+                        lua_getref(owner, ref);
 
-                        if (debugVariable(lcr->owner, true, false))
+                        if (debugVariable(owner, true, false))
                         {
-                            lua_unref(lcr->owner, lcr->data[index.value()]);
+                            lua_unref(owner, ref);
 
-                            int ref = lua_ref(lcr->owner, -1);
-                            lua_rawseti(lcr->owner, LUA_REGISTRYINDEX, ref);
-                            lcr->data[index.value()] = ref;
+                            int newRef = lua_ref(owner, -1);
+                            lua_rawseti(owner, LUA_REGISTRYINDEX, newRef);
+                            ref = newRef;
 
                             history.noteChanged(std::format("Edit {}", name), { e });
                         }
 
-                        lua_pop(lcr->owner, 2);
-                        ImGui::Separator();
+                        lua_pop(owner, 2);
                     }
                 }
                 else if (cr->kind == RecordKind::Normal)
@@ -6029,6 +6042,7 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
             ImGui::TreePop();
         }
 
+        ImGui::Separator();
         break;
     }
 
@@ -6071,6 +6085,8 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
     {
         const char* name = lua_getlightuserdataname(L, lua_lightuserdatatag(L, -1));
         ImGui::Text("%s: %s", varname.c_str(), name ? name : "(light userdata)");
+
+        ImGui::Separator();
         break;
     }
 
@@ -6226,6 +6242,7 @@ static bool debugVariable(lua_State* L, bool CanEdit, bool withName)
             ImGui::TextUnformatted(valueString.c_str());
         }
 
+        ImGui::Separator();
         ImGui::PopID();
     }
     }

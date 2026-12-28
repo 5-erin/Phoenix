@@ -1663,12 +1663,9 @@ static void* l_alloc(void*, void* ptr, size_t, size_t nsize)
 
 static void pushComponentData(lua_State* L, const World::ComponentData& cd)
 {
-    if (LuauComponentRecord* lcr = (LuauComponentRecord*)cd.cr; cd.cr->kind == RecordKind::Luau && (!lcr->owner || lcr->owner == lua_mainthread(L)))
+    if (LuauComponentRecord* lcr = (LuauComponentRecord*)cd.cr; cd.cr->kind == RecordKind::Luau && (lua_mainthread(lcr->owner) == lua_mainthread(L)))
     {
         lua_getref(L, lcr->data[cd.index]);
-
-        if (!lcr->owner)
-            lcr->owner = lua_mainthread(L);
     }
     else
     {
@@ -1713,9 +1710,7 @@ static int world_entity(lua_State* L)
 static int world_component(lua_State* L)
 {
     World& world = luhx_checkworld(L, 1);
-
-    LuauComponentRecord* lcr = new LuauComponentRecord;
-    lcr->owner = lua_mainthread(L);
+    LuauComponentRecord* lcr = new LuauComponentRecord(world.owner);
 
     luhx_pushid(L, world.component(lcr));
     return 1;
@@ -1792,11 +1787,8 @@ static int world_set(lua_State* L)
         // We want Luau to be the source-of-truth for Luau component data.
         // If we let other threads change it, then the data stops being related.
         // (e.g. in the case of table data)
-        if (lcr->owner && lcr->owner != lua_mainthread(L))
+        if (lua_mainthread(lcr->owner) != lua_mainthread(L))
             luaL_error(L, "Luau component data cannot be modified outside of the VM it was created in");
-
-        if (!lcr->owner)
-            lcr->owner = lua_mainthread(L);
 
         int ref = lua_ref(L, 4);
 
@@ -1920,6 +1912,15 @@ static int world_query(lua_State* L)
     return 1;
 }
 
+static int world_clone(lua_State* L)
+{
+    const World& world = luhx_checkworld(L, 1);
+    World* clone = world.clone(); // TODO.
+
+    luhx_pushworld(L, *clone);
+    return 1;
+}
+
 static const luaL_Reg world_funcs[] = {
     { "entity", world_entity },
     { "component", world_component },
@@ -1936,6 +1937,7 @@ static const luaL_Reg world_funcs[] = {
     { "parentOf", world_parentOf },
     { "childrenOf", world_childrenOf },
     { "query", world_query },
+    { "clone", world_clone },
     { nullptr, nullptr }
 };
 

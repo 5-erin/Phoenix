@@ -16,5 +16,6 @@ void NameComponentRecord::setData(uint64_t index, const Reflection::GenericValue
     std::string name = value.AsString();
 
     data[index] = name;
+    // We do this in `World::initialize` as well.
     world.named[name] = dense[index];
 }

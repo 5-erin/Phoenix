@@ -89,6 +89,7 @@ void luhx_pushinputevent(lua_State*, const InputEvent&);
 
 struct World;
 World& luhx_checkworld(lua_State* L, int idx);
+void luhx_pushworld(lua_State* L, World& world);
 
 using Id = uint64_t;
 Id luhx_checkid(lua_State* L, int idx);

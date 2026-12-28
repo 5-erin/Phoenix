@@ -70,6 +70,12 @@ World& luhx_checkworld(lua_State* L, int idx)
     return **(World**)luaL_checkudatatagged(L, idx, UserdataTag::World);
 }
 
+void luhx_pushworld(lua_State* L, World& world)
+{
+    World** p = (World**)lua_newuserdatataggedwithmetatable(L, sizeof(World*), UserdataTag::World);
+    *p = &world;
+}
+
 Id luhx_checkid(lua_State* L, int idx)
 {
     if (lua_lightuserdatatag(L, idx) != LightUserdataTag::Id)
@@ -94,27 +100,20 @@ void luhx_pushcomponent(lua_State* L, ComponentRecordBase* cr, uint64_t index)
     {
         const LuauComponentRecord* lcr = (const LuauComponentRecord*)cr;
 
-        if (lcr->owner)
+        int ref = lcr->data[index];
+
+        if (lua_mainthread(lcr->owner) == lua_mainthread(L))
         {
-            int ref = lcr->data[index];
-
-            if (lua_mainthread(lcr->owner) == lua_mainthread(L))
-            {
-                lua_getref(L, ref);
-            }
-            else
-            {
-                lua_getref(lcr->owner, ref);
-
-                Reflection::GenericValue v = ScriptEngine::ToGeneric(lcr->owner, -1);
-                lua_pop(lcr->owner, 1);
-
-                ScriptEngine::PushGenericValue(L, v);
-            }
+            lua_getref(L, ref);
         }
         else
         {
-            lua_pushnil(L);
+            lua_getref(lcr->owner, ref);
+
+            Reflection::GenericValue v = ScriptEngine::ToGeneric(lcr->owner, -1);
+            lua_pop(lcr->owner, 1);
+
+            ScriptEngine::PushGenericValue(L, v);
         }
     }
     else

@@ -86,6 +86,9 @@ export type World = {
         & (<A, B, C>(World, A, B, C) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>>)
         & (<A, B, C, D>(World, A, B, C, D) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>, phantom<D>>)
         & (<A, B, C, D, E>(World, A, B, C, D, E) -> QueryIterator<phantom<A>, phantom<B>, phantom<C>, phantom<D>, phantom<E>>),
+
+    --- Produces an identical copy of this world.
+    read clone: (self: World) -> World,
 }
 
 export type Mesh = {

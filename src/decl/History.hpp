@@ -34,7 +34,7 @@ static History& Get();
     void redo();
 
     World& world;
-    World previous;
+    World* previous = nullptr;
 
     struct Change
     {

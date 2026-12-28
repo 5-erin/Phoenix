@@ -423,7 +423,8 @@ void Engine::Initialize(int ThreadCount, bool Headless)
     MeshProviderInstance.Initialize(IsHeadlessMode);
     soundManager.initialize(IsHeadlessMode);
 
-    world.initialize();
+    ScriptManager.Initialize();
+    world.initialize(ScriptManager.VMs.at(ROOT_LVM_NAME)->MainThread);
 
     if (!PHX_HEADLESS_BUILD && !IsHeadlessMode)
     {
@@ -1276,15 +1277,8 @@ void Engine::Start()
 
     Log.Info("Final initializations...");
 
-    ScriptManager.Initialize(); // can only do this after world is loaded
-    ScriptManager.run(Config.value("Entry", "scripts/main.luau"), ROOT_LVM_NAME);
+    ScriptManager.run(Config.value("Entry", "scripts/main.luau"), ROOT_LVM_NAME); // can only do this after world is loaded
     ComponentManagers.Sound.IsHeadless = IsHeadlessMode;
-
-    for (auto [ _, cr ] : world.predicates)
-    {
-        if (cr->kind == RecordKind::Luau)
-            ((LuauComponentRecord*)cr)->owner = ScriptManager.VMs.at(ROOT_LVM_NAME)->MainThread;
-    }
 
     double RunningTime = GetRunningTime();
     double LastFrame = RunningTime;

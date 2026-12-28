@@ -29,6 +29,19 @@ local function makeMesh(base: Partial<ecs.Mesh>): ecs.Mesh
 end
 
 local Likes = world:component()
+local Eats = world:component<<{ amount: number }>>()
+local Apples = world:entity()
+
+local alice = world:entity()
+local bob = world:entity()
+
+world:set(alice, ecs.pair(Eats, Apples), { amount = 10 })
+world:set(bob, ecs.pair(Eats, Apples))
+
+world:set(Eats, ecs.Name, "Eats")
+world:set(Apples, ecs.Name, "Apples")
+world:set(alice, ecs.Name, "alice")
+world:set(bob, ecs.Name, "bob")
 
 local Health = world:component<<{ current: number, read max: number }>>()
 local Strength = world:component<<number>>()
