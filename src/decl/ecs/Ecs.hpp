@@ -114,18 +114,18 @@ struct World
     ComponentData add(Id e, Id c);
     void remove(Id e, Id c);
 
-    std::optional<ComponentData> find(Id e, Id c);
-    std::optional<Id> targetOf(Id e, Id relation, uint64_t index = 0);
-    std::optional<Id> sourceOf(Id relationship, uint64_t index = 0);
-    std::optional<Id> parentOf(Id e);
-    std::optional<Id> childOf(Id e, uint64_t index = 0);
+    std::optional<ComponentData> find(Id e, Id c) const;
+    std::optional<Id> targetOf(Id e, Id relation, uint64_t index = 0) const;
+    std::optional<Id> sourceOf(Id relationship, uint64_t index = 0) const;
+    std::optional<Id> parentOf(Id e) const;
+    std::optional<Id> childOf(Id e, uint64_t index = 0) const;
     bool query(
         const std::span<const Id>& predicates,
         const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing,
         Id start = 0
-    );
+    ) const;
 
-    World snapshot();
+    World snapshot() const;
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
     uint64_t entityCount = 0;

@@ -20,15 +20,16 @@
 
 #include "ecs/BuiltinComponents.hpp"
 #include "geometry/DecomposeTRS.hpp"
+#include "ecs/RigidBody.hpp"
 #include "ecs/Transform.hpp"
+#include "ecs/Light.hpp"
+#include "ecs/Mesh.hpp"
 #include "Engine.hpp"
 
 #define SF_WARN(err, ...) Log.WarningF( \
     "Deserialization warning: " err,    \
     __VA_ARGS__                         \
 )                                       \
-
-static thread_local std::string errorString = "No error";
 
 static glm::vec2 getVector2FromJson(const nlohmann::json& Json)
 {
@@ -141,9 +142,9 @@ static float getVersion(const std::string& MapFileContents)
     return version;
 }
 
-static std::vector<ObjectHandle> loadSceneVersion1(
-    const std::string& Contents,
-    bool* SuccessPtr
+static std::expected<std::vector<Id>, std::string> loadSceneVersion1(
+    World& world,
+    const std::string& data
 )
 {
     ZoneScoped;
@@ -153,18 +154,14 @@ static std::vector<ObjectHandle> loadSceneVersion1(
     try
     {
         ZoneScopedN("ParseJson");
-        JsonData = nlohmann::json::parse(Contents);
+        JsonData = nlohmann::json::parse(data);
     }
     catch (const nlohmann::json::parse_error& e)
     {
-        errorString = std::format(
+        return std::unexpected(std::format(
             "JSON Parsing error: {}",
             e.what()
-        );
-
-        *SuccessPtr = false;
-
-        return {};
+        ));
     }
 
     std::string sceneName = JsonData.value("SceneName", "<UNNAMED SCENE>");
@@ -173,8 +170,8 @@ static std::vector<ObjectHandle> loadSceneVersion1(
     const nlohmann::json& ModelsNode = JsonData.value("props", nlohmann::json{});
     const nlohmann::json& LightsNode = JsonData["lights"];
 
-    std::vector<ObjectHandle> Objects;
-    Objects.reserve(PartsNode.size() + ModelsNode.size() + LightsNode.size());
+    std::vector<Id> entities;
+    entities.reserve(PartsNode.size() + ModelsNode.size() + LightsNode.size());
 
     for (uint32_t Index = 0; Index < ModelsNode.size(); Index++)
     {
@@ -204,7 +201,7 @@ static std::vector<ObjectHandle> loadSceneVersion1(
 
         std::string modelName = PropObject.value("name", "<UN-NAMED>");
         Loader.Model->Name = modelName;
-        Objects.push_back(Loader.Model);
+        entities.push_back(Loader.Model);
 
         for (const ObjectHandle& obj : Loader.Model->GetDescendants())
         {
@@ -242,13 +239,19 @@ static std::vector<ObjectHandle> loadSceneVersion1(
     {
         const nlohmann::json& Object = PartsNode[Index];
 
-        ObjectHandle NewObject = GameObjectManager::s_Create("Mesh");
-        Objects.push_back(NewObject);
+        Id e = world.entity();
+        World::ComponentData mcd = world.add(e, Ec::Mesh);
+        World::ComponentData tcd = world.add(e, Ec::Transform);
+        World::ComponentData rcd = world.add(e, Ec::RigidBody);
+        entities.push_back(e);
 
-        EcTransform* ct = NewObject->FindComponent<EcTransform>();
-        EcMesh* cm = NewObject->FindComponent<EcMesh>();
+        MeshComponent& mesh = ((MeshComponentRecord*)mcd.cr)->data[mcd.index];
 
-        NewObject->Name = Object.value("name", NewObject->Name);
+        if (const auto& it = Object.find("name"); it != Object.end())
+        {
+            World::ComponentData ncd = world.add(e, Ec::Name);
+            ncd.cr->setData(ncd.index, (std::string)it.value());
+        }
 
         glm::vec3 Position = getVector3FromJson(Object["position"]);
         glm::vec3 Orientation{};
@@ -265,47 +268,46 @@ static std::vector<ObjectHandle> loadSceneVersion1(
             */
         }
 
-        ct->Transform = glm::translate(ct->Transform, (glm::vec3)Position);
+        glm::mat4 trans = glm::mat4(1.f);
+        trans = glm::scale(trans, getVector3FromJson(Object["size"]));
+        trans = glm::translate(trans, (glm::vec3)Position);
 
         // YXZ Rotation order
-        ct->Transform = glm::rotate(
-            ct->Transform,
+        trans = glm::rotate(
+            trans,
             glm::radians(Orientation.y),
             glm::vec3(0.f, 1.f, 0.f)
         );
-        ct->Transform = glm::rotate(
-            ct->Transform,
+        trans = glm::rotate(
+            trans,
             glm::radians(Orientation.x),
             glm::vec3(1.f, 0.f, 0.f)
         );
-        ct->Transform = glm::rotate(
-            ct->Transform,
+        trans = glm::rotate(
+            trans,
             glm::radians(Orientation.z),
             glm::vec3(0.f, 0.f, 1.f)
         );
 
-        if (Object.find("color") != Object.end())
-            cm->Tint = getColorFromJson(Object["color"]);
+        tcd.cr->setData(tcd.index, trans);
 
-        ct->SetWorldSize(getVector3FromJson(Object["size"]));
+        if (Object.find("color") != Object.end())
+            mesh.tint = getColorFromJson(Object["color"]);
 
         if (Object.find("material") != Object.end())
         {
-            uint32_t MeshMaterial = mtlManager->LoadFromPath(std::string(Object["material"]));
-
-            cm->MaterialId = MeshMaterial;
-
+            std::string material = (std::string)Object["material"];
+            uint32_t MeshMaterial = mtlManager->LoadFromPath(material);
+            mesh.materialId = MeshMaterial;
+            mesh.material = material;
         }
         else if (Object.find("textures") != Object.end())
         {
 
         }
 
-        if (!NewObject->FindComponent<EcRigidBody>())
-            NewObject->AddComponent(EntityComponent::RigidBody);
-
-        EcRigidBody* crb = NewObject->FindComponent<EcRigidBody>();
-        crb->PhysicsDynamics = Object.value("computePhysics", 0) == 1 ? true : false;
+        RigidBodyComponent& rigid = ((RigidBodyComponentRecord*)rcd.cr)->data[rcd.index];
+        rigid.dynamics = Object.value("computePhysics", 0) == 1 ? true : false;
     }
 
     for (uint32_t LightIndex = 0; LightIndex < LightsNode.size(); LightIndex++)
@@ -314,33 +316,33 @@ static std::vector<ObjectHandle> loadSceneVersion1(
 
         std::string LightType = LightObject["type"];
 
-        ObjectHandle Object = GameObjectManager::s_Create(LightType);
-        Objects.push_back(Object);
+        Id e = world.entity();
+        entities.push_back(e);
 
-        if (LightType != "DirectionalLight")
-        {
-            EcTransform* ct = Object->FindComponent<EcTransform>();
-
-            ct->Transform = glm::translate(
-                glm::mat4(1.f),
-                (glm::vec3)getVector3FromJson(LightObject["position"])
-            );
-        }
-        else
-        {
-            Object->FindComponent<EcDirectionalLight>()->Direction = getVector3FromJson(LightObject["position"]);
-        }
-
-        //Light->LightColor = GetColorFromJson(LightObject["color"]);
+        glm::vec3 position = getVector3FromJson(LightObject["position"]);
 
         if (LightType == "PointLight")
         {
-            EcPointLight* Pointlight = Object->FindComponent<EcPointLight>();
-            Pointlight->Range = LightObject["range"];
+            World::ComponentData plcd = world.add(e, Ec::PointLight);
+            World::ComponentData trcd = world.add(e, Ec::Transform);
+
+            PointLightComponent& Pointlight = ((PointLightComponentRecord*)plcd.cr)->data[plcd.index];
+            Pointlight.color = getColorFromJson(LightObject["color"]);
+            Pointlight.brightness = LightObject["range"];
+
+            glm::mat4& trans = ((TransformComponentRecord*)trcd.cr)->data[trcd.index];
+            trans = glm::translate(glm::mat4(1.f), position);
+        }
+        else if (LightType == "DirectionalLight")
+        {
+            World::ComponentData dlcd = world.add(e, Ec::DirectionalLight);
+            DirectionalLightComponent& directional = ((DirectionalLightComponentRecord*)dlcd.cr)->data[dlcd.index];
+
+            directional.direction = position;
         }
     }
 
-    return Objects;
+    return entities;
 }
 
 // For Versions < 2.12, certain components would automatically add other components
@@ -489,7 +491,7 @@ static Reflection::GenericValue castJsonToGeneric(const std::string_view& propNa
 }
 
 // kill with fire
-static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, float Version, bool* Success)
+static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& world, const std::string& Contents, float Version)
 {
     ZoneScoped;
     nlohmann::json jsonData;
@@ -501,31 +503,22 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
     }
     catch (const nlohmann::json::parse_error& e)
     {
-        errorString = std::format(
+        return std::unexpected(std::format(
             "V2 - JSON Parsing error: {}",
             e.what()
-        );
-
-        *Success = false;
-
-        return {};
+        ));
     }
 
     std::string sceneName = jsonData.value("SceneName", "<UNNAMED SCENE>");
 
     if (jsonData.find("GameObjects") == jsonData.end())
     {
-        errorString = std::format(
+        return std::unexpected(std::format(
             "The `GameObjects` key is not present in scene '{}'",
             sceneName
-        );
-
-        *Success = false;
-
-        return {};
+        ));
     }
 
-    World& world = Engine::Get()->world;
     const nlohmann::json& gameObjectsNode = jsonData["GameObjects"];
 
     std::unordered_map<uint32_t, Id> sceneIdToEntityId;
@@ -692,7 +685,7 @@ static std::vector<ObjectHandle> loadSceneVersion2(const std::string& Contents, 
     return {};
 }
 
-static std::vector<Id> loadSceneVersion3(const std::string& contents, float version, bool* success)
+static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& world, const std::string& data, float version)
 {
     ZoneScoped;
     nlohmann::json json;
@@ -700,27 +693,29 @@ static std::vector<Id> loadSceneVersion3(const std::string& contents, float vers
     try
     {
         ZoneScopedN("ParseJson");
-        json = nlohmann::json::parse(contents);
+        json = nlohmann::json::parse(data);
     }
     catch (const nlohmann::json::parse_error& e)
     {
-        errorString = std::format(
+        return std::unexpected(std::format(
             "V3 - JSON parsing error: {}",
             e.what()
-        );
-
-        *success = false;
-        return {};
+        ));
     }
 
-    World& world = Engine::Get()->world;
     std::unordered_map<uint64_t, Id> sceneToReal;
+    std::vector<Id> roots;
 
     const nlohmann::json& entities = json.value("entities", nlohmann::json::array());
     const nlohmann::json& components = json.value("components", nlohmann::json::array());
 
     for (uint64_t i = 0; i < entities.size(); i++)
-        sceneToReal[(uint64_t)entities[i]] = world.entity();
+    {
+        Id e = world.entity();
+
+        sceneToReal[(uint64_t)entities[i]] = e;
+        roots.push_back(e);
+    }
 
     for (uint64_t i = 0; i < components.size(); i++)
     {
@@ -733,7 +728,7 @@ static std::vector<Id> loadSceneVersion3(const std::string& contents, float vers
 
         for (Id ci = Ec::start; ci < Ec::count; ci++)
         {
-            if (EcNames[ci].data() + strlen("phoenix.") == name)
+            if (EcNames[ci].data() == name)
             {
                 c = ci;
                 break;
@@ -744,76 +739,66 @@ static std::vector<Id> loadSceneVersion3(const std::string& contents, float vers
         {
             World::ComponentData cd = world.add(e, c);
 
-            const Reflection::GenericValue value = JsonToGeneric(component.at("value"));
-            cd.cr->setData(cd.index, value);
+            if (const auto& it = component.find("value"); it != component.end())
+            {
+                const Reflection::GenericValue value = JsonToGeneric(it.value());
+                cd.cr->setData(cd.index, value);
+            }
+
+            if (c == Ec::ChildOf)
+            {
+                if (const auto& it = std::find(roots.begin(), roots.end(), e); it != roots.end())
+                    roots.erase(it);
+            }
         }
         else
+        {
             SF_WARN("Invalid component '{}'", name);
+        }
     }
 
-    return {};
+    return roots;
 }
 
-std::vector<ObjectHandle> SceneFormat::Deserialize(
-    const std::string& Contents,
-    bool* SuccessPtr
+std::expected<std::vector<Id>, std::string> SceneFormat::deserialize(
+    Word& world,
+    const std::string& data,
 )
 {
     ZoneScoped;
 
-    float version = getVersion(Contents);
-    size_t jsonStartLoc = Contents.find_first_of("{");
+    float version = getVersion(data);
+    size_t jsonStartLoc = data.find_first_of("{");
 
     if (jsonStartLoc == std::string::npos)
     {
-        errorString = std::format(
+        return std::unexpected(std::format(
             "Unable to find JSON section of file. Format version retrieved was {}",
             version
-        );
-        *SuccessPtr = false;
-
-        return {};
+        ));
     }
 
-    std::string jsonFileContents = Contents.substr(jsonStartLoc);
-    std::vector<ObjectHandle> objects;
+    std::string jsonFileContents = data.substr(jsonStartLoc);
+    std::expected<std::vector<ObjectHandle>, std::string> result;
 
     if (version >= 1.f && version < 2.f)
-        objects = loadSceneVersion1(jsonFileContents, SuccessPtr);
+        result = loadSceneVersion1(jsonFileContents);
     else if (version >= 2.f && version < 3.f)
-        objects = loadSceneVersion2(jsonFileContents, version, SuccessPtr);
+        result = loadSceneVersion2(jsonFileContents, version, SuccessPtr);
     else if (version >= 3.f && version < 4.f)
-        /* entities = */ loadSceneVersion3(jsonFileContents, version, SuccessPtr);
+        result = loadSceneVersion3(jsonFileContents, version, SuccessPtr);
     else
     {
-        errorString = std::format(
+        return std::unexpected(std::format(
             "Format version '{}' not recognized",
             version
-        );
-        *SuccessPtr = false;
-
-        return {};
+        ));
     }
 
-    for (ObjectHandle& object : objects)
-    {
-        if (EcTransform* ct = object->FindComponent<EcTransform>())
-            ct->RecomputeTransformTree();
-        else
-        {
-            object->ForEachDescendant([](const ObjectHandle& d)
-            {
-                if (EcTransform* dt = d->FindComponent<EcTransform>())
-                    dt->RecomputeTransformTree();
-                return true;
-            });
-        }
-    }
-
-    return objects;
+    return result;
 }
 
-static nlohmann::json castGenericToJson(const ObjectRef& Object, const std::string_view& propName, const Reflection::GenericValue& value)
+static nlohmann::json castGenericToJson(const Reflection::GenericValue& value)
 {
     switch (value.Type)
     {
@@ -869,10 +854,7 @@ static nlohmann::json castGenericToJson(const ObjectRef& Object, const std::stri
         nlohmann::json array = nlohmann::json::array();
 
         for (size_t i = 0; i < gvArray.size(); i++)
-        {
-            std::string propIndexedName = std::format("{}[{}]", propName, i);
-            array[i] = castGenericToJson(Object, propIndexedName, gvArray[i]);
-        }
+            array[i] = castGenericToJson(gvArray[i]);
 
         return array;
     }
@@ -884,9 +866,7 @@ static nlohmann::json castGenericToJson(const ObjectRef& Object, const std::stri
     {
         assert(false);
         Log.ErrorF(
-            "Cannot serialize property '{}' of {} because it has unserializable type {}",
-            propName,
-            Object->GetFullName(),
+            "Cannot serialize type '{}'",
             Reflection::TypeAsString(value.Type)
         );
 
@@ -983,6 +963,67 @@ void Serializer::SerializeObject(GameObject* Object, bool IsRootNode)
     Items.push_back(item);
 }
 
+void serializeEntity(const World& world, Id e, nlohmann::json& entities, nlohmann::json& components)
+{
+    entities.push_back(e);
+
+    for (Id c = Ec::start; c < Ec::count; c++)
+    {
+        if (std::optional<World::ComponentData> cd = world.find(e, c))
+        {
+            // TODO: This should be `serialize`! `stow` may only be valid for the session for Luau components (not serialized yet).
+            Reflection::GenericValue value = cd->cr->stow(cd->index);
+
+            components.push_back({
+                { "entity", e },
+                { "name", EcNames[c] },
+                { "value", castGenericToJson(value) },
+            });
+        }
+    }
+}
+
+std::string SceneFormat::serialize(const World& world, const std::vector<Id>& entities, const std::string& name)
+{
+    ZoneScoped;
+
+    nlohmann::json json;
+    json["SceneName"] = name;
+
+    nlohmann::json entities;
+    nlohmann::json components;
+
+    for (Id e : entities)
+    {
+        serializeEntity(world, e, entities, components);
+
+        std::vector<Id> childOfQuery = { pair(Ec::ChildOf, e) };
+        world.query(childOfQuery, [](Id child, const std::vector<ComponentData>&)
+        {
+            serializeEntity(world, child, entities, components);
+            return true;
+        });
+    }
+
+    std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
+    std::chrono::year_month_day ymd = std::chrono::floor<std::chrono::days>(now);
+
+    std::string dateStr = std::to_string((uint32_t)ymd.day()) + "-"
+                            + std::to_string((uint32_t)ymd.month()) + "-"
+                            + std::to_string((int32_t)ymd.year());
+
+    std::string data = std::string("PHOENIXF\n")
+                            + "#Version 3.00\n"
+                            + "#Asset Scene\n"
+                            + "#Date " + dateStr + "\n"
+                            + "#SceneName " + SceneName + "\n"
+                            + "\n"
+                            + json.dump(2);
+
+    return data;
+}
+
+#if 0
 std::string SceneFormat::Serialize(std::vector<GameObject*> Objects, const std::string& SceneName)
 {
     ZoneScoped;
@@ -1024,8 +1065,4 @@ std::string SceneFormat::Serialize(std::vector<GameObject*> Objects, const std::
 
     return contents;
 }
-
-std::string SceneFormat::GetLastErrorString()
-{
-    return errorString;
-}
+#endif

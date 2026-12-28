@@ -361,7 +361,7 @@ void World::remove(Id e, Id c)
     }
 }
 
-std::optional<World::ComponentData> World::find(Id e, Id c)
+std::optional<World::ComponentData> World::find(Id e, Id c) const
 {
     if (const auto& it = predicates.find(c); it != predicates.end())
     {
@@ -372,7 +372,7 @@ std::optional<World::ComponentData> World::find(Id e, Id c)
     return std::nullopt;
 }
 
-std::optional<Id> World::targetOf(Id e, Id relation, uint64_t index)
+std::optional<Id> World::targetOf(Id e, Id relation, uint64_t index) const
 {
     uint64_t count = 0;
 
@@ -396,7 +396,7 @@ std::optional<Id> World::targetOf(Id e, Id relation, uint64_t index)
     return std::nullopt;
 }
 
-std::optional<Id> World::sourceOf(Id relationship, uint64_t index)
+std::optional<Id> World::sourceOf(Id relationship, uint64_t index) const
 {
     const auto& it = predicates.find(relationship);
 
@@ -418,17 +418,17 @@ std::optional<Id> World::sourceOf(Id relationship, uint64_t index)
     return std::nullopt;
 }
 
-std::optional<Id> World::parentOf(Id e)
+std::optional<Id> World::parentOf(Id e) const
 {
     return targetOf(e, Ec::ChildOf);
 }
 
-std::optional<Id> World::childOf(Id e, uint64_t index)
+std::optional<Id> World::childOf(Id e, uint64_t index) const
 {
     return sourceOf(pair(Ec::ChildOf, e), index);
 }
 
-bool World::query(const std::span<const Id>& queryPredicates, const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing, Id start)
+bool World::query(const std::span<const Id>& queryPredicates, const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing, Id start) const
 {
     std::vector<ComponentRecordBase*> crs;
     crs.reserve(queryPredicates.size());
@@ -474,7 +474,7 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
     return e > entityCount;
 }
 
-World World::snapshot()
+World World::snapshot() const
 {
     World then;
     then.initialize();
