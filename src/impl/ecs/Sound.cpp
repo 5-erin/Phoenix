@@ -184,7 +184,7 @@ SoundComponentRecord::SoundComponentRecord()
     };
 }
 
-const Reflection::FieldMap& SoundComponentRecord::getFields()
+const Reflection::FieldMap& SoundComponentRecord::getFields() const
 {
     return fields;
 }

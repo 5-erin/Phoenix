@@ -709,6 +709,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
 
     const nlohmann::json& entities = json.value("entities", nlohmann::json::array());
     const nlohmann::json& components = json.value("components", nlohmann::json::array());
+    const nlohmann::json& relationships = json.value("relationships", nlohmann::json::array());
 
     for (uint64_t i = 0; i < entities.size(); i++)
     {
@@ -725,20 +726,9 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
         Id e = sceneToReal.at(component.at("entity"));
         const std::string name = component.at("name");
 
-        Id c = 0;
-
-        for (Id ci = Ec::start; ci < Ec::count; ci++)
+        if (const auto& it = world.named.find(name); it != world.named.end())
         {
-            if (EcNames[ci].data() == name)
-            {
-                c = ci;
-                break;
-            }
-        }
-
-        if (c != 0)
-        {
-            World::ComponentData cd = world.add(e, c);
+            World::ComponentData cd = world.add(e, it->second);
 
             if (const auto& it = component.find("value"); it != component.end())
             {
@@ -746,7 +736,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
                 cd.cr->setData(cd.index, value);
             }
 
-            if (c == Ec::ChildOf)
+            if (it->second == Ec::ChildOf)
             {
                 if (const auto& it = std::find(roots.begin(), roots.end(), e); it != roots.end())
                     roots.erase(it);
@@ -755,6 +745,36 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
         else
         {
             SF_WARN("Invalid component '{}'", name);
+        }
+    }
+
+    for (uint64_t i = 0; i < relationships.size(); i++)
+    {
+        const nlohmann::json& relationship = relationships[i];
+
+        const auto& targetIt = sceneToReal.find(relationship.at("target"));
+        if (targetIt == sceneToReal.end())
+            // TODO: We should not be serializing relationships that refer to entities not serialized. `e` is always part of the serialized set, though.
+            continue;
+
+        Id e = sceneToReal.at(relationship.at("entity"));
+        Id target = sceneToReal.at(relationship.at("target"));
+        const std::string relation = relationship.at("relation");
+
+        if (const auto& it = world.named.find(relation); it != world.named.end())
+        {
+            Id relationshipId = pair(it->second, target);
+            World::ComponentData cd = world.add(e, relationshipId);
+
+            if (const auto& it = relationship.find("value"); it != relationship.end())
+            {
+                const Reflection::GenericValue value = JsonToGeneric(it.value());
+                cd.cr->setData(cd.index, value);
+            }
+        }
+        else
+        {
+            SF_WARN("Invalid relation '{}'", relation);
         }
     }
 
@@ -1019,29 +1039,49 @@ void Serializer::SerializeObject(GameObject* Object, bool IsRootNode)
     Items.push_back(item);
 }
 
-void serializeEntity(const World& world, Id e, nlohmann::json& entities, nlohmann::json& components, bool isRoot)
+void serializeEntity(const World& world, Id e, nlohmann::json& entities, nlohmann::json& components, nlohmann::json& relationships, bool isRoot)
 {
     entities.push_back(e);
 
-    for (Id c = Ec::start; c < Ec::count; c++)
+    for (const auto& [ c, cr ] : world.predicates)
     {
-        if (std::optional<World::ComponentData> cd = world.find(e, c))
+        if (std::optional<uint64_t> index = cr->findIndex(e))
         {
-            // TODO: This should be `serialize`! `stow` may only be valid for the session for Luau components (not serialized yet).
-            Reflection::GenericValue value = cd->cr->stow(cd->index);
+            Reflection::GenericValue value = cr->serialize(*index);
 
-            components.push_back({
-                { "entity", e },
-                { "name", EcNames[c] },
-                { "value", castGenericToJson(value) },
-            });
+            if (isPair(c))
+            {
+                if (pairFirst(c) != Ec::Wildcard && pairSecond(c) != Ec::Wildcard)
+                {
+                    if (std::optional<World::ComponentData> ncd = world.find(pairFirst(c), Ec::Name))
+                    {
+                        relationships.push_back({
+                            { "entity", e },
+                            { "target", pairSecond(c) },
+                            { "relation", ncd->cr->getData(ncd->index).AsString() },
+                            { "value", castGenericToJson(value) },
+                        });
+                    }
+                }
+            }
+            else
+            {
+                if (std::optional<World::ComponentData> ncd = world.find(c, Ec::Name))
+                {
+                    components.push_back({
+                        { "entity", e },
+                        { "name", ncd->cr->getData(ncd->index).AsString() },
+                        { "value", castGenericToJson(value) },
+                    });
+                }
+            }
         }
     }
 
     std::vector<Id> childOfQuery = { pair(Ec::ChildOf, e) };
     world.query(childOfQuery, [&](Id child, const std::vector<World::ComponentData>&)
     {
-        serializeEntity(world, child, entities, components, false);
+        serializeEntity(world, child, entities, components, relationships, false);
         return true;
     });
 }
@@ -1053,14 +1093,16 @@ std::string SceneFormat::serialize(const World& world, const std::vector<Id>& en
     nlohmann::json json;
     json["SceneName"] = name;
 
-    nlohmann::json jsonEntities;
-    nlohmann::json jsonComponents;
+    nlohmann::json jsonEntities = nlohmann::json::array();
+    nlohmann::json jsonComponents = nlohmann::json::array();
+    nlohmann::json jsonRelationships = nlohmann::json::array();
 
     for (Id e : entities)
-        serializeEntity(world, e, jsonEntities, jsonComponents, true);
+        serializeEntity(world, e, jsonEntities, jsonComponents, jsonRelationships, true);
 
     json["entities"] = jsonEntities;
     json["components"] = jsonComponents;
+    json["relationships"] = jsonRelationships;
 
     std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
     std::chrono::year_month_day ymd = std::chrono::floor<std::chrono::days>(now);

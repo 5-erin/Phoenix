@@ -53,7 +53,7 @@ MeshComponentRecord::MeshComponentRecord()
     };
 }
 
-Reflection::FieldMap& MeshComponentRecord::getFields()
+const Reflection::FieldMap& MeshComponentRecord::getFields() const
 {
     return fields;
 }

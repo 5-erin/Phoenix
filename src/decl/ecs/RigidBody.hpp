@@ -59,6 +59,6 @@ struct RigidBodyComponentRecord : ComponentRecord<RigidBodyComponent>
 {
     RigidBodyComponentRecord();
 
-    Reflection::FieldMap& getFields() override;
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };

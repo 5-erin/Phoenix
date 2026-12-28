@@ -44,7 +44,7 @@ RigidBodyComponentRecord::RigidBodyComponentRecord()
     };
 }
 
-Reflection::FieldMap& RigidBodyComponentRecord::getFields()
+const Reflection::FieldMap& RigidBodyComponentRecord::getFields() const
 {
     return fields;
 }

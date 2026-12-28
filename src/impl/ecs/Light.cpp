@@ -9,7 +9,7 @@ PointLightComponentRecord::PointLightComponentRecord()
     };
 }
 
-Reflection::FieldMap& PointLightComponentRecord::getFields()
+const Reflection::FieldMap& PointLightComponentRecord::getFields() const
 {
     return fields;
 }
@@ -23,7 +23,7 @@ SpotLightComponentRecord::SpotLightComponentRecord()
     };
 }
 
-Reflection::FieldMap& SpotLightComponentRecord::getFields()
+const Reflection::FieldMap& SpotLightComponentRecord::getFields() const
 {
     return fields;
 }
@@ -37,7 +37,7 @@ DirectionalLightComponentRecord::DirectionalLightComponentRecord()
     };
 }
 
-Reflection::FieldMap& DirectionalLightComponentRecord::getFields()
+const Reflection::FieldMap& DirectionalLightComponentRecord::getFields() const
 {
     return fields;
 }

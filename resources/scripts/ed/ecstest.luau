@@ -101,6 +101,8 @@ local winMesh = world:set(winScreen, ecs.Mesh, makeMesh{ material = "heretics-de
 world:set(winScreen, ecs.Transform, Matrix.identity)
 
 local ser = scene.serialize(world, { childA })
+local deser = scene.deserialize(world, ser)
+world:set(deser[1], ecs.Name, "desered")
 print(buffer.tostring(ser))
 
 history.start()

@@ -23,6 +23,6 @@ struct MeshComponentRecord : public ComponentRecord<MeshComponent>
 {
     MeshComponentRecord();
 
-    Reflection::FieldMap& getFields() override;
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };

@@ -9,7 +9,7 @@ CameraComponentRecord::CameraComponentRecord()
     };
 }
 
-Reflection::FieldMap& CameraComponentRecord::getFields()
+const Reflection::FieldMap& CameraComponentRecord::getFields() const
 {
     return fields;
 }

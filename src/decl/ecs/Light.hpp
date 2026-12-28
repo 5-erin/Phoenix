@@ -26,7 +26,7 @@ struct PointLightComponentRecord : public ComponentRecord<PointLightComponent>
 {
     PointLightComponentRecord();
 
-    Reflection::FieldMap& getFields() override;
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };
 
@@ -34,7 +34,7 @@ struct SpotLightComponentRecord : public ComponentRecord<SpotLightComponent>
 {
     SpotLightComponentRecord();
 
-    Reflection::FieldMap& getFields() override;
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };
 
@@ -42,6 +42,6 @@ struct DirectionalLightComponentRecord : public ComponentRecord<DirectionalLight
 {
     DirectionalLightComponentRecord();
 
-    Reflection::FieldMap& getFields() override;
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };

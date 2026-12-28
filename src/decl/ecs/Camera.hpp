@@ -13,6 +13,6 @@ struct CameraComponentRecord : ComponentRecord<CameraComponent>
 {
     CameraComponentRecord();
 
-    Reflection::FieldMap& getFields() override;
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };

@@ -1,6 +1,11 @@
 // Name.cpp, 12/11/2026
 #include "ecs/Name.hpp"
 
+NameComponentRecord::NameComponentRecord(World& world)
+    : world(world)
+{
+}
+
 Reflection::GenericValue NameComponentRecord::getData(uint64_t index)
 {
     return data[index];
@@ -8,5 +13,8 @@ Reflection::GenericValue NameComponentRecord::getData(uint64_t index)
 
 void NameComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
 {
-    data[index] = value.AsString();
+    std::string name = value.AsString();
+
+    data[index] = name;
+    world.named[name] = dense[index];
 }

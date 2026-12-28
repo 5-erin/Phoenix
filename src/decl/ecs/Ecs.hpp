@@ -48,7 +48,7 @@ struct ComponentRecordBase
 {
     virtual ~ComponentRecordBase() = default;
 
-    std::optional<uint64_t> findIndex(Id e);
+    std::optional<uint64_t> findIndex(Id e) const;
 
     virtual void insertData() = 0;
 
@@ -57,10 +57,12 @@ struct ComponentRecordBase
 
     virtual Reflection::GenericValue getData(uint64_t index);
     // Makes a copy of the data that is valid for at least the current session.
-    virtual Reflection::GenericValue stow(uint64_t index);
+    Reflection::GenericValue stow(uint64_t index);
+    // Makes a copy of the data that can be serialized and deserialized across sessions.
+    Reflection::GenericValue serialize(uint64_t index);
     virtual void setData(uint64_t index, const Reflection::GenericValue& value);
 
-    virtual const Reflection::FieldMap& getFields();
+    virtual const Reflection::FieldMap& getFields() const;
 
     std::unordered_map<Id, Id> sparse;
     std::vector<Id> dense;
@@ -128,5 +130,6 @@ struct World
     World snapshot() const;
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
+    std::unordered_map<std::string, Id> named;
     uint64_t entityCount = 0;
 };

@@ -39,7 +39,7 @@ bool isPair(Id id)
     return id > EcsPairOffset;
 }
 
-std::optional<Id> ComponentRecordBase::findIndex(Id e)
+std::optional<uint64_t> ComponentRecordBase::findIndex(Id e) const
 {
     if (const auto& it = sparse.find(e); it != sparse.end())
     {
@@ -66,6 +66,21 @@ Id ComponentRecordBase::insert(Id e)
 void ComponentRecordBase::remove(Id e)
 {
     sparse.erase(e);
+}
+
+const Reflection::FieldMap& ComponentRecordBase::getFields() const
+{
+    static const Reflection::FieldMap fields = {};
+    return fields;
+}
+
+Reflection::GenericValue ComponentRecordBase::getData(uint64_t index)
+{
+    Reflection::GenericValue cell;
+    cell.as.component = { .cr = this, .index = index };
+    cell.Type = Reflection::ValueType::Component;
+
+    return cell;
 }
 
 Reflection::GenericValue ComponentRecordBase::stow(uint64_t index)
@@ -116,19 +131,23 @@ Reflection::GenericValue ComponentRecordBase::stow(uint64_t index)
     }
 }
 
-const Reflection::FieldMap& ComponentRecordBase::getFields()
+Reflection::GenericValue ComponentRecordBase::serialize(uint64_t index)
 {
-    static const Reflection::FieldMap fields = {};
-    return fields;
-}
+    Reflection::GenericValue data = stow(index);
 
-Reflection::GenericValue ComponentRecordBase::getData(uint64_t index)
-{
-    Reflection::GenericValue cell;
-    cell.as.component = { .cr = this, .index = index };
-    cell.Type = Reflection::ValueType::Component;
+    if (data.Type == Reflection::ValueType::LuauRef)
+    {
+        lua_getref(data.as.luauRef.L, data.as.luauRef.ref);
 
-    return cell;
+        Reflection::GenericValue inner = ScriptEngine::ToGeneric(data.as.luauRef.L, -1);
+        lua_pop(data.as.luauRef.L, 1);
+
+        return inner;
+    }
+    else
+    {
+        return data;
+    }
 }
 
 void ComponentRecordBase::setData(uint64_t index, const Reflection::GenericValue& value)
@@ -216,7 +235,7 @@ void World::initialize()
 {
     assert(predicates.size() == 0 && "World::initialize called multiple times!");
 
-    NameComponentRecord* ncr = new NameComponentRecord;
+    NameComponentRecord* ncr = new NameComponentRecord(*this);
 
     Id wildcard = component(new TagComponentRecord);
     Id exclusive = component(new TagComponentRecord);

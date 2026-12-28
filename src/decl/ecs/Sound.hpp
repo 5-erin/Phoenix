@@ -18,6 +18,6 @@ struct SoundComponentRecord : ComponentRecord<SoundComponent>
 {
     SoundComponentRecord();
 
-    const Reflection::FieldMap& getFields();
+    const Reflection::FieldMap& getFields() const override;
     Reflection::FieldMap fields;
 };

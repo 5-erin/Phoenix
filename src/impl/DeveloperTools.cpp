@@ -4247,6 +4247,9 @@ static void renderProperties()
 
         for (const auto& [ c, cr ] : world.predicates)
         {
+            if (isPair(c) && (pairFirst(c) == Ec::Wildcard || pairSecond(c) == Ec::Wildcard))
+                continue;
+
             if (std::optional<uint64_t> index = cr->findIndex(e))
                 in.emplace_back(c, cr, index.value());
         }
@@ -4268,13 +4271,11 @@ static void renderProperties()
 
                 if (cr->kind == RecordKind::Luau)
                 {
-                    ImGui::SameLine();
                     LuauComponentRecord* lcr = (LuauComponentRecord*)cr;
 
                     if (lcr->owner)
                     {
-                        ImGui::SetCursorPosX(halfWidth);
-                        ImGui::SetNextItemWidth(halfWidth);
+                        ImGui::SameLine();
 
                         lua_pushliteral(lcr->owner, "");
                         lua_getref(lcr->owner, lcr->data[index.value()]);
@@ -4292,10 +4293,6 @@ static void renderProperties()
 
                         lua_pop(lcr->owner, 2);
                         ImGui::Separator();
-                    }
-                    else
-                    {
-                        ImGui::Text("(No data.)");
                     }
                 }
                 else if (cr->kind == RecordKind::Normal)
@@ -4325,9 +4322,9 @@ static void renderProperties()
                                 history.noteChanged(std::format("Set {} of {} to {}", field, name, newInner.value_or(inner).ToString()), { e });
 
                             ImGui::PopID();
+                            ImGui::Separator();
                         }
 
-                        ImGui::Separator();
                         ImGui::Unindent();
                     }
                     else
