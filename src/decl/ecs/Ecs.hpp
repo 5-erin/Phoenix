@@ -128,6 +128,7 @@ struct World
     std::optional<Id> sourceOf(Id relationship, uint64_t index = 0) const;
     std::optional<Id> parentOf(Id e) const;
     std::optional<Id> childOf(Id e, uint64_t index = 0) const;
+    bool isEnabled(Id e) const;
     bool query(
         const std::span<const Id>& predicates,
         const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing,

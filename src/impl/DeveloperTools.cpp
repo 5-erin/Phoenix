@@ -2210,8 +2210,8 @@ static void renderExplorerItem(World& world, Id e)
         ImVec2(16.f, 16.f),
         ImVec2(0.f, 0.f),
         ImVec2(1.f, 1.f),
-        ImVec4()//,
-        // object->TreeEnabled ? ImVec4(1.f, 1.f, 1.f, 1.f) : (object->GetEnabled() ? ImVec4(.6f, .6f, .6f, 1.f) : ImVec4(.4f, .4f, .4f, 1.f))
+        ImVec4(),
+        world.isEnabled(e) ? ImVec4(1.f, 1.f, 1.f, 1.f) : (world.find(e, Ec::Disabled) ? ImVec4(.6f, .6f, .6f, 1.f) : ImVec4(.4f, .4f, .4f, 1.f))
     );
     nodeClicked = (ImGui::IsItemActivated() || ImGui::IsItemClicked(ImGuiMouseButton_Left)) ? e : nodeClicked;
     openInserter = ImGui::IsItemClicked(ImGuiMouseButton_Right) ? true : openInserter;
@@ -4258,12 +4258,24 @@ static void renderProperties()
 
         for (const auto& [ c, cr, index ] : in)
         {
-            ImGui::PushID(c);
-
             if (std::optional<uint64_t> index = cr->findIndex(e))
             {
+                ImGui::PushID(c);
+
                 std::string name = displayedName(world, c);
                 ImGui::TextUnformatted(name.c_str());
+
+                ImGui::SameLine();
+
+                if (ImGui::Button("-"))
+                {
+                    world.remove(e, c);
+                    history.noteChanged(std::format("Remove {} from entity", name), { e });
+
+                    ImGui::PopID();
+                    continue;
+                }
+                ImGui::SetItemTooltip("Remove");
 
                 if (cr->kind == RecordKind::Luau)
                 {
@@ -4337,9 +4349,9 @@ static void renderProperties()
                         ImGui::Separator();
                     }
                 }
-            }
 
-            ImGui::PopID();
+                ImGui::PopID();
+            }
         }
 
         if (ImGui::Button("+", ImVec2(width, 0.f)))

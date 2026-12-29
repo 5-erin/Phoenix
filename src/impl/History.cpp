@@ -78,14 +78,13 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
 
             ComponentRecordBase* pcr = previous->predicates.at(c);
 
+            // These indexes *can* end up being different... if the developer forgets to call `noteChanged` upon component removal
+            // and the component is re-added with `noteChanged` called then. We don't want to crash, though.
             std::optional<uint64_t> prevIndex = pcr->findIndex(e);
             std::optional<uint64_t> nowIndex = cr->findIndex(e);
 
             if (!prevIndex && !nowIndex)
                 continue;
-
-            // Index should always be consistent when it exists.
-            assert((prevIndex.has_value() != nowIndex.has_value()) || (*prevIndex == *nowIndex));
 
             bool had = prevIndex.has_value();
             bool has = nowIndex.has_value();
@@ -108,12 +107,13 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
 
             if (!had && has) // added
             {
-                previous->add(e, c);
-                pcr->setData(nowIndex.value(), *next);
+                // See note about `prevIndex` and `newIndex`.
+                uint64_t hereIndex = previous->add(e, c).index;
+                pcr->setData(hereIndex, *next);
             }
             else if (had && has) // modified
             {
-                pcr->setData(nowIndex.value(), *next);
+                pcr->setData(prevIndex.value(), *next);
             }
             else if (had && !has) // removed
             {

@@ -1895,6 +1895,15 @@ static int world_childrenOf(lua_State* L)
     return world_sourcesOf(L);
 }
 
+static int world_isEnabled(lua_State* L)
+{
+    World& world = luhx_checkworld(L, 1);
+    Id e = luhx_checkid(L, 2);
+
+    lua_pushboolean(L, world.isEnabled(e));
+    return 1;
+}
+
 static int world_query(lua_State* L)
 {
     QueryData qd = {};
@@ -1933,6 +1942,7 @@ static const luaL_Reg world_funcs[] = {
     { "find", world_find },
     { "get", world_get },
     { "set", world_set },
+    { "isEnabled", world_isEnabled },
     { "targetOf", world_targetOf },
     { "targetsOf", world_targetsOf },
     { "sourceOf", world_sourceOf },

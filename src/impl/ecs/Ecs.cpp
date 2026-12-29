@@ -234,6 +234,7 @@ void World::initialize(lua_State* owner)
     Id directionalLight = component(new DirectionalLightComponentRecord);
     Id rigidBody = component(new RigidBodyComponentRecord);
     Id sound = component(new SoundComponentRecord);
+    Id disabled = component(new TagComponentRecord);
     assert(predicates.size() == Ec::count);
 
     add(childOf, exclusive);
@@ -259,6 +260,7 @@ void World::initialize(lua_State* owner)
     assert(directionalLight == Ec::DirectionalLight);
     assert(rigidBody == Ec::RigidBody);
     assert(sound == Ec::Sound);
+    assert(disabled == Ec::Disabled);
 
     (void)wildcard;
     (void)exclusive;
@@ -272,6 +274,7 @@ void World::initialize(lua_State* owner)
     (void)directionalLight;
     (void)rigidBody;
     (void)sound;
+    (void)disabled;
 }
 
 void World::shutdown()
@@ -433,6 +436,15 @@ std::optional<Id> World::parentOf(Id e) const
 std::optional<Id> World::childOf(Id e, uint64_t index) const
 {
     return sourceOf(pair(Ec::ChildOf, e), index);
+}
+
+bool World::isEnabled(Id e) const
+{
+    if (find(e, Ec::Disabled))
+        return false;
+    if (std::optional<Id> parent = parentOf(e))
+        return isEnabled(*parent);
+    return true;
 }
 
 bool World::query(const std::span<const Id>& queryPredicates, const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing, Id start) const

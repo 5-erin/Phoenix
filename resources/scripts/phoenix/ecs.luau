@@ -63,18 +63,23 @@ export type World = {
     --- Sets component data on an entity. This will add the component if it is not present on `e`.
     read set: <T>(self: World, e: Entity, c: WriteId<T>, data: T) -> T,
 
+    --- Finds whether neither the entity itself nor any of its ancestors have a `Disabled` tag.
+    read isEnabled: (self: World, e: Entity) -> boolean,
+
     --- Find all entities targeted by the relationship with this entity.
-    read targetsOf: (self: World, e: Entity, relation: ReadId) -> { ReadId },
+    read targetsOf: (self: World, e: Entity, relation: ReadId) -> { ReadId? },
     --- Find the Nth entity (the first by default) targeted by the relationship with this entity.
     read targetOf: (self: World, e: Entity, relation: ReadId, index: number?) -> ReadId?,
     --- Find all sources of a relationship (Recall that relationships are [Source] pair([Relation] [Target])).
-    read sourcesOf: (self: World, relationship: ReadId) -> { ReadId },
+
+    read sourcesOf: (self: World, relationship: ReadId) -> { ReadId? },
     --- Find the Nth source (the first by default) of a relationship.
     read sourceOf: (self: World, relationship: ReadId, index: number?) -> ReadId?,
+
     --- Find the parent of this entity through the `ChildOf` relation. This is an abstraction over `targetOf`.
     read parentOf: (self: World, e: Entity) -> Entity,
     --- Find all children of an entity through the `ChildOf` relation. This is an abstraction over `sourcesOf`.
-    read childrenOf: (self: World, e: Entity) -> { Entity },
+    read childrenOf: (self: World, e: Entity) -> { Entity? },
 
     -- TODO: Replace this with the type function once the bug is fixed.
     --- Queries the world for all entities matching the given predicates.
@@ -117,7 +122,9 @@ type ecs = {
     read create: () -> World,
 
     --- Relationship wildcard.
-    read Wildcard: Id,
+    read Wildcard: Entity,
+    --- Disabled entity. See `world:isEnabled`.
+    read Disabled: Entity,
     --- Built-in Name component.
     read Name: Id<string>,
     --- Built-in ChildOf component.
