@@ -9,6 +9,7 @@
 
 struct lua_State;
 struct lua_Debug;
+struct World;
 
 namespace DeveloperTools
 {
@@ -18,7 +19,7 @@ namespace DeveloperTools
     void Frame(double DeltaTime);
     void SetExplorerSelections(const std::vector<uint64_t>&);
     const std::vector<uint64_t>& GetExplorerSelections();
-    void SetExplorerRoot(const ObjectHandle);
+    void SetExplorerRoot(struct World&);
     void OpenTextDocument(const std::string&, int Line = 1, bool TakeFocus = true);
     void SaveTextDocuments();
     void CloseTextDocuments();

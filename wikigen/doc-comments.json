@@ -2954,6 +2954,9 @@
           }
         },
         "Description": "Developer tools.",
+        "Imports": [
+          "ecs"
+        ],
         "Members": {
           "allOpenTextFiles": {
             "Description": "Returns a list of all open text files at the time of the function call.",
@@ -2966,10 +2969,13 @@
             "Description": "Open a text file in the text editor.",
             "In": "path: string, line: number?, focus: boolean?"
           },
-          "getVisualBreakpoints": {
-            "Description": "Gets a list of all visual breakpoints on a text file at the time of the function call.",
-            "In": "file: string",
-            "Out": "{ Breakpoint }"
+          "explorerSelections": {
+            "Description": "Returns a list of all entities selected by the explorer at the time of the function call.",
+            "Type": "() -> { ecs.Entity }"
+          },
+          "setExplorerSelections": {
+            "Description": "Changes the explorer's selections to the given list of entities",
+            "Type": "({ read ecs.Entity }) -> ()"
           },
           "setVisualBreakpoints": {
             "Description": "Sets the visual breakpoints of a text file.",
@@ -2984,12 +2990,33 @@
             "Description": "Returns a list of all tools.",
             "Type": "{ read Tool }"
           },
+          "onBreakpointRemoved": {
+            "Description": "Registers a callback to be invoked when a visual breakpoint is removed, returning a function that can be used to disconnect it.",
+            "Type": "<R...>(f: (file: string, line: number) -> R...) -> () -> ()"
+          },
+          "onBreakpointUpdated": {
+            "Description": "Registers a callback to be invoked when a visual breakpoint is updated, returning a function that can be used to disconnect it.",
+            "Type": "<R...>(f: (file: string, breakpoint: Breakpoint) -> R...) -> () -> ()"
+          },
+          "onDebuggerRequestedStop": {
+            "Description": "Registers a callback to be invoked when the `Stop` button is clicked in the debugger, returning a function that can be used to disconnect it.",
+            "Type": "<R...>(f: () -> R...) -> () -> ()"
+          },
           "saveOpenTextFiles": {
             "Description": "Saves all open text files."
+          },
+          "setExplorerWorld": {
+            "Description": "Sets the world the explorer and properties menu is inspecting",
+            "Type": "(world: ecs.World) -> ()"
           },
           "setOpen": {
             "Description": "Sets a specific tool to be opened or closed.",
             "In": "tool: Tool, open: boolean"
+          },
+          "visualBreakpointsOf": {
+            "Description": "Gets a list of all visual breakpoints on a text file at the time of the function call.",
+            "In": "file: string",
+            "Out": "{ Breakpoint }"
           }
         }
       },

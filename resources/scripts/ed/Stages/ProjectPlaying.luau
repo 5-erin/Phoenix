@@ -26,8 +26,7 @@ local function valuesOf<I, V>(t: { read [I]: V }): { V }
     return values
 end
 
---[[
-DeveloperTools.DebuggerRequestedStop:Connect(function()
+tools.onDebuggerRequestedStop(function()
     if State.CurrentStage == "ProjectPlaying" then
         State.ChangeStageTo("ProjectEditing")
     else
@@ -35,6 +34,7 @@ DeveloperTools.DebuggerRequestedStop:Connect(function()
     end
 end)
 
+--[[
 ScriptEngine.BreakpointMoved:Connect(function(Script, OriginalLine, NewLine)
     local scriptBreakpoints = ProjectEditing.Breakpoints[Script]
 

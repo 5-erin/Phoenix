@@ -712,12 +712,18 @@
         "allOpenTextFiles": "function",
         "closeOpenTextFiles": "function",
         "editTextFile": "function",
-        "getVisualBreakpoints": "function",
+        "explorerSelections": "function",
         "isOpen": "function",
         "names": "table",
+        "onBreakpointRemoved": "function",
+        "onBreakpointUpdated": "function",
+        "onDebuggerRequestedStop": "function",
         "saveOpenTextFiles": "function",
+        "setExplorerSelections": "function",
+        "setExplorerWorld": "function",
         "setOpen": "function",
-        "setVisualBreakpoints": "function"
+        "setVisualBreakpoints": "function",
+        "visualBreakpointsOf": "function"
       },
       "@phoenix/version": {
         "commit": "string",

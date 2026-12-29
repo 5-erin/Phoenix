@@ -174,7 +174,7 @@ static char MtlShpBuf[MATERIAL_TEXTUREPATH_BUFSIZE] = { 0 };
 static int MtlCurItem = -1;
 static int MtlPrevItem = -1;
 
-static ObjectHandle ExplorerRoot;
+static World* ExplorerRoot = nullptr;
 
 static void setErrorMessage(std::string errm)
 {
@@ -481,6 +481,8 @@ void DeveloperTools::Initialize(Renderer* renderer)
     scriptEngine.Shutdown();
     */
 
+
+    ExplorerRoot = &Engine::Get()->world;
     DeveloperTools::Initialized = true;
 }
 
@@ -3053,8 +3055,7 @@ static void renderExplorer()
         return;
     }
 
-    Engine* engine = Engine::Get();
-    World& world = engine->world;
+    World& world = *ExplorerRoot;
 
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
         ImGui::OpenPopup(1979); // the mimic!!;
@@ -4221,14 +4222,12 @@ static void renderProperties()
         return;
     }
 
-    Engine* engine = Engine::Get();
-    World& world = engine->world;
+    World& world = *ExplorerRoot;
 
     if (Selections.size() > 0)
     {
         Engine* engine = Engine::Get();
         History& history = engine->history;
-        World& world = engine->world;
         Id e = Selections[0];
         float width = ImGui::GetContentRegionAvail().x;
         float halfWidth = width / 2.f;
@@ -5853,9 +5852,6 @@ void DeveloperTools::Frame(double DeltaTime)
 {
     ZoneScopedC(tracy::Color::DarkSeaGreen);
 
-    if (!ExplorerRoot.Reference.Referred())
-        ExplorerRoot = GameObjectManager::Get()->FindById(GameObjectManager::Get()->DataModel);
-
     // Right after a dialog, dt will be large
     if (DeltaTime < 0.5f)
         ErrorTooltipTimeRemaining -= DeltaTime;
@@ -5875,9 +5871,9 @@ void DeveloperTools::Frame(double DeltaTime)
     renderDebugger();
 }
 
-void DeveloperTools::SetExplorerRoot(const ObjectHandle NewRoot)
+void DeveloperTools::SetExplorerRoot(World& NewRoot)
 {
-    ExplorerRoot = NewRoot;
+    ExplorerRoot = &NewRoot;
     Selections.clear();
     PrevSelections.clear();
 }
@@ -5932,7 +5928,6 @@ std::vector<std::string_view> DeveloperTools::GetOpenTextDocuments()
 void DeveloperTools::Shutdown()
 {
     MtlPreviewCamera.Clear();
-    ExplorerRoot.Clear();
     LastSelected = 0;
     ObjectInsertionTarget = 0;
     PrevEditSelections.clear();

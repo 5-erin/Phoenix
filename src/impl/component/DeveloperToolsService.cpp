@@ -100,7 +100,7 @@ const Reflection::StaticMethodMap& DeveloperToolsComponentManager::GetMethods()
             {},
             [](void*, const std::vector<Reflection::GenericValue>& inputs) -> std::vector<Reflection::GenericValue>
             {
-                DeveloperTools::SetExplorerRoot(GameObjectManager::Get()->FromGenericValue(inputs[0]));
+                // DeveloperTools::SetExplorerRoot(GameObjectManager::Get()->FromGenericValue(inputs[0]));
 
                 return {};
             }

@@ -15,7 +15,7 @@ static const std::unordered_map<std::string_view, bool*> Tools = {
     { "Documentation", &DeveloperTools::DocumentationShown }
 };
 
-int tools_isOpen(lua_State* L)
+static int tools_isOpen(lua_State* L)
 {
     std::string_view name = luhx_checkstring(L, 1);
 
@@ -28,7 +28,7 @@ int tools_isOpen(lua_State* L)
     luaL_error(L, "Invalid tool '%s'", name.data());
 }
 
-int tools_setOpen(lua_State* L)
+static int tools_setOpen(lua_State* L)
 {
     std::string_view name = luhx_checkstring(L, 1);
     bool open = luaL_checkboolean(L, 2);
@@ -42,7 +42,7 @@ int tools_setOpen(lua_State* L)
     luaL_error(L, "Invalid tool '%s'", name.data());
 }
 
-int tools_editTextFile(lua_State* L)
+static int tools_editTextFile(lua_State* L)
 {
     std::string_view path = luhx_checkstring(L, 1);
     int line = luaL_optinteger(L, 2, 1);
@@ -52,19 +52,19 @@ int tools_editTextFile(lua_State* L)
     return 0;
 }
 
-int tools_saveOpenTextFiles(lua_State*)
+static int tools_saveOpenTextFiles(lua_State*)
 {
     DeveloperTools::SaveTextDocuments();
     return 0;
 }
 
-int tools_closeOpenTextFiles(lua_State*)
+static int tools_closeOpenTextFiles(lua_State*)
 {
     DeveloperTools::CloseTextDocuments();
     return 0;
 }
 
-int tools_allOpenTextFiles(lua_State* L)
+static int tools_allOpenTextFiles(lua_State* L)
 {
     const std::vector<std::string_view> opened = DeveloperTools::GetOpenTextDocuments();
     lua_createtable(L, opened.size(), 0);
@@ -79,7 +79,7 @@ int tools_allOpenTextFiles(lua_State* L)
     return 1;
 }
 
-int tools_getVisualBreakpoints(lua_State* L)
+static int tools_visualBreakpointsOf(lua_State* L)
 {
     std::string_view file = luhx_checkstring(L, 1);
 
@@ -109,7 +109,7 @@ int tools_getVisualBreakpoints(lua_State* L)
     return 1;
 }
 
-int tools_setVisualBreakpoints(lua_State* L)
+static int tools_setVisualBreakpoints(lua_State* L)
 {
     std::string_view file = luhx_checkstring(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
@@ -163,6 +163,101 @@ int tools_setVisualBreakpoints(lua_State* L)
     return 0;
 }
 
+static int tools_explorerSelections(lua_State* L)
+{
+    const std::vector<Id>& sels = DeveloperTools::GetExplorerSelections();
+    lua_createtable(L, sels.size(), 0);
+
+    for (int i = 0; i < (int)sels.size(); i++)
+    {
+        luhx_pushid(L, sels[i]);
+        lua_rawseti(L, -2, i + 1);
+    }
+
+    return 1;
+}
+
+static int tools_setExplorerSelections(lua_State* L)
+{
+    luaL_checktype(L, 1, LUA_TTABLE);
+    std::vector<Id> sels;
+    sels.reserve(lua_objlen(L, 1));
+
+    for (int iter = 0; (iter = lua_rawiter(L, 1, iter)) != -1; iter++)
+    {
+        int i = luaL_checkinteger(L, -2);
+
+        if (i != sels.size() + 1)
+            luaL_error(L, "Expected index %zu, got %d", sels.size() + 1, i);
+
+        sels.push_back(luhx_checkid(L, -1));
+    }
+
+    DeveloperTools::SetExplorerSelections(sels);
+    return 0;
+}
+
+static int tools_onBreakpointUpdated(lua_State* L)
+{
+    luaL_checktype(L, 1, LUA_TFUNCTION);
+
+    // TODO.
+
+    lua_pushcfunction(
+        L,
+        [](lua_State*)
+        {
+            return 0;
+        },
+        "disconnect"
+    );
+
+    return 1;
+}
+
+static int tools_onBreakpointRemoved(lua_State* L)
+{
+    luaL_checktype(L, 1, LUA_TFUNCTION);
+
+    // TODO.
+
+    lua_pushcfunction(
+        L,
+        [](lua_State*)
+        {
+            return 0;
+        },
+        "disconnect"
+    );
+
+    return 1;
+}
+
+static int tools_onDebuggerRequestedStop(lua_State* L)
+{
+    luaL_checktype(L, 1, LUA_TFUNCTION);
+
+    // TODO.
+
+    lua_pushcfunction(
+        L,
+        [](lua_State*)
+        {
+            return 0;
+        },
+        "disconnect"
+    );
+
+    return 1;
+}
+
+static int tools_setExplorerWorld(lua_State* L)
+{
+    DeveloperTools::SetExplorerRoot(luhx_checkworld(L, 1));
+
+    return 0;
+}
+
 static const luaL_Reg tools_funcs[] = {
     { "isOpen", tools_isOpen },
     { "setOpen", tools_setOpen },
@@ -170,8 +265,15 @@ static const luaL_Reg tools_funcs[] = {
     { "saveOpenTextFiles", tools_saveOpenTextFiles },
     { "closeOpenTextFiles", tools_closeOpenTextFiles },
     { "allOpenTextFiles", tools_allOpenTextFiles },
-    { "getVisualBreakpoints", tools_getVisualBreakpoints },
+    { "visualBreakpointsOf", tools_visualBreakpointsOf },
     { "setVisualBreakpoints", tools_setVisualBreakpoints },
+    { "explorerSelections", tools_explorerSelections },
+    { "setExplorerSelections", tools_setExplorerSelections },
+    { "setExplorerWorld", tools_setExplorerWorld },
+    { "onBreakpointUpdated", tools_onBreakpointUpdated },
+    { "onBreakpointRemoved", tools_onBreakpointRemoved },
+    { "onDebuggerRequestedStop", tools_onDebuggerRequestedStop },
+
     { NULL, NULL }
 };
 

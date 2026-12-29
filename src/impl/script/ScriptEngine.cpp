@@ -441,7 +441,10 @@ void ScriptEngine::LuauVM::StepScheduler(double DeltaTime, std::deque<YieldedCor
     // TODO: Engine currently steps once at shutdown. Do NOT call per-frame events here, as they may try to do dear imgui stuff.
     if (DeltaTime != 0.0)
     {
-        for (int ref : PerFrame)
+        // We might modify this during execution, so make a copy beforehand.
+        std::vector<int> thisFrame = PerFrame;
+
+        for (int ref : thisFrame)
         {
             lua_State* L = lua_newthread(MainThread);
             lua_getref(L, ref);

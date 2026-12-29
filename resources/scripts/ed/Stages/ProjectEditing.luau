@@ -5,7 +5,10 @@ local profiler = require("@phoenix/profiler")
 local window = require("@phoenix/window")
 local tools = require("@phoenix/tools")
 local scene = require("@phoenix/scene")
+local world = require("@phoenix/world")
 local json = require("@phoenix/json")
+local log = require("@phoenix/log")
+local ecs = require("@phoenix/ecs")
 local fs = require("@phoenix/fs")
 
 local EditorCameraTransform = require("@ed/EditorCameraTransform")
@@ -29,12 +32,12 @@ local VisualizationsChangedConnections: { [GameObject]: {
 } } = {}
 local NewCameraCreatedConnection: EventConnection? = nil
 -- TODO luau removing annotation shows leftover free type
-local Breakpoints: { [string]: { [number]: tools.Breakpoint } } = {}
+local Breakpoints: { [string]: { [number]: tools.Breakpoint? }? } = {}
 ProjectEditing.Breakpoints = Breakpoints
 
 type BreakpointsData = { File: string, Breakpoints: { tools.Breakpoint }? }
 
-local function valuesOf<I, V>(t: { read [I]: V }): { V }
+local function valuesOf<I, V>(t: { read [I]: V? }): { V }
     local values = {}
 
     for _, v in t do
@@ -44,8 +47,7 @@ local function valuesOf<I, V>(t: { read [I]: V }): { V }
     return values
 end
 
---[[
-DeveloperTools.BreakpointUpdated:Connect(function(file, breakpoint)
+tools.onBreakpointUpdated(function(file, breakpoint)
     local breakpointsForScript = Breakpoints[file]
 
     if not breakpointsForScript then
@@ -53,25 +55,26 @@ DeveloperTools.BreakpointUpdated:Connect(function(file, breakpoint)
         Breakpoints[file] = breakpointsForScript
     end
 
-    breakpointsForScript[breakpoint.Line] = breakpoint
+    breakpointsForScript[breakpoint.line] = breakpoint
 
     if State.CurrentStage == "ProjectPlaying" then
-        local realLine = ScriptEngine:SetScriptBreakpoint(Configuration.PlaytestVMName, file, breakpoint.Line, breakpoint.Enabled or breakpoint.ConditionEnabled)
+        local realLine = ScriptEngine:SetScriptBreakpoint(Configuration.PlaytestVMName, file, breakpoint.line, breakpoint.enabled or breakpoint.conditionEnabled)
 
         if realLine == -1 then
-            warn(`Failed to apply breakpoint { file }:{ breakpoint.Line }`);
-        elseif breakpoint.Line ~= realLine then
-            breakpointsForScript[breakpoint.Line] = nil
+            log.warn(`Failed to apply breakpoint { file }:{ breakpoint.line }`)
+
+        elseif breakpoint.line ~= realLine then
+            breakpointsForScript[breakpoint.line] = nil
             breakpointsForScript[realLine] = breakpoint
-            breakpoint.Line = realLine;
+            breakpoint.line = realLine;
         end
     end
 
     tools.setVisualBreakpoints(file, valuesOf(breakpointsForScript))
 end)
 
-DeveloperTools.BreakpointRemoved:Connect(function(file, line)
-    local breakpointsForScript = Breakpoints[file]
+tools.onBreakpointRemoved(function(file, line)
+    local breakpointsForScript: { [number]: tools.Breakpoint? }? = Breakpoints[file]
 
     if breakpointsForScript then
         if breakpointsForScript[line] then
@@ -82,11 +85,13 @@ DeveloperTools.BreakpointRemoved:Connect(function(file, line)
         Breakpoints[file] = {}
     end
 
+    assert(breakpointsForScript)
+
     if State.CurrentStage == "ProjectPlaying" then
         local realLine = ScriptEngine:SetScriptBreakpoint(Configuration.PlaytestVMName, file, line, false)
 
         if realLine == -1 then
-            warn(`Breakpoint { file }:{ line } not present at removal`)
+            log.warn(`Breakpoint { file }:{ line } not present at removal`)
         else
             if breakpointsForScript[realLine] then
                 breakpointsForScript[realLine] = nil
@@ -96,7 +101,6 @@ DeveloperTools.BreakpointRemoved:Connect(function(file, line)
 
     tools.setVisualBreakpoints(file, valuesOf(breakpointsForScript or {}))
 end)
-]]--
 
 local function makeVisualizerForObject(Object: GameObject, Visualization: GameObject & EcTransform)
     -- TODO luau cast
@@ -126,11 +130,9 @@ end
 function ProjectEditing.Enter(PreviousStage: Types.Stage)
     assert(State.Project.World)
 
-    DeveloperTools:SetExplorerRoot(State.Project.DataModel)
-    DeveloperTools:SetExplorerSelections({})
-    Engine:BindDataModel(State.Project.DataModel, { Rendered = true, Simulated = false })
+    tools.setExplorerWorld(State.Project.World)
+    Engine:BindDataModel(State.Project.World, { Rendered = true, Simulated = false })
     CoreTools.VisualizationsContainer.Enabled = true
-    History.RecordingEnabled = true
 
     for vis, _ in CoreTools.VisualizationTargets do
         vis:Destroy()
@@ -170,7 +172,9 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
         end)
 
         for _, name in Preferences.DevToolsOpen do
-            tools.setOpen(name, true)
+            if table.find(tools.names, name) then -- TODO.
+                tools.setOpen(name :: tools.Tool, true)
+            end
         end
 
         local edFile = json.parse(fs.read("@project/phoenix.editor") :: string) :: { [string]: JsonEncodable }
@@ -195,7 +199,7 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
         end
 
     elseif PreviousStage == "ProjectPlaying" then
-        DeveloperTools:SetExplorerSelections(LastSelectedInEditMode)
+        tools.setExplorerSelections(LastSelectedInEditMode)
         table.clear(LastSelectedInEditMode)
     end
 
@@ -213,8 +217,6 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
     return nil
 end
 
-local ShowedAutosaveDelayedMessage = false
-
 function ProjectEditing.Render(DeltaTime: number)
     profiler.zoneBegin()
 
@@ -223,20 +225,13 @@ function ProjectEditing.Render(DeltaTime: number)
     CoreTools.Update(State.Project, Preferences, State.ViewportRenderPosition, State.ViewportRenderSize, DeltaTime)
 
     if (os.clock() - State.LastAutosaved) / 60 > Preferences.AutosaveInterval then
-        if not History.CurrentActionName then
-            State:SaveProject()
-            print("Autosaved")
-            State.LastAutosaved = os.clock()
-            ShowedAutosaveDelayedMessage = false
-
-        elseif not ShowedAutosaveDelayedMessage then
-            ErrorMessage.Push(`Autosave has been delayed until the { History.CurrentActionName } action finishes`)
-            ShowedAutosaveDelayedMessage = true
-        end
+        State:SaveProject()
+        print("Autosaved")
+        State.LastAutosaved = os.clock()
     end
 
     for vis, _ in CoreTools.VisualizationTargets do
-        if vis == CoreTools.HoveringOverCamera or not vis:HasComponent("Transform") or not Workspace.SceneCamera:HasComponent("Transform") then
+        if vis == CoreTools.HoveringOverCamera or not vis:HasComponent("Transform") or not world:find(scene.camera(), ecs.Transform) then
             continue
         end
 
@@ -256,10 +251,9 @@ end
 function ProjectEditing.Leave(NextStage: Types.Stage)
     EditorCameraTransform.Save(EditorCam)
     CoreTools.VisualizationsContainer.Enabled = false
-    History.RecordingEnabled = false
 
     if NextStage == "ProjectPlaying" then
-        LastSelectedInEditMode = DeveloperTools:GetExplorerSelections()
+        LastSelectedInEditMode = tools.explorerSelections()
         tools.saveOpenTextFiles()
 
         if Preferences.ClearOutputOnPlaytest then
@@ -285,7 +279,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
     for _, doc in openDocuments do
         local info: BreakpointsData = {
             File = doc,
-            Breakpoints = tools.getVisualBreakpoints(doc)
+            Breakpoints = tools.visualBreakpointsOf(doc),
         }
 
         local hasExisting = false
@@ -339,25 +333,22 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
         NewCameraCreatedConnection = nil
     end
 
-    DeveloperTools:SetExplorerRoot(game)
-    DeveloperTools:SetExplorerSelections({})
+    tools.setExplorerWorld(world)
     CommonUI.SaveSettings()
 
-    assert(State.Project.DataModel)
+    assert(State.Project.World)
     if not Preferences.ClosingProjectSaveRequiresConfirmation
-        or window.showMessage("Save?", "Save datamodel before closing the current project?", "yesno", "question", 1) == 1
+        or window.showMessage("Save?", "Save world before closing the current project?", "yesno", "question", 1) == 1
     then
         State:SaveProject()
     end
 
-    Engine:UnbindDataModel(assert(State.Project.DataModel))
+    Engine:UnbindDataModel(State.Project.World)
     ScriptEngine:CloseVM(Configuration.GameEditingVMName)
 
-    State.Project.DataModel:Destroy()
-    State.Project.Workspace = nil
     State.Project.Name = "Should not be visible"
     State.Project.IsTempPath = true
-    State.Project.DataModel = nil
+    State.Project.World = nil
 end
 
 return ProjectEditing

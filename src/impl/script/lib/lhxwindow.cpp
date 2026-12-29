@@ -40,14 +40,14 @@ static int window_setTitle(lua_State* L)
 }
 
 // https://stackoverflow.com/a/24315631
-static void replaceIn(std::string& str, const std::string_view& occurrence, const std::string_view& with)
+static void replaceAllIn(std::string& str, const std::string_view& occurrence, const std::string_view& with)
 {
     size_t start = 0;
 
     while ((start = str.find(occurrence, start)) != std::string::npos)
     {
         str.replace(start, occurrence.length(), with);
-        start += with.length(); // Handles case where `to` a substring of `from`.
+        start += with.length(); // Handles case where `with` is a substring of `occurrence`.
     }
 }
 
@@ -56,13 +56,14 @@ static int window_showMessage(lua_State* L)
     std::string title = std::string(luhx_checkstring(L, 1));
     std::string message = std::string(luhx_checkstring(L, 2));
 
-    replaceIn(title, "`", "\\`");
-    replaceIn(title, "'", "\\'");
-    replaceIn(title, "\"", "\\\"");
-
-    replaceIn(message, "`", "\\`");
-    replaceIn(message, "'", "\\'");
-    replaceIn(message, "\"", "\\\"");
+    // `tinyfd` may invoke `zenity` from the shell. We need to escape these characters because `tinyfd` itself does not support them by default.
+    // (in the fork we use, we disabled the check within it that replaces the strings with error messages if it contains these characters.)
+    replaceAllIn(title, "`", "\\`");
+    replaceAllIn(title, "'", "\\'");
+    replaceAllIn(title, "\"", "\\\"");
+    replaceAllIn(message, "`", "\\`");
+    replaceAllIn(message, "'", "\\'");
+    replaceAllIn(message, "\"", "\\\"");
 
     int choice = tinyfd_messageBox(
         title.c_str(),

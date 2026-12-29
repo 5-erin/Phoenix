@@ -9,16 +9,24 @@ static int schedule_frame(lua_State* L)
     luaL_checktype(L, 1, LUA_TFUNCTION);
 
     ScriptEngine::StateUserdata* vmud = (ScriptEngine::StateUserdata*)lua_getthreaddata(lua_mainthread(L));
-    vmud->VM->PerFrame.push_back(lua_ref(L, 1));
+    int ref = lua_ref(L, 1);
+    vmud->VM->PerFrame.push_back(ref);
+    lua_pushinteger(L, ref);
 
-    // TODO.
-    lua_pushcfunction(
+    lua_pushcclosure(
         L,
-        [](lua_State*)
+        [](lua_State* L)
         {
+            int ref = lua_tointeger(L, lua_upvalueindex(1));
+            ScriptEngine::StateUserdata* vmud = (ScriptEngine::StateUserdata*)lua_getthreaddata(lua_mainthread(L));
+
+            if (const auto& it = std::find(vmud->VM->PerFrame.begin(), vmud->VM->PerFrame.end(), ref); it != vmud->VM->PerFrame.end())
+                vmud->VM->PerFrame.erase(it);
+
             return 0;
         },
-        "disconnect"
+        "disconnect",
+        1
     );
 
     return 1;
