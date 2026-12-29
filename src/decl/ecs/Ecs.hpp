@@ -135,10 +135,12 @@ struct World
         Id start = 0
     ) const;
 
-    World* clone() const;
+    World clone() const;
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
-    std::unordered_map<std::string, Id> named;
     uint64_t entityCount = 0;
     lua_State* owner = nullptr;
+
+    Id camera = 0;
+    int32_t refCount = 0;
 };

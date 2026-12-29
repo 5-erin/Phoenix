@@ -63,8 +63,8 @@ static int s_ExitCode = 0;
 static void handleInputs(double deltaTime)
 {
     Engine* engine = Engine::Get();
-    std::optional<World::ComponentData> trcd = engine->world.find(engine->camera, Ec::Transform);
-    std::optional<World::ComponentData> cmcd = engine->world.find(engine->camera, Ec::Camera);
+    std::optional<World::ComponentData> trcd = engine->world.find(engine->world.camera, Ec::Transform);
+    std::optional<World::ComponentData> cmcd = engine->world.find(engine->world.camera, Ec::Camera);
 
     if (!trcd || !cmcd)
         return;

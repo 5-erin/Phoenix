@@ -1904,6 +1904,22 @@ static int world_isEnabled(lua_State* L)
     return 1;
 }
 
+static int world_camera(lua_State* L)
+{
+    World& world = luhx_checkworld(L, 1);
+
+    luhx_pushid(L, world.camera);
+    return 1;
+}
+
+static int world_setCamera(lua_State* L)
+{
+    World& world = luhx_checkworld(L, 1);
+    world.camera = luhx_checkid(L, 2);
+
+    return 0;
+}
+
 static int world_query(lua_State* L)
 {
     QueryData qd = {};
@@ -1927,7 +1943,7 @@ static int world_query(lua_State* L)
 static int world_clone(lua_State* L)
 {
     const World& world = luhx_checkworld(L, 1);
-    World* clone = world.clone(); // TODO.
+    World* clone = new World(world.clone());
 
     luhx_pushworld(L, *clone);
     return 1;
@@ -1949,8 +1965,11 @@ static const luaL_Reg world_funcs[] = {
     { "sourcesOf", world_sourcesOf },
     { "parentOf", world_parentOf },
     { "childrenOf", world_childrenOf },
+    { "camera", world_camera },
+    { "setCamera", world_setCamera },
     { "query", world_query },
     { "clone", world_clone },
+
     { nullptr, nullptr }
 };
 
@@ -1995,6 +2014,15 @@ static void registerWorldUserdata(lua_State* L)
     lua_setfield(L, -2, "__index");
 
     lua_setuserdatametatable(L, UserdataTag::World);
+
+    lua_setuserdatadtor(L, UserdataTag::World, [](lua_State* L, void* data)
+    {
+        World* world = *(World**)data;
+        world->refCount--;
+
+        if (world->refCount <= 0)
+            delete world;
+    });
 
     lua_createtable(L, 0, 2);
 

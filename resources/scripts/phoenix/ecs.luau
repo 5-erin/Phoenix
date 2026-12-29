@@ -81,6 +81,11 @@ export type World = {
     --- Find all children of an entity through the `ChildOf` relation. This is an abstraction over `sourcesOf`.
     read childrenOf: (self: World, e: Entity) -> { Entity? },
 
+    --- Retrieves the entity currently set as the main scene camera for this world.
+    read camera: (self: World) -> Entity,
+    --- Sets the main scene camera for this world. If the new entity does not have both a `Transform` or `Camera` component, it will not be respected.
+    read setCamera: (self: World, e: Entity) -> (),
+
     -- TODO: Replace this with the type function once the bug is fixed.
     --- Queries the world for all entities matching the given predicates.
     --- Predicates are component or pair IDs, where pairs represent relationships.

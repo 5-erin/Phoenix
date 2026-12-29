@@ -424,10 +424,9 @@ void Engine::Initialize(int ThreadCount, bool Headless)
     soundManager.initialize(IsHeadlessMode);
 
     ScriptManager.Initialize();
+
+    world.refCount++;
     world.initialize(ScriptManager.VMs.at(ROOT_LVM_NAME)->MainThread);
-    camera = world.entity();
-    world.add(camera, Ec::Camera);
-    world.add(camera, Ec::Transform);
 
     if (!PHX_HEADLESS_BUILD && !IsHeadlessMode)
     {
@@ -890,8 +889,8 @@ struct Camera
 
 static Camera getCamera(Engine* engine, World& world)
 {
-    std::optional<World::ComponentData> trcd = world.find(engine->camera, Ec::Transform);
-    std::optional<World::ComponentData> cmcd = world.find(engine->camera, Ec::Camera);
+    std::optional<World::ComponentData> trcd = engine->world.find(engine->world.camera, Ec::Transform);
+    std::optional<World::ComponentData> cmcd = engine->world.find(engine->world.camera, Ec::Camera);
 
     if (trcd && cmcd)
     {
@@ -1442,7 +1441,7 @@ void Engine::Start()
 
         if (!IsHeadlessMode)
         {
-            if (std::optional<World::ComponentData> cd = world.find(camera, Ec::Transform))
+            if (std::optional<World::ComponentData> cd = world.find(world.camera, Ec::Transform))
                 soundManager.updateListener(((TransformComponentRecord*)cd->cr)->data[cd->index]);
         }
 

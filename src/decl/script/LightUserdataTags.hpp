@@ -1,6 +1,8 @@
 // Luau light userdata tag IDs, 28/07/2026
 #pragma once
 
+#include <string_view>
+
 struct LightUserdataTag_
 {
     enum LUdT {
@@ -15,6 +17,7 @@ struct LightUserdataTag_
         EventConnectionData = 7,
         ComponentDefinition = 8,
         Id = 9,
+        WorldRawEquality = 10,
 
         count,
         tagLimit = 127,
@@ -35,6 +38,7 @@ const std::string_view LightUserdataTagNames[] = {
     "EventConnectionData",
     "ComponentDefinition",
     "Id",
+    "WorldRawEquality",
 };
 
 static_assert(std::size(LightUserdataTagNames) == LightUserdataTag::count);

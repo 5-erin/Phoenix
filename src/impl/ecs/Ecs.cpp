@@ -220,7 +220,7 @@ void World::initialize(lua_State* owner)
     assert(predicates.size() == 0 && "World::initialize called multiple times!");
     this->owner = owner;
 
-    NameComponentRecord* ncr = new NameComponentRecord(*this);
+    NameComponentRecord* ncr = new NameComponentRecord();
 
     Id wildcard = component(new TagComponentRecord);
     Id exclusive = component(new TagComponentRecord);
@@ -243,9 +243,6 @@ void World::initialize(lua_State* owner)
     {
         ComponentData cName = add(c, name);
         ncr->data[cName.index] = EcNames[c];
-
-        // We do this in `NameComponentRecord::setData` as well.
-        named[std::string(EcNames[c])] = c;
     }
 
     assert(wildcard == Ec::Wildcard);
@@ -275,6 +272,11 @@ void World::initialize(lua_State* owner)
     (void)rigidBody;
     (void)sound;
     (void)disabled;
+
+    camera = entity();
+    add(camera, Ec::Camera);
+    add(camera, Ec::Transform);
+    ncr->data[add(camera, Ec::Name).index] = "camera";
 }
 
 void World::shutdown()
@@ -495,29 +497,29 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
     return e > entityCount;
 }
 
-World* World::clone() const
+World World::clone() const
 {
-    World* then = new World;
-    then->initialize(owner);
+    World then;
+    then.initialize(owner);
 
     for (auto [ c, cr ] : predicates)
     {
         // TODO: Maybe built-in components can live separately?
-        if (then->predicates.find(c) == then->predicates.end())
+        if (then.predicates.find(c) == then.predicates.end())
         {
             if (cr->kind == RecordKind::Luau)
             {
                 LuauComponentRecord* lcr = new LuauComponentRecord(owner);
-                then->predicates[c] = lcr;
-                then->entityCount++;
+                then.predicates[c] = lcr;
+                then.entityCount++;
             }
             else
             {
                 assert(cr->kind == RecordKind::Tag);
 
                 TagComponentRecord* tcr = new TagComponentRecord;
-                then->predicates[c] = tcr;
-                then->entityCount++;
+                then.predicates[c] = tcr;
+                then.entityCount++;
             }
         }
     }
@@ -528,15 +530,15 @@ World* World::clone() const
         {
             if (std::optional<uint64_t> index = cr->findIndex(e))
             {
-                World::ComponentData cd = then->add(e, c);
+                World::ComponentData cd = then.add(e, c);
                 cd.cr->setData(cd.index, cr->stow(index.value())); // TODO: Indexes ending up different?
             }
         }
     }
 
     // TODO.
-    // assert(then->predicates.size() == predicates.size());
-    // assert(then->entityCount == entityCount);
-    then->entityCount = entityCount;
+    // assert(then.predicates.size() == predicates.size());
+    // assert(then.entityCount == entityCount);
+    then.entityCount = entityCount;
     return then;
 }

@@ -25,6 +25,7 @@
 #include "ecs/Transform.hpp"
 #include "ecs/Light.hpp"
 #include "ecs/Mesh.hpp"
+#include "ecs/Name.hpp"
 #include "Engine.hpp"
 
 #define SF_WARN(err, ...) Log.WarningF( \
@@ -686,6 +687,38 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& worl
     return {};
 }
 
+static Id findByName(const World& world, std::unordered_map<std::string, Id>& cached, const std::string& name)
+{
+    if (const auto& it = cached.find(name); it == cached.end())
+    {
+        Id c = 0;
+
+        const Id namedQuery[] = { Ec::Name };
+        world.query(namedQuery, [name, &cached, &c](Id e, const std::vector<World::ComponentData>& datas)
+        {
+            const std::string& thisName = ((NameComponentRecord*)datas[0].cr)->data[datas[0].index];
+
+            if (thisName == name)
+            {
+                cached[name] = e;
+                c = e;
+
+                return false;
+            }
+            else
+            {
+                return true;
+            }
+        });
+
+        return c;
+    }
+    else
+    {
+        return it->second;
+    }
+}
+
 static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& world, const std::string_view& data, float version)
 {
     ZoneScoped;
@@ -704,6 +737,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
         ));
     }
 
+    std::unordered_map<std::string, Id> namedCache;
     std::unordered_map<uint64_t, Id> sceneToReal;
     std::vector<Id> roots;
 
@@ -726,9 +760,9 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
         Id e = sceneToReal.at(component.at("entity"));
         const std::string name = component.at("name");
 
-        if (const auto& it = world.named.find(name); it != world.named.end())
+        if (Id c = findByName(world, namedCache, name))
         {
-            World::ComponentData cd = world.add(e, it->second);
+            World::ComponentData cd = world.add(e, c);
 
             if (const auto& it = component.find("value"); it != component.end())
             {
@@ -736,7 +770,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
                 cd.cr->setData(cd.index, value);
             }
 
-            if (it->second == Ec::ChildOf)
+            if (c == Ec::ChildOf)
             {
                 if (const auto& it = std::find(roots.begin(), roots.end(), e); it != roots.end())
                     roots.erase(it);
@@ -761,9 +795,9 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion3(World& worl
         Id target = sceneToReal.at(relationship.at("target"));
         const std::string relation = relationship.at("relation");
 
-        if (const auto& it = world.named.find(relation); it != world.named.end())
+        if (Id c = findByName(world, namedCache, relation))
         {
-            Id relationshipId = pair(it->second, target);
+            Id relationshipId = pair(c, target);
             World::ComponentData cd = world.add(e, relationshipId);
 
             if (const auto& it = relationship.find("value"); it != relationship.end())

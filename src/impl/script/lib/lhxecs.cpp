@@ -82,8 +82,23 @@ World& luhx_checkworld(lua_State* L, int idx)
 
 void luhx_pushworld(lua_State* L, World& world)
 {
-    World** p = (World**)lua_newuserdatataggedwithmetatable(L, sizeof(World*), UserdataTag::World);
-    *p = &world;
+    World* id = &world;
+    lua_rawgetptagged(L, LUA_REGISTRYINDEX, id, LightUserdataTag::WorldRawEquality);
+
+    if (lua_isnil(L, -1))
+    {
+        lua_pop(L, 1);
+
+        world.refCount++;
+
+        World** p = (World**)lua_newuserdatataggedwithmetatable(L, sizeof(World*), UserdataTag::World);
+        *p = id;
+
+        lua_pushvalue(L, -1);
+        lua_rawsetptagged(L, LUA_REGISTRYINDEX, id, LightUserdataTag::WorldRawEquality);
+    }
+
+    // World is left at stack top.
 }
 
 Id luhx_checkid(lua_State* L, int idx)

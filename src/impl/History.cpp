@@ -30,7 +30,7 @@ History& History::Get()
 void History::start()
 {
     if (started)
-        previous->shutdown();
+        previous.shutdown();
     else
         started = true;
 
@@ -58,28 +58,27 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
     {
         for (const auto& [ c, cr ] : world.predicates)
         {
-            if (const auto& it = previous->predicates.find(c); it == previous->predicates.end())
+            if (const auto& it = previous.predicates.find(c); it == previous.predicates.end())
             {
                 if (cr->kind == RecordKind::Luau)
                 {
                     LuauComponentRecord* lcr = new LuauComponentRecord(((LuauComponentRecord*)cr)->owner);
-                    previous->predicates[c] = lcr;
-                    previous->entityCount++;
+                    previous.predicates[c] = lcr;
+                    previous.entityCount++;
                 }
                 else
                 {
                     assert(cr->kind == RecordKind::Tag);
 
                     TagComponentRecord* tcr = new TagComponentRecord;
-                    previous->predicates[c] = tcr;
-                    previous->entityCount++;
+                    previous.predicates[c] = tcr;
+                    previous.entityCount++;
                 }
             }
 
-            ComponentRecordBase* pcr = previous->predicates.at(c);
+            ComponentRecordBase* pcr = previous.predicates.at(c);
 
-            // These indexes *can* end up being different... if the developer forgets to call `noteChanged` upon component removal
-            // and the component is re-added with `noteChanged` called then. We don't want to crash, though.
+            // These indexes can end up being different if a component is removed and re-added within a single Change step.
             std::optional<uint64_t> prevIndex = pcr->findIndex(e);
             std::optional<uint64_t> nowIndex = cr->findIndex(e);
 
@@ -105,19 +104,19 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
                 .next = next,
             });
 
-            if (!had && has) // added
+            if (!had && has) // Added.
             {
-                // See note about `prevIndex` and `newIndex`.
-                uint64_t hereIndex = previous->add(e, c).index;
+                // Can't assume `hereIndex == newIndex` per note about `prevIndex` and `newIndex`.
+                uint64_t hereIndex = previous.add(e, c).index;
                 pcr->setData(hereIndex, *next);
             }
-            else if (had && has) // modified
+            else if (had && has) // Modified.
             {
                 pcr->setData(prevIndex.value(), *next);
             }
-            else if (had && !has) // removed
+            else if (had && !has) // Removed.
             {
-                previous->remove(e, c);
+                previous.remove(e, c);
             }
         }
     }

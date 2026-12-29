@@ -3,23 +3,6 @@
 
 #include "script/luhx.hpp"
 #include "asset/SceneFormat.hpp"
-#include "Engine.hpp"
-
-static int scene_camera(lua_State* L)
-{
-    Engine* engine = Engine::Get();
-
-    luhx_pushid(L, engine->camera);
-    return 1;
-}
-
-static int scene_setCamera(lua_State* L)
-{
-    Engine* engine = Engine::Get();
-
-    engine->camera = luhx_checkid(L, 1);
-    return 0;
-}
 
 static int scene_serialize(lua_State* L)
 {
@@ -78,8 +61,6 @@ static int scene_deserialize(lua_State* L)
 }
 
 static const luaL_Reg scene_funcs[] = {
-    { "camera", scene_camera },
-    { "setCamera", scene_setCamera },
     { "serialize", scene_serialize },
     { "deserialize", scene_deserialize },
     { NULL, NULL }

@@ -2067,7 +2067,7 @@ static std::string displayedName(World& world, Id id)
     else
         return isPair(id)
             ? std::format("[{}, {}]", displayedName(world, pairFirst(id)), displayedName(world, pairSecond(id)))
-            : Engine::Get()->camera == id ? "(camera)" : std::format("({:x})", id);
+            : std::format("({:x})", id);
 }
 
 static void renderExplorerItem(World& world, Id e)
