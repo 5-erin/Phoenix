@@ -13,7 +13,7 @@ struct MeshComponent
     uint32_t materialId = 0;
     Color tint = { 1.f, 1.f, 1.f };
 
-    float opacity = 0.f;
+    float opacity = 1.f;
 
     FaceCullingMode culling = FaceCullingMode::BackFace;
     bool castsShadows = true;

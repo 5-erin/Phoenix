@@ -2065,7 +2065,7 @@ static std::string displayedName(World& world, Id id)
     else
         return isPair(id)
             ? std::format("[{}, {}]", displayedName(world, pairFirst(id)), displayedName(world, pairSecond(id)))
-            : std::format("({:x})", id);
+            : Engine::Get()->camera == id ? "(camera)" : std::format("({:x})", id);
 }
 
 static void renderExplorerItem(World& world, Id e)
@@ -3280,24 +3280,8 @@ static void renderExplorer()
             }
         }
 
-        if (ImGui::BeginMenu("Insert service"))
-        {
-            for (const std::string_view& serv : s_DataModelServices)
-            {
-                EntityComponent ec = FindComponentTypeByName(serv);
-
-                if (!ExplorerRoot->FindChildWithComponent(ec) && ImGui::MenuItem(serv.data()))
-                {
-                    // History::ScopedAction action = { "InsertService" };
-
-                    ObjectHandle newServ = GameObjectManager::s_Create(ec);
-                    newServ->SetParent(ExplorerRoot);
-                    Selections = { newServ };
-                }
-            }
-
-            ImGui::EndMenu();
-        }
+        if (ImGui::MenuItem("Entity"))
+            Selections = { world.entity() };
 
         ImGui::EndPopup();
     }
@@ -4246,7 +4230,8 @@ static void renderProperties()
         History& history = engine->history;
         World& world = engine->world;
         Id e = Selections[0];
-        float halfWidth = ImGui::GetContentRegionAvail().x / 2.f;
+        float width = ImGui::GetContentRegionAvail().x;
+        float halfWidth = width / 2.f;
 
         struct Participation
         {
@@ -4356,6 +4341,26 @@ static void renderProperties()
             }
 
             ImGui::PopID();
+        }
+
+        if (ImGui::Button("+", ImVec2(width, 0.f)))
+            ImGui::OpenPopup("tools_AddComponent");
+        ImGui::SetItemTooltip("Add component");
+
+        if (ImGui::BeginPopup("tools_AddComponent"))
+        {
+            for (Id c = Ec::start; c <= Ec::count; c++)
+            {
+                if (ImGui::MenuItem(EcNames[c].data()))
+                {
+                    for (Id e : Selections)
+                        world.add(e, c);
+
+                    history.noteChanged(std::format("Added {} to {} {}", EcNames[c], Selections.size(), Selections.size() > 1 ? "entities" : "entity"), Selections);
+                }
+            }
+
+            ImGui::EndPopup();
         }
     }
 

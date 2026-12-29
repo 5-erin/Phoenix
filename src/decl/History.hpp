@@ -22,8 +22,9 @@ static History& Get();
     {
         Id entity = 0;
         Id component = 0;
-        Reflection::GenericValue previous;
-        Reflection::GenericValue next;
+        // `nullopt` = removed;
+        std::optional<Reflection::GenericValue> previous;
+        std::optional<Reflection::GenericValue> next;
     };
 
     void noteChanged(const std::string& name, const std::vector<Id>& entities);

@@ -80,6 +80,16 @@ struct ComponentRecord : public ComponentRecordBase
     std::vector<T> data;
 };
 
+struct TagComponentRecord : ComponentRecordBase
+{
+    TagComponentRecord();
+
+    void insertData() override;
+
+    Reflection::GenericValue getData(uint64_t index) override;
+    void setData(uint64_t index, const Reflection::GenericValue& value) override;
+};
+
 struct LuauComponentRecord : ComponentRecordBase
 {
     LuauComponentRecord(lua_State* owner);

@@ -58,21 +58,66 @@ void History::noteChanged(const std::string& name, const std::vector<Id>& entiti
     {
         for (const auto& [ c, cr ] : world.predicates)
         {
-            if (std::optional<uint64_t> index = cr->findIndex(e))
+            if (const auto& it = previous->predicates.find(c); it == previous->predicates.end())
             {
-                ComponentRecordBase* pcr = previous->predicates.at(c);
+                if (cr->kind == RecordKind::Luau)
+                {
+                    LuauComponentRecord* lcr = new LuauComponentRecord(((LuauComponentRecord*)cr)->owner);
+                    previous->predicates[c] = lcr;
+                    previous->entityCount++;
+                }
+                else
+                {
+                    assert(cr->kind == RecordKind::Tag);
 
-                Reflection::GenericValue previous = pcr->stow(index.value());
-                Reflection::GenericValue next = cr->stow(index.value());
+                    TagComponentRecord* tcr = new TagComponentRecord;
+                    previous->predicates[c] = tcr;
+                    previous->entityCount++;
+                }
+            }
 
-                notes.push_back({
-                    .entity = e,
-                    .component = c,
-                    .previous = previous,
-                    .next = next,
-                });
+            ComponentRecordBase* pcr = previous->predicates.at(c);
 
-                pcr->setData(index.value(), next);
+            std::optional<uint64_t> prevIndex = pcr->findIndex(e);
+            std::optional<uint64_t> nowIndex = cr->findIndex(e);
+
+            if (!prevIndex && !nowIndex)
+                continue;
+
+            // Index should always be consistent when it exists.
+            assert((prevIndex.has_value() != nowIndex.has_value()) || (*prevIndex == *nowIndex));
+
+            bool had = prevIndex.has_value();
+            bool has = nowIndex.has_value();
+
+            std::optional<Reflection::GenericValue> prev;
+            std::optional<Reflection::GenericValue> next;
+
+            if (had)
+                prev = pcr->stow(prevIndex.value());
+
+            if (has)
+                next = cr->stow(nowIndex.value());
+
+            notes.push_back({
+                .entity = e,
+                .component = c,
+                .previous = prev,
+                .next = next,
+            });
+
+            if (!had && has) // added
+            {
+                previous->add(e, c);
+                pcr->setData(nowIndex.value(), *next);
+            }
+            else if (had && has) // modified
+            {
+                pcr->setData(nowIndex.value(), *next);
+            }
+            else if (had && !has) // removed
+            {
+                previous->remove(e, c);
             }
         }
     }
@@ -111,8 +156,15 @@ void History::undo()
 
         try
         {
-            const World::ComponentData& cd = world.find(note.entity, note.component).value_or(world.add(note.entity, note.component));
-            cd.cr->setData(cd.index, note.previous);
+            if (note.previous)
+            {
+                const World::ComponentData& cd = world.find(note.entity, note.component).value_or(world.add(note.entity, note.component));
+                cd.cr->setData(cd.index, *note.previous);
+            }
+            else
+            {
+                world.remove(note.entity, note.component);
+            }
         }
         catch (const std::runtime_error& e)
         {
@@ -140,8 +192,15 @@ void History::redo()
 
         try
         {
-            const World::ComponentData& cd = world.find(note.entity, note.component).value_or(world.add(note.entity, note.component));
-            cd.cr->setData(cd.index, note.next);
+            if (note.next)
+            {
+                const World::ComponentData& cd = world.find(note.entity, note.component).value_or(world.add(note.entity, note.component));
+                cd.cr->setData(cd.index, *note.next);
+            }
+            else
+            {
+                world.remove(note.entity, note.component);
+            }
         }
         catch (const std::runtime_error& e)
         {

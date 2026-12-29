@@ -195,28 +195,25 @@ void LuauComponentRecord::setData(uint64_t index, const Reflection::GenericValue
     lua_unref(owner, prev);
 }
 
-struct TagComponentRecord : ComponentRecordBase
+TagComponentRecord::TagComponentRecord()
 {
-    TagComponentRecord()
-    {
-        kind = RecordKind::Tag;
-    }
+    kind = RecordKind::Tag;
+}
 
-    void insertData() override
-    {
-    }
+void TagComponentRecord::insertData()
+{
+}
 
-    Reflection::GenericValue getData(uint64_t index) override
-    {
-        return Reflection::GenericValue::Null();
-    }
+Reflection::GenericValue TagComponentRecord::getData(uint64_t index)
+{
+    return Reflection::GenericValue::Null();
+}
 
-    void setData(uint64_t index, const Reflection::GenericValue& value) override
-    {
-        if (!value.IsNull())
-            throw std::runtime_error("In ':set': Tags cannot contain any data");
-    }
-};
+void TagComponentRecord::setData(uint64_t index, const Reflection::GenericValue& value)
+{
+    if (!value.IsNull())
+        throw std::runtime_error("In ':set': Tags cannot contain any data");
+}
 
 void World::initialize(lua_State* owner)
 {
@@ -494,10 +491,8 @@ World* World::clone() const
     for (auto [ c, cr ] : predicates)
     {
         // TODO: Maybe built-in components can live separately?
-        if (c > Ec::count)
+        if (then->predicates.find(c) == then->predicates.end())
         {
-            assert(then->predicates.find(c) == then->predicates.end());
-
             if (cr->kind == RecordKind::Luau)
             {
                 LuauComponentRecord* lcr = new LuauComponentRecord(owner);
@@ -509,7 +504,7 @@ World* World::clone() const
                 assert(cr->kind == RecordKind::Tag);
 
                 TagComponentRecord* tcr = new TagComponentRecord;
-                then->predicates[c] =  tcr;
+                then->predicates[c] = tcr;
                 then->entityCount++;
             }
         }
