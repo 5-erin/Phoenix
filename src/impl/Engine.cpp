@@ -483,6 +483,22 @@ void Engine::Initialize(int ThreadCount, bool Headless)
     Log.Info("Engine initialized");
 }
 
+static glm::mat4 parentTransformOf(World& world, Id e)
+{
+    ZoneScoped;
+
+    if (std::optional<Id> parent = world.parentOf(e))
+    {
+        if (std::optional<World::ComponentData> cd = world.find(*parent, Ec::Transform))
+        {
+            const glm::mat4 trans = ((TransformComponentRecord*)cd->cr)->data[cd->index];
+            return parentTransformOf(world, *parent) * trans;
+        }
+    }
+
+    return glm::mat4(1.f);
+}
+
 static void accumulate(
     World& world,
     Scene& scene,
@@ -563,7 +579,7 @@ static void accumulate(
             {
                 if (std::optional<World::ComponentData> tcd = world.find(e, Ec::Transform))
                 {
-                    const glm::mat4& trans = ((TransformComponentRecord*)tcd->cr)->data[tcd->index];
+                    const glm::mat4 trans = parentTransformOf(world, e) * ((TransformComponentRecord*)tcd->cr)->data[tcd->index];
                     ma_sound_set_spatialization_enabled(sound.track, true);
                     ma_sound_set_position(sound.track, trans[3][0], trans[3][1], trans[3][2]);
                 }
@@ -582,7 +598,7 @@ static void accumulate(
     world.query(RenderableMeshesQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
     {
         const MeshComponent& mesh = ((MeshComponentRecord*)datas[0].cr)->data[datas[0].index];
-        const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
+        const glm::mat4 trans = parentTransformOf(world, e) * ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
 
         if (mesh.opacity >= 0.05f)
         {
@@ -606,7 +622,7 @@ static void accumulate(
     world.query(PointLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
     {
         const PointLightComponent& point = ((PointLightComponentRecord*)datas[0].cr)->data[datas[0].index];
-        const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
+        const glm::mat4& trans = parentTransformOf(world, e) * ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
 
         scene.LightingList.push_back(LightItem{
             .Position = glm::vec3(trans[3]),
@@ -622,7 +638,7 @@ static void accumulate(
     world.query(SpotLightsQuery, [&](Id e, const std::vector<World::ComponentData>& datas)
     {
         const SpotLightComponent& spot = ((SpotLightComponentRecord*)datas[0].cr)->data[datas[0].index];
-        const glm::mat4& trans = ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
+        const glm::mat4& trans = parentTransformOf(world, e) * ((TransformComponentRecord*)datas[1].cr)->data[datas[1].index];
 
         scene.LightingList.push_back(LightItem{
             .Position = glm::vec3(trans[3]),

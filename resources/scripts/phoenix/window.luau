@@ -10,7 +10,7 @@ type window = {
     read setFullscreen: (boolean) -> (),
     --- Sets the title of the game window
     read setTitle: (title: string) -> (),
-    --- Shows a system message to the player. The returned number is the selected option: `0` for Cancel/No, `1` for Ok/Yes, `2` for No in `yesnocancel`. This is a blocking operation and no scripts or other parts of the engine run until the message is dismissed. Avoid using quotes and backticks in the message
+    --- Shows a system message to the player. The returned number is the selected option: `0` for Cancel/No, `1` for Ok/Yes, `2` for No in `yesnocancel`. This is a blocking operation and no scripts or other parts of the engine run until the message is dismissed.
     read showMessage: (title: string, message: string, buttons: "ok" | "okcancel" | "yesno" | "yesnocancel" | nil, icon: "info" | "warning" | "error" | "question" | nil, defaultChoice: number?) -> number,
     --- The size of the game window, in pixels
     read size: () -> vector

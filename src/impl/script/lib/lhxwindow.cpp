@@ -39,29 +39,30 @@ static int window_setTitle(lua_State* L)
     return 0;
 }
 
+// https://stackoverflow.com/a/24315631
+static void replaceIn(std::string& str, const std::string_view& occurrence, const std::string_view& with)
+{
+    size_t start = 0;
+
+    while ((start = str.find(occurrence, start)) != std::string::npos)
+    {
+        str.replace(start, occurrence.length(), with);
+        start += with.length(); // Handles case where `to` a substring of `from`.
+    }
+}
+
 static int window_showMessage(lua_State* L)
 {
     std::string title = std::string(luhx_checkstring(L, 1));
     std::string message = std::string(luhx_checkstring(L, 2));
 
-    if (title.find('`') != std::string::npos)
-    {
-        Log.WarningF("Backticks will be replaced with single-quotes in message box title '{}'", title);
-        for (char& c : title)
-        {
-            if (c == '`')
-                c = '\'';
-        }
-    }
-    if (message.find('`') != std::string::npos)
-    {
-        Log.WarningF("Backticks will be replaced with single-quotes in message box message '{}'", message);
-        for (char& c : message)
-        {
-            if (c == '`')
-                c = '\'';
-        }
-    }
+    replaceIn(title, "`", "\\`");
+    replaceIn(title, "'", "\\'");
+    replaceIn(title, "\"", "\\\"");
+
+    replaceIn(message, "`", "\\`");
+    replaceIn(message, "'", "\\'");
+    replaceIn(message, "\"", "\\\"");
 
     int choice = tinyfd_messageBox(
         title.c_str(),

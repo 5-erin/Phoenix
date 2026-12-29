@@ -47,7 +47,7 @@ void History::clear()
 void History::noteChanged(const std::string& name, const std::vector<Id>& entities)
 {
     if (!started)
-        RAISE_RT("Called `history.noteChanged` without first calling `history.start`!");
+        start();
 
     if (currentWaypoint != changes.size() - 1)
         changes = std::vector<Change>(changes.begin(), changes.begin() + currentWaypoint + 1);

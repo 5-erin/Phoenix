@@ -1,6 +1,7 @@
 // Ecs.cpp, 17/10/2026
 #include <format>
 #include <lua.h>
+#include <tracy/Tracy.hpp>
 
 #include "ecs/Ecs.hpp"
 #include "ecs/BuiltinComponents.hpp"
@@ -439,6 +440,8 @@ std::optional<Id> World::childOf(Id e, uint64_t index) const
 
 bool World::query(const std::span<const Id>& queryPredicates, const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing, Id start) const
 {
+    ZoneScoped;
+
     std::vector<ComponentRecordBase*> crs;
     crs.reserve(queryPredicates.size());
 
