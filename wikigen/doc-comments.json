@@ -2849,21 +2849,21 @@
           "ecs"
         ],
         "Members": {
-          "camera": {
-            "Description": "Retrieves the entity currently set as the main scene camera",
-            "Type": "() -> ecs.Entity"
-          },
           "deserialize": {
             "Description": "Deserializes entities from serialized content",
             "Type": "(world: ecs.World, data: buffer | string) -> { ecs.Entity }"
+          },
+          "removeBackground": {
+            "Description": "Removes the background world.",
+            "Type": "() -> ()"
           },
           "serialize": {
             "Description": "Serializes the given set of entities",
             "Type": "(world: ecs.World, entities: { read ecs.Entity }, sceneName: string?) -> buffer"
           },
-          "setCamera": {
-            "Description": "Sets the main scene camera. If the new entity does not have both a `Transform` or `Camera` component, it will not be respected",
-            "Type": "(camera: ecs.Entity) -> ()"
+          "setBackground": {
+            "Description": "Sets the background world, which will be rendered and optionally stepped depending on `ticks`.",
+            "Type": "(background: ecs.World, ticks: boolean) -> ()"
           }
         }
       },

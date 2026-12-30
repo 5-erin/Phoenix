@@ -3,6 +3,46 @@
 
 #include "script/luhx.hpp"
 #include "asset/SceneFormat.hpp"
+#include "Engine.hpp"
+
+static int scene_setBackground(lua_State* L)
+{
+    World& background = luhx_checkworld(L, 1);
+    bool ticks = luaL_checkboolean(L, 2);
+    Engine* engine = Engine::Get();
+
+    background.refCount++;
+
+    if (engine->background)
+    {
+        engine->background->refCount--;
+
+        if (engine->background->refCount <= 0)
+            delete engine->background;
+    }
+
+    engine->background = &background;
+    engine->backgroundTicks = ticks;
+
+    return 0;
+}
+
+static int scene_removeBackground(lua_State* L)
+{
+    Engine* engine = Engine::Get();
+
+    if (engine->background)
+    {
+        engine->background->refCount--;
+
+        if (engine->background->refCount <= 0)
+            delete engine->background;
+    }
+
+    engine->background = nullptr;
+
+    return 0;
+}
 
 static int scene_serialize(lua_State* L)
 {
@@ -61,6 +101,8 @@ static int scene_deserialize(lua_State* L)
 }
 
 static const luaL_Reg scene_funcs[] = {
+    { "setBackground", scene_setBackground },
+    { "removeBackground", scene_removeBackground },
     { "serialize", scene_serialize },
     { "deserialize", scene_deserialize },
     { NULL, NULL }

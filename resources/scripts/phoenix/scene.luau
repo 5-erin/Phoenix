@@ -6,8 +6,12 @@ local ecs = require("@phoenix/ecs")
 type scene = {
     --- Deserializes entities from serialized content
     read deserialize: (world: ecs.World, data: buffer | string) -> { ecs.Entity },
+    --- Removes the background world.
+    read removeBackground: () -> (),
     --- Serializes the given set of entities
-    read serialize: (world: ecs.World, entities: { read ecs.Entity }, sceneName: string?) -> buffer
+    read serialize: (world: ecs.World, entities: { read ecs.Entity }, sceneName: string?) -> buffer,
+    --- Sets the background world, which will be rendered and optionally stepped depending on `ticks`.
+    read setBackground: (background: ecs.World, ticks: boolean) -> ()
 }
 
 local function load(): scene

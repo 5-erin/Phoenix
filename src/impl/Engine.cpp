@@ -1475,13 +1475,18 @@ void Engine::Start()
 
             accumulate(world, CurrentScene, physWorld, deltaTime, &sun, PhysicsInstance.DebugCollisionAabbs, true, *this);
 
+            if (background)
+                accumulate(*background, CurrentScene, physWorld, backgroundTicks ? deltaTime : 0.0, &sun, PhysicsInstance.DebugCollisionAabbs, backgroundTicks, *this);
+
             // TODO weird skybox graphical corruption if we don't draw anything
             if (CurrentScene.RenderList.size() == 0)
+            {
                 CurrentScene.RenderList.push_back(RenderItem{
                     .RenderMeshId = 1,
                     .MaterialId = MaterialManagerInstance.LoadFromPath("phoenix://materials/Smooth.mtl"),
                     .Opacity = 0.f
                 });
+            }
 
             /*
             if (PhysicsInstance.DebugSpatialHeat)

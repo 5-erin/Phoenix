@@ -72,6 +72,8 @@ public:
     std::vector<BoundDataModel> BoundDataModels;
 
     World world;
+    World* background = nullptr;
+    bool backgroundTicks = false;
 
     Renderer RendererContext;
     GLFWwindow* Window = nullptr;

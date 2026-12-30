@@ -3100,7 +3100,7 @@ static void renderExplorer()
 
     world.query({}, [&](Id e, const std::vector<World::ComponentData>&)
     {
-        if (e > Ec::count && !world.find(e, pair(Ec::ChildOf, Ec::Wildcard)))
+        if (e > Ec::count && world.predicates.at(e)->kind == RecordKind::Tag && !world.find(e, pair(Ec::ChildOf, Ec::Wildcard)))
             renderExplorerItem(world, e);
 
         return true;
