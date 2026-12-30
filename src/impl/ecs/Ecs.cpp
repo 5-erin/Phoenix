@@ -449,6 +449,110 @@ bool World::isEnabled(Id e) const
     return true;
 }
 
+static std::string_view nameOf(World& world, Id e)
+{
+    if (std::optional<World::ComponentData> cd = world.find(e, Ec::Name))
+    {
+        return ((NameComponentRecord*)cd->cr)->data[cd->index];
+    }
+    else
+    {
+        return "";
+    }
+}
+
+std::optional<Id> World::lookup(const std::string_view& path, std::optional<Id> in)
+{
+    if (path.size() == 0)
+        return std::nullopt;
+
+    if (path[0] == '.')
+        throw std::runtime_error("Invalid path in `:lookup`: Cannot begin with '.'");
+
+    if (path[path.size() - 1] == '.')
+        throw std::runtime_error("Invalid path in `:lookup`: Cannot end in '.'");
+
+    if (in)
+    {
+        std::string fullPath = std::string(path);
+        Id parent = *in;
+
+        while (parent)
+        {
+            fullPath = std::string(nameOf(*this, parent)) + fullPath;
+            parent = parentOf(parent).value_or(0);
+        }
+
+        return lookup(fullPath, std::nullopt);
+    }
+    else
+    {
+        std::optional<Id> at;
+        size_t pos = 0;
+
+        while (pos < path.size())
+        {
+            std::string_view ent;
+
+            if (size_t nextDot = path.find('.', pos); nextDot == std::string::npos)
+            {
+                ent = std::string_view(path.begin() + pos, path.end());
+                pos = path.size();
+            }
+            else
+            {
+                ent = std::string_view(path.begin() + pos, nextDot - 1);
+                pos = nextDot + 1;
+            }
+
+            if (at)
+            {
+                const Id childQuery[] = { pair(Ec::ChildOf, *at), Ec::Name };
+                at = std::nullopt;
+
+                query(childQuery, [ent, &at](Id e, const std::vector<ComponentData>& datas)
+                {
+                    const std::string_view name = ((NameComponentRecord*)datas[1].cr)->data[datas[1].index];
+
+                    if (name == ent)
+                    {
+                        at = e;
+                        return false;
+                    }
+                    else
+                    {
+                        return true;
+                    }
+                });
+            }
+            else
+            {
+                const Id rootQuery[] = { Ec::Name };
+
+                query(rootQuery, [this, ent, &at](Id e, const std::vector<ComponentData>& datas)
+                {
+                    if (find(e, pair(Ec::ChildOf, Ec::Wildcard)))
+                        return true;
+
+                    const std::string_view name = ((NameComponentRecord*)datas[0].cr)->data[datas[0].index];
+
+                    if (name == ent)
+                    {
+                        at = e;
+                        return false;
+                    }
+                    else
+                    {
+                        return true;
+                    }
+                });
+            }
+        }
+
+        return at;
+    }
+}
+
 bool World::query(const std::span<const Id>& queryPredicates, const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing, Id start) const
 {
     ZoneScoped;

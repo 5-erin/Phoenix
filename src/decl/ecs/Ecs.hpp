@@ -10,6 +10,7 @@
 #include <span>
 
 #include "Reflection.hpp"
+#include "StringHash.hpp"
 
 #define ECS_FIELD_READ(CR, field) Reflection::FieldReader([](const ComponentRecordBase* cr, uint64_t index) -> Reflection::GenericValue \
 { \
@@ -129,6 +130,9 @@ struct World
     std::optional<Id> parentOf(Id e) const;
     std::optional<Id> childOf(Id e, uint64_t index = 0) const;
     bool isEnabled(Id e) const;
+
+    // Non-const because it may modify `cachedLookups`.
+    std::optional<Id> lookup(const std::string_view& path, std::optional<Id> in);
     bool query(
         const std::span<const Id>& predicates,
         const std::function<bool(Id, const std::vector<ComponentData>&)>& keepGoing,
@@ -138,6 +142,7 @@ struct World
     World clone() const;
 
     std::unordered_map<Id, ComponentRecordBase*> predicates;
+    std::unordered_map<std::string, Id, StringHash, std::equal_to<>> cachedLookups;
     uint64_t entityCount = 0;
     lua_State* owner = nullptr;
 

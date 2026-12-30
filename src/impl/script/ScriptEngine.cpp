@@ -1920,6 +1920,23 @@ static int world_setCamera(lua_State* L)
     return 0;
 }
 
+static int world_lookup(lua_State* L)
+{
+    World& world = luhx_checkworld(L, 1);
+    std::string_view path = luhx_checkstring(L, 2);
+    std::optional<Id> in;
+
+    if (!lua_isnoneornil(L, 3))
+        in = luhx_checkid(L, 3);
+
+    if (std::optional<Id> e = world.lookup(path, in))
+        luhx_pushid(L, *e);
+    else
+        lua_pushnil(L);
+
+    return 1;
+}
+
 static int world_query(lua_State* L)
 {
     QueryData qd = {};
@@ -1967,6 +1984,7 @@ static const luaL_Reg world_funcs[] = {
     { "childrenOf", world_childrenOf },
     { "camera", world_camera },
     { "setCamera", world_setCamera },
+    { "lookup", world_lookup },
     { "query", world_query },
     { "clone", world_clone },
 

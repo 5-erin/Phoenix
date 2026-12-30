@@ -86,6 +86,9 @@ export type World = {
     --- Sets the main scene camera for this world. If the new entity does not have both a `Transform` or `Camera` component, it will not be respected.
     read setCamera: (self: World, e: Entity) -> (),
 
+    --- Finds an entity by path (names separated by `.`), starting from `start` or root by default.
+    read lookup: (self: World, path: string, start: Entity?) -> Entity?,
+
     -- TODO: Replace this with the type function once the bug is fixed.
     --- Queries the world for all entities matching the given predicates.
     --- Predicates are component or pair IDs, where pairs represent relationships.
