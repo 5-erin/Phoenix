@@ -387,6 +387,10 @@ void World::deleteEntity(Id e)
         remove(e, c);
 
     predicates.erase(e);
+
+    // TODO: `OnTargetDeleted`, `Delete`, etc...
+    while (std::optional<uint64_t> child = sourceOf(pair(Ec::ChildOf, e), 0))
+        deleteEntity(*child);
 }
 
 std::optional<World::ComponentData> World::find(Id e, Id c) const

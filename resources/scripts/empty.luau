@@ -1,14 +1,16 @@
 local world = require("@phoenix/world")
 local ecs = require("@phoenix/ecs")
 
-local Likes = world:entity()
-local Girls = world:entity()
+local Hungry = world:component<<boolean>>()
 
-local alice = world:entity()
+local yngya = world:entity()
+local lambert = world:entity()
 
-print("2")
-world:add(alice, ecs.pair(Likes, Girls))
+world:set(lambert, Hungry, true)
+world:add(lambert, ecs.pair(ecs.ChildOf, yngya))
 
-print("HII")
-print(world:targetOf(alice, Likes))
-print("bleh")
+-- world:delete(yngya)
+
+for e, h in world:query(Hungry) do
+    print(`{ e }: { h }`)
+end
