@@ -2212,8 +2212,8 @@ static void renderExplorerItem(World& world, Id e)
         ImVec2(16.f, 16.f),
         ImVec2(0.f, 0.f),
         ImVec2(1.f, 1.f),
-        ImVec4(),
-        world.isEnabled(e) ? ImVec4(1.f, 1.f, 1.f, 1.f) : (world.find(e, Ec::Disabled) ? ImVec4(.6f, .6f, .6f, 1.f) : ImVec4(.4f, .4f, .4f, 1.f))
+        ImVec4() //,
+        // world.isEnabled(e) ? ImVec4(1.f, 1.f, 1.f, 1.f) : (world.find(e, Ec::Disabled) ? ImVec4(.6f, .6f, .6f, 1.f) : ImVec4(.4f, .4f, .4f, 1.f))
     );
     nodeClicked = (ImGui::IsItemActivated() || ImGui::IsItemClicked(ImGuiMouseButton_Left)) ? e : nodeClicked;
     openInserter = ImGui::IsItemClicked(ImGuiMouseButton_Right) ? true : openInserter;
@@ -4128,10 +4128,16 @@ static bool isInternalTagName(const std::string_view& name)
 
 static bool debugVariable(lua_State* L, bool CanEdit = true, bool withName = true);
 
-static std::optional<Reflection::GenericValue> renderFieldValue(Reflection::ValueType type, const Reflection::GenericValue& value, float halfWidth)
+static std::optional<Reflection::GenericValue> renderFieldValue(Reflection::ValueType type, const Reflection::GenericValue& value, float halfWidth, bool editable = true)
 {
     ImGui::SetCursorPosX(halfWidth);
     ImGui::SetNextItemWidth(halfWidth);
+
+    if (!editable)
+    {
+        ImGui::TextUnformatted(value.ToString().c_str());
+        return std::nullopt;
+    }
 
     switch (value.Type)
     {
@@ -4324,13 +4330,22 @@ static void renderProperties()
                             ImGui::SameLine();
 
                             const Reflection::GenericValue& inner = descriptor.Read(cr, index.value());
-                            std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth);
+                            std::optional<Reflection::GenericValue> newInner = renderFieldValue(descriptor.Type, inner, halfWidth, descriptor.Write != nullptr);
 
                             if (newInner)
-                                descriptor.Write(cr, index.value(), newInner.value());
+                            {
+                                try
+                                {
+                                    descriptor.Write(cr, index.value(), newInner.value());
 
-                            if (ImGui::IsItemDeactivatedAfterEdit())
-                                history.noteChanged(std::format("Set {} of {} to {}", field, name, newInner.value_or(inner).ToString()), { e });
+                                    if (ImGui::IsItemDeactivatedAfterEdit())
+                                        history.noteChanged(std::format("Set {} of {} to {}", field, name, newInner.value_or(inner).ToString()), { e });
+                                }
+                                catch (const std::runtime_error& e)
+                                {
+                                    setErrorMessage(e.what());
+                                }
+                            }
 
                             ImGui::PopID();
                             ImGui::Separator();

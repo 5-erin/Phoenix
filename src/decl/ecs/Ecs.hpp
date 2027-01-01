@@ -131,7 +131,6 @@ struct World
     std::optional<Id> sourceOf(Id relationship, uint64_t index = 0) const;
     std::optional<Id> parentOf(Id e) const;
     std::optional<Id> childOf(Id e, uint64_t index = 0) const;
-    bool isEnabled(Id e) const;
 
     // Non-const because it may modify `cachedLookups`.
     std::optional<Id> lookup(const std::string_view& path, std::optional<Id> in);

@@ -234,7 +234,6 @@ void World::initialize(lua_State* owner)
     Id directionalLight = component(new DirectionalLightComponentRecord);
     Id rigidBody = component(new RigidBodyComponentRecord);
     Id sound = component(new SoundComponentRecord);
-    Id disabled = component(new TagComponentRecord);
     assert(predicates.size() == Ec::count);
 
     add(childOf, exclusive);
@@ -257,7 +256,6 @@ void World::initialize(lua_State* owner)
     assert(directionalLight == Ec::DirectionalLight);
     assert(rigidBody == Ec::RigidBody);
     assert(sound == Ec::Sound);
-    assert(disabled == Ec::Disabled);
 
     (void)wildcard;
     (void)exclusive;
@@ -271,7 +269,6 @@ void World::initialize(lua_State* owner)
     (void)directionalLight;
     (void)rigidBody;
     (void)sound;
-    (void)disabled;
 
     this->camera = entity();
     add(this->camera, Ec::Camera);
@@ -383,12 +380,15 @@ void World::remove(Id e, Id c)
 
 void World::deleteEntity(Id e)
 {
+    // https://github.com/Ukendio/jecs/blob/main/how_to/100_cleanup_traits.luau
+    // This is `(OnDelete, Remove)`.
     for (const auto& [ c, _ ] : predicates)
         remove(e, c);
 
     predicates.erase(e);
 
     // TODO: `OnTargetDeleted`, `Delete`, etc...
+    // This is `(OnTargetDeleted, Delete)`.
     while (std::optional<uint64_t> child = sourceOf(pair(Ec::ChildOf, e), 0))
         deleteEntity(*child);
 }
@@ -458,15 +458,6 @@ std::optional<Id> World::parentOf(Id e) const
 std::optional<Id> World::childOf(Id e, uint64_t index) const
 {
     return sourceOf(pair(Ec::ChildOf, e), index);
-}
-
-bool World::isEnabled(Id e) const
-{
-    if (find(e, Ec::Disabled))
-        return false;
-    if (std::optional<Id> parent = parentOf(e))
-        return isEnabled(*parent);
-    return true;
 }
 
 std::optional<Id> World::lookup(const std::string_view& path, std::optional<Id> in)

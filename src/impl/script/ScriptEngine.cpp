@@ -1906,15 +1906,6 @@ static int world_childrenOf(lua_State* L)
     return world_sourcesOf(L);
 }
 
-static int world_isEnabled(lua_State* L)
-{
-    World& world = luhx_checkworld(L, 1);
-    Id e = luhx_checkid(L, 2);
-
-    lua_pushboolean(L, world.isEnabled(e));
-    return 1;
-}
-
 static int world_camera(lua_State* L)
 {
     World& world = luhx_checkworld(L, 1);
@@ -1987,7 +1978,6 @@ static const luaL_Reg world_funcs[] = {
     { "find", world_find },
     { "get", world_get },
     { "set", world_set },
-    { "isEnabled", world_isEnabled },
     { "targetOf", world_targetOf },
     { "targetsOf", world_targetsOf },
     { "sourceOf", world_sourceOf },
@@ -2096,9 +2086,16 @@ static int componentmeta_newindex(lua_State* L)
     const Reflection::FieldMap& fields = cu->cr->getFields();
 
     if (const auto& fieldIt = fields.find(key); fieldIt != fields.end())
-        fieldIt->second.Write(cu->cr, cu->index, value);
+    {
+        if (fieldIt->second.Write)
+            fieldIt->second.Write(cu->cr, cu->index, value);
+        else
+            luaL_error(L, "Field '%s' cannot be written to", keyCstr);
+    }
     else
+    {
         luaL_error(L, "Invalid field '%s'", keyCstr);
+    }
 
     return 0;
 }
