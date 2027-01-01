@@ -486,9 +486,7 @@
     },
     "Globals": {
       "@phoenix/world": "World",
-      "_VMNAME": "string",
-      "appendlog": "function",
-      "warn": "function"
+      "_VMNAME": "string"
     },
     "Libraries": {
       "@phoenix/ecs": {

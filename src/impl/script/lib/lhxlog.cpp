@@ -61,6 +61,7 @@ static const luaL_Reg log_funcs[] = {
 int luhxopen_log(lua_State* L)
 {
     luhx_makemodule(L, log_funcs);
+
     lua_setreadonly(L, -1, true);
     return 1;
 }

@@ -209,28 +209,6 @@ static int base_print(lua_State* L)
     return 0;
 }
 
-static int base_warn(lua_State* L)
-{
-    appendToLog(L, Logging::MessageType::Warning);
-
-    return 0;
-}
-
-static int base_appendlog(lua_State* L)
-{
-    appendToLog(L, Logging::MessageType::None);
-
-    return 0;
-}
-
-static const luaL_Reg base_funcs[] =
-{
-    { "print", base_print },
-    { "warn", base_warn },
-    { "appendlog", base_appendlog },
-    { NULL, NULL }
-};
-
 static void defineRuntime(lua_State* L)
 {
     lua_createtable(L, 0, 3);
@@ -264,8 +242,13 @@ static void defineRuntime(lua_State* L)
 
 int luhxopen_base(lua_State* L)
 {
-    luaL_register(L, "_G", base_funcs);
-    defineRuntime(L);
+    lua_pushcfunction(
+        L,
+        base_print,
+        "print"
+    );
+    lua_setglobal(L, "print");
 
+    defineRuntime(L);
     return 1;
 }

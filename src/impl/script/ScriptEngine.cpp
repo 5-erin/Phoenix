@@ -1004,7 +1004,9 @@ static Reflection::GenericValue toGenericValue(lua_State* L, int StackIndex, int
             return gv;
         }
         else
+        {
             luaL_error(L, "Couldn't convert a %s to a GenericValue (unrecognized)", lua_getuserdataname(L, lua_userdatatag(L, -1)));
+        }
     }
     case LUA_TFUNCTION:
     {

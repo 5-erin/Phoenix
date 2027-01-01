@@ -111,7 +111,13 @@ static void log(
     appendToLog(Message, !Values.empty());
 
     for (size_t i = 0; i < Values.size(); i++)
+    {
         appendToLog(Values[i].ToString(), true);
+        printf(" ");
+    }
+
+    if (!Values.empty())
+        printf("\n");
 
     if (Logging::IsGameObjectManagerAlive)
         ((LoggingComponentManager*)LoggingComponentManager::Get())->SignalNewLogMessage(time, Type, Message, tags, Values);

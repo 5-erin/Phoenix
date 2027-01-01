@@ -118,7 +118,7 @@ export type Mesh = {
 --- The ECS library.
 type ecs = {
     --- Provides a pair identifier between two ECS identifiers.
-    read pair: <T>(predicate: Id<T>, target: Entity) -> Id<T?>,
+    read pair: <T>(predicate: ReadId<T>, target: Entity) -> Id<T?>, -- TODO: `ReadId`?
     --- Returns whether the ID is a pair.
     read isPair: (id: ReadId) -> boolean,
     --- Returns the first component of the pair ID.
