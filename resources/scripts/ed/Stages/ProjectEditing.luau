@@ -24,7 +24,7 @@ local Types = require("@ed/Types")
 
 local ProjectClosedByDataModelConnection = nil
 local LastSelectedInEditMode = {}
-local EditorCam = scene.camera()
+local EditorCam = world:camera()
 
 local VisualizationsChangedConnections: { [GameObject]: {
     read Moved: EventConnection?,

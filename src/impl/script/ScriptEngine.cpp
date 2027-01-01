@@ -1719,6 +1719,15 @@ static int world_component(lua_State* L)
     return 1;
 }
 
+static int world_delete(lua_State* L)
+{
+    World& world = luhx_checkworld(L, 1);
+    Id e = luhx_checkid(L, 2);
+
+    world.deleteEntity(e);
+    return 0;
+}
+
 static int world_add(lua_State* L)
 {
     World& world = luhx_checkworld(L, 1);
@@ -1969,6 +1978,7 @@ static int world_clone(lua_State* L)
 static const luaL_Reg world_funcs[] = {
     { "entity", world_entity },
     { "component", world_component },
+    { "delete", world_delete },
     { "add", world_add },
     { "remove", world_remove },
     { "has", world_has },

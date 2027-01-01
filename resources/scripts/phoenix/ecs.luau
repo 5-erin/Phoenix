@@ -35,18 +35,21 @@ type QueryIterator<T...> = setmetatable<{}, QueryIteratorMeta<T...>>
 
 type phantom<T> = index<T, "_T">
 
-export type Entity = Id<unknown, never>
+export type Entity = ReadId
 
 --- The ECS world.
 export type World = {
     --- Creates a new entity.
-    read entity: (self: World) -> Id<nil>, -- TODO.
+    read entity: (self: World) -> Entity,
     --- Creates a new component.
     read component: <T>(self: World) -> Id<T>,
 
+    --- Deletes an entity. Has no effect if the entity was already deleted.
+    read delete: (self: World, e: Entity) -> (),
+
     --- Adds a component or pair (relationship) to an entity.
     read add: <T>(self: World, e: Entity, id: T & WriteId<nil>) -> (),
-    --- Removes a component or pair (relationship) from an entity.
+    --- Removes a component or pair (relationship) from an entity. Has no effect if it is not present on the entity.
     read remove: (self: World, e: Entity, id: ReadId) -> (),
 
     --- Returns whether a Component exists on an Entity.
@@ -71,7 +74,6 @@ export type World = {
     --- Find the Nth entity (the first by default) targeted by the relationship with this entity.
     read targetOf: (self: World, e: Entity, relation: ReadId, index: number?) -> ReadId?,
     --- Find all sources of a relationship (Recall that relationships are [Source] pair([Relation] [Target])).
-
     read sourcesOf: (self: World, relationship: ReadId) -> { ReadId? },
     --- Find the Nth source (the first by default) of a relationship.
     read sourceOf: (self: World, relationship: ReadId, index: number?) -> ReadId?,

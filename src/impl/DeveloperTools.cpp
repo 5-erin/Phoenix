@@ -1773,8 +1773,13 @@ static ContextActionMenuHandlerFunc ContextMenuActionHandlers[] = {
 
     []()
     {
+        World& world = Engine::Get()->world;
+
         for (Id sel : Selections)
-            Engine::Get()->world.remove(sel, pair(Ec::ChildOf, Ec::Wildcard));
+        {
+            world.remove(sel, pair(Ec::ChildOf, Ec::Wildcard));
+            world.deleteEntity(sel);
+        }
 
         Selections.clear();
     },

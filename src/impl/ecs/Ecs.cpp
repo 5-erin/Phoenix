@@ -273,10 +273,10 @@ void World::initialize(lua_State* owner)
     (void)sound;
     (void)disabled;
 
-    camera = entity();
-    add(camera, Ec::Camera);
-    add(camera, Ec::Transform);
-    ncr->data[add(camera, Ec::Name).index] = "camera";
+    this->camera = entity();
+    add(this->camera, Ec::Camera);
+    add(this->camera, Ec::Transform);
+    ncr->data[add(this->camera, Ec::Name).index] = "camera";
 }
 
 void World::shutdown()
@@ -351,7 +351,15 @@ World::ComponentData World::add(Id e, Id c)
     }
     else
     {
-        ComponentRecordBase* cr = predicates.at(c);
+        if (predicates.find(e) == predicates.end())
+            throw std::runtime_error("In `:add`: Entity was deleted.");
+
+        const auto& it = predicates.find(c);
+
+        if (it == predicates.end())
+            throw std::runtime_error("In `:add`: Component was deleted.");
+
+        ComponentRecordBase* cr = it->second;
         return { .cr = cr, .index = cr->insert(e) };
     }
 }
@@ -371,6 +379,14 @@ void World::remove(Id e, Id c)
         removeSingle(*this, e, pair(pairFirst(c), Ec::Wildcard));
         removeSingle(*this, e, pair(Ec::Wildcard, pairSecond(c)));
     }
+}
+
+void World::deleteEntity(Id e)
+{
+    for (const auto& [ c, _ ] : predicates)
+        remove(e, c);
+
+    predicates.erase(e);
 }
 
 std::optional<World::ComponentData> World::find(Id e, Id c) const
@@ -549,6 +565,9 @@ bool World::query(const std::span<const Id>& queryPredicates, const std::functio
 
     for (; e <= entityCount; e++)
     {
+        if (predicates.find(e) == predicates.end())
+            continue;
+
         bool hasAll = true;
 
         for (size_t cri = 0; cri < crs.size(); cri++)

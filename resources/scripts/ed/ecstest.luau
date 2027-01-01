@@ -76,7 +76,7 @@ world:set(camera, ecs.Transform, Matrix.identity)
 world:set(camera, ecs.Camera, { fieldOfView = 90, flycam = false })
 world:set(camera, ecs.PointLight, { color = Color.new(1, 1, 1), brightness = 1 })
 
-scene.setCamera(camera)
+world:setCamera(camera)
 
 local hitSound = world:set(world:entity(), ecs.Sound, {
     asset = "sounds/hitsound.mp3",
