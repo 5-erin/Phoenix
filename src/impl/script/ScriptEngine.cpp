@@ -30,6 +30,7 @@
 #include "script/LightUserdataTags.hpp"
 #include "script/SharedMutex.hpp"
 #include "script/TracyLuau.hpp"
+#include "script/EmbeddedStd.hpp"
 #include "script/luhx.hpp"
 #include "datatype/Color.hpp"
 #include "ecs/Ecs.hpp"
@@ -2274,6 +2275,14 @@ void ScriptEngine::s_InitRequireConfig(luarequire_Configuration* config)
                     return it->second(L);
                 else
                     luaL_error(L, "Invalid built-in module '%s'", name.data());
+            }
+
+            if (path.starts_with("@std/"))
+            {
+                std::string_view name = std::string_view(path.begin() + strlen("@std/"), path.end());
+
+                if (const auto& it = EmbeddedStbLibraries.find(name); it != EmbeddedStbLibraries.end())
+                    return it->second(L);
             }
 
             std::string modulePath;
