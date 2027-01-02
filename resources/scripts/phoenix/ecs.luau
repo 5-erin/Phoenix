@@ -44,6 +44,9 @@ export type World = {
     --- Creates a new component.
     read component: <T>(self: World) -> Id<T>,
 
+    --- Duplicates an entity.
+    read duplicate: (self: World, e: Entity) -> Entity,
+
     --- Deletes an entity. Has no effect if the entity was already deleted.
     read delete: (self: World, e: Entity) -> (),
 

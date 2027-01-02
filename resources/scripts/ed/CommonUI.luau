@@ -61,7 +61,7 @@ assert(typeof(commandBarSavedHistory) == "table")
 CommandBarHistory = commandBarSavedHistory :: { string }
 CommandBarHistoryCursor = #CommandBarHistory + 1
 
-local PrevSelections: { GameObject & EcTransform } = {}
+local PrevSelections: { [ecs.Entity]: ecs.Entity } = {}
 
 local ToolOrder = {
     "Explorer",
@@ -74,12 +74,16 @@ for _, tool in tools.names do
     end
 end
 
-local SelectionPart = GameObject.fromTemplate("Mesh")
-SelectionPart.Material = "boxframe"
-SelectionPart.Tint = Color.new(166/255, 200/255, 1)
-SelectionPart.PhysicsCollisions = false
-SelectionPart.FaceCulling = Enum.FaceCulling.None
-SelectionPart.Name = "SelectionPart"
+local SelectionPart = world:entity()
+world:set(SelectionPart, ecs.Mesh, {
+    asset = "phoenix://meshes/Cube",
+    material = "boxframe",
+    tint = Color.new(166/255, 200/255, 1),
+    opacity = 1,
+    castsShadows = false,
+    culling = Enum.FaceCulling.None,
+})
+world:set(SelectionPart, ecs.Name, "SelectionPart")
 
 local function runCurrentCommand()
     if #CommandBarHistory == 0 or CommandBarHistory[CommandBarHistoryCursor] ~= CommandBarCommand then
@@ -251,7 +255,7 @@ local function tabButton(Text: string, Icon: string, Enabled: boolean?, Lit: boo
         backgroundColor = if Preferences.InvertTabButtonLitColors then Theme.TabButtonUnlit else Theme.TabButtonLit
     end
 
-    local sf = imgui.scalefactor()
+    local sf = window.scaleFactor()
 
     imgui.pushstylecolor(Enum.ImGuiColor.ChildBg, backgroundColor)
     local imagePos = imgui.cursorposition()
@@ -324,14 +328,13 @@ local function homeTab(_: number)
     local startY = imgui.cursorposition().y
 
     local inPlaytest = State.CurrentStage == "ProjectPlaying"
-    local currentActionTooltip = "This message shouldn't be visible!"
 
     if inPlaytest then
-        if tabButton("Stop", "@_etextures/editor-icons/stop.png", not History.IsRecordingAction, nil, nil, currentActionTooltip or "Stop (F5)") then
+        if tabButton("Stop", "@_etextures/editor-icons/stop.png", true, nil, nil, "Stop (F5)") then
             task.defer(State.ChangeStageTo, "ProjectEditing")
         end
     else
-        if tabButton("Start", "@_etextures/editor-icons/start.png", not History.IsRecordingAction, nil, nil, currentActionTooltip or "Play (F5)") then
+        if tabButton("Start", "@_etextures/editor-icons/start.png", true, nil, nil, "Play (F5)") then
             task.defer(State.ChangeStageTo, "ProjectPlaying")
         end
     end
@@ -402,10 +405,6 @@ local function homeTab(_: number)
     imgui.sameline()
     cx = imgui.cursorposition().x
     imgui.setcursorposition(cx, startY)
-
-    if tabButton("Collections", `@_etextures/editor-icons/Folder_{if TagViewer.Open then "Open" else "Closed"}.png`, true, TagViewer.Open) then
-        TagViewer.Open = not TagViewer.Open
-    end
 
     imgui.dummy()
 end
@@ -1362,7 +1361,7 @@ function CommonUI.RenderBottomBar()
     local w = window.size()
 
     imgui.setnextwindowposition(0, w.y - 35)
-    imgui.setnextwindowsize(w.x, 35 * imgui.scalefactor())
+    imgui.setnextwindowsize(w.x, 35 * window.scaleFactor())
 
     imgui.begin("Bottom Bar", "nt | nd | nr | ns")
 
@@ -1389,7 +1388,7 @@ function CommonUI.RenderBottomBar()
 
     imgui.sameline()
 
-    local noteStr = `{ Engine.Framerate } FPS ({ State.CurrentStage }) | { State.Project.Name }`
+    local noteStr = `{ engine.framerate() } FPS ({ State.CurrentStage }) | { State.Project.Name }`
     imgui.text(noteStr)
     imgui.setitemtooltip(noteStr)
 
@@ -1409,66 +1408,60 @@ function CommonUI.RenderViewport(DeltaTime: number)
 
         if rayresult then
             SelectionPart.Transform = rayresult.Object.Transform:WithScale(rayresult.Object.Transform.Scale + vector.one * 0.05)
-            SelectionPart.Parent = Workspace
 
             if input.isMouseButtonPressed(Enum.MouseButton.Left) and isMouseWithinViewport() then
                 if input.isKeyPressed(Enum.Key.LeftControl) then
-                    local sels = DeveloperTools:GetExplorerSelections()
+                    local sels = tools.explorerSelections()
 
                     if not table.find(sels, rayresult.Object) then
-                        table.insert(sels, rayresult.Object :: GameObject)
+                        table.insert(sels, rayresult.Object)
                     end
 
-                    DeveloperTools:SetExplorerSelections(sels)
+                    tools.setExplorerSelections(sels)
                 else
-                    DeveloperTools:SetExplorerSelections({ rayresult.Object })
+                    tools.setExplorerSelections({ rayresult.Object })
                 end
             end
         else
             SelectionPart.Parent = nil
         end
     else
-        for _, v in PrevSelections do
-            v:Destroy()
+        for _, box in PrevSelections do
+            world:delete(box)
         end
-        PrevSelections = {}
+        table.clear(PrevSelections)
     end
 
-    local newSelections = DeveloperTools:GetExplorerSelections()
-    local selmap: { [number]: GameObject } = {}
-    for i, sel_ in newSelections do
-        if not sel_:HasComponent("Transform") then
+    local newSelections = tools.explorerSelections()
+
+    for i, sel in newSelections do
+        local selTrans = world:find(sel, ecs.Transform)
+
+        if not selTrans then
             continue
         end
 
-        local sel = (sel_ :: any) :: GameObject & EcTransform
-        selmap[sel.ObjectId] = sel
+        if not PrevSelections[sel] then
+            local box = world:duplicate(SelectionPart)
+            world:set(box, ecs.Transform, selTrans:WithScale(selTrans.Scale + vector.one * 0.1))
+            world:get(box, ecs.Mesh).tint = Color.new(84/255, 150/255, 1)
 
-        if not PrevSelections[sel.ObjectId] then
-            local new = SelectionPart:Duplicate()
-            -- TODO luau report bug cast
-            new = (new :: any)
-            new.Transform = sel.Transform:WithScale(sel.Transform.Scale + vector.one * 0.1)
-            new.Tint = Color.new(84/255, 150/255, 1)
-            new.Parent = Workspace
-            PrevSelections[sel.ObjectId] = new
+            PrevSelections[sel] = box
         else
-            local box = PrevSelections[sel.ObjectId]
-            box.Transform = sel.Transform
+            local box = PrevSelections[sel]
+            world:set(box, ecs.Transform, selTrans)
         end
     end
 
-    for id, box in PrevSelections do
-        local sel = selmap[id]
-        if not sel or not sel:HasComponent("Transform") then
-            box:Destroy()
-            PrevSelections[id] = nil
+    for sel, box in PrevSelections do
+        if world:find(sel, ecs.Transform) then
+            world:delete(box)
+            PrevSelections[sel] = nil
         end
     end
 
     PluginManager.OnUpdate(DeltaTime, State.CurrentStage)
     HistoryView.Render()
-    TagViewer.Render()
 
     if Preferences.ToolsOpen.BottomBar then
         CommonUI.RenderBottomBar()

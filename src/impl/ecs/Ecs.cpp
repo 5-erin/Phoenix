@@ -298,6 +298,34 @@ Id World::component(ComponentRecordBase* cr)
     return c;
 }
 
+Id World::duplicate(Id e)
+{
+    Id n = entity();
+
+    for (const auto& [ c, cr ] : predicates)
+    {
+        if (std::optional<uint64_t> index = cr->findIndex(e))
+            cr->setData(add(n, c).index, cr->serialize(*index));
+    }
+
+    return n;
+}
+
+void World::deleteEntity(Id e)
+{
+    // https://github.com/Ukendio/jecs/blob/main/how_to/100_cleanup_traits.luau
+    // This is `(OnDelete, Remove)`.
+    for (const auto& [ c, _ ] : predicates)
+        remove(e, c);
+
+    predicates.erase(e);
+
+    // TODO: `OnTargetDeleted`, `Delete`, etc...
+    // This is `(OnTargetDeleted, Delete)`.
+    while (std::optional<uint64_t> child = sourceOf(pair(Ec::ChildOf, e), 0))
+        deleteEntity(*child);
+}
+
 static void removeTargets(World& world, Id e, Id relation)
 {
     for (const auto& [ id, cr ] : world.predicates)
@@ -376,21 +404,6 @@ void World::remove(Id e, Id c)
         removeSingle(*this, e, pair(pairFirst(c), Ec::Wildcard));
         removeSingle(*this, e, pair(Ec::Wildcard, pairSecond(c)));
     }
-}
-
-void World::deleteEntity(Id e)
-{
-    // https://github.com/Ukendio/jecs/blob/main/how_to/100_cleanup_traits.luau
-    // This is `(OnDelete, Remove)`.
-    for (const auto& [ c, _ ] : predicates)
-        remove(e, c);
-
-    predicates.erase(e);
-
-    // TODO: `OnTargetDeleted`, `Delete`, etc...
-    // This is `(OnTargetDeleted, Delete)`.
-    while (std::optional<uint64_t> child = sourceOf(pair(Ec::ChildOf, e), 0))
-        deleteEntity(*child);
 }
 
 std::optional<World::ComponentData> World::find(Id e, Id c) const

@@ -510,6 +510,7 @@
       },
       "@phoenix/engine": {
         "exit": "function",
+        "framerate": "function",
         "headless": "boolean",
         "launchArguments": "table",
         "onExit": "function"

@@ -27,9 +27,19 @@ static int engine_onExit(lua_State* L)
     return 0;
 }
 
+static int engine_framerate(lua_State* L)
+{
+    Engine* engine = Engine::Get();
+
+    lua_pushinteger(L, engine->FramesPerSecond);
+    return 1;
+}
+
 static const luaL_Reg engine_funcs[] = {
     { "exit", engine_exit },
     { "onExit", engine_onExit },
+    { "framerate", engine_framerate },
+
     { NULL, NULL }
 };
 

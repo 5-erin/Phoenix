@@ -115,6 +115,7 @@ struct World
     Id entity();
     Id component(ComponentRecordBase* cr);
 
+    Id duplicate(Id e);
     void deleteEntity(Id e);
 
     struct ComponentData

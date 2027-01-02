@@ -4,6 +4,8 @@
 type engine = {
     --- Asks the engine to close. Does not interrupt the running script. Accepts an exit code. By convention, `0` is a successful exit, `1` indicates a failure
     read exit: (exitCode: number?) -> (),
+    --- The engine's current framerate, updated every second.
+    read framerate: () -> number,
     --- Whether the engine is running in headless mode or not
     read headless: boolean,
     --- The launch arguments given to the engine. The first item is always a path to the engine executable

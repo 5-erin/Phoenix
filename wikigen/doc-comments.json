@@ -1678,6 +1678,10 @@
             "Description": "Asks the engine to close. Does not interrupt the running script. Accepts an exit code. By convention, `0` is a successful exit, `1` indicates a failure",
             "Type": "(exitCode: number?) -> ()"
           },
+          "framerate": {
+            "Description": "The engine's current framerate, updated every second.",
+            "Type": "() -> number"
+          },
           "headless": "Whether the engine is running in headless mode or not",
           "launchArguments": {
             "Description": "The launch arguments given to the engine. The first item is always a path to the engine executable",

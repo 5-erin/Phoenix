@@ -105,19 +105,21 @@ end)
 
 local function makeVisualizerForObject(Object: ecs.Entity, Visualization: ecs.Entity)
     -- TODO luau cast
-    local vis = Visualization:Duplicate()
-    vis.Parent = CoreTools.VisualizationsContainer
+    local vis = world:duplicate(Visualization)
+    world:add(vis, ecs.pair(ecs.ChildOf, CoreTools.VisualizationsContainer))
 
     local conns = {}
     VisualizationsChangedConnections[Object] = conns
 
     if local t = world:find(Object, ecs.Transform) then
-        vis.Transform = t
+        world:set(vis, ecs.Transform, t)
 
+        --[[
         conns.Moved = t.OnScriptMoved:Connect(function(_, New)
             vis.Transform = New
             vis.Enabled = world:has(Object, ecs.Transform)
         end)
+        ]]
     end
 
     CoreTools.VisualizationTargets[vis] = Object
@@ -348,5 +350,4 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
     State.Project.World = nil
 end
 
-print("IM OK")
 return ProjectEditing

@@ -241,8 +241,6 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
         end
     end
 
-    local targetTrans = world:get(target, ecs.Transform)
-
     local tryingToInteract = input.isMouseButtonPressed(Enum.MouseButton.Left)
 
     local camPos = camTrans.Translation
@@ -299,6 +297,8 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
         resetGizmo()
         return
     end
+
+    local targetTrans = world:get(target, ecs.Transform)
 
     if input.isKeyPressed(Enum.Key.F) then
         local size = targetTrans.Scale
