@@ -3,6 +3,7 @@ local ProjectEditing = {}
 
 local profiler = require("@phoenix/profiler")
 local window = require("@phoenix/window")
+local scripting = require("@phoenix/scripting")
 local tools = require("@phoenix/tools")
 local scene = require("@phoenix/scene")
 local world = require("@phoenix/world")
@@ -31,8 +32,10 @@ local VisualizationsChangedConnections: { [GameObject]: {
     read WorkspaceChanged: EventConnection?,
 } } = {}
 local NewCameraCreatedConnection: EventConnection? = nil
--- TODO luau removing annotation shows leftover free type
-local Breakpoints: { [string]: { [number]: tools.Breakpoint? }? } = {}
+
+type ScriptBreakpoints = { [number]: tools.Breakpoint? }
+local Breakpoints: { [string]: ScriptBreakpoints? } = {}
+
 ProjectEditing.Breakpoints = Breakpoints
 
 type BreakpointsData = { File: string, Breakpoints: { tools.Breakpoint }? }
@@ -48,17 +51,16 @@ local function valuesOf<I, V>(t: { read [I]: V? }): { V }
 end
 
 tools.onBreakpointUpdated(function(file, breakpoint)
-    local breakpointsForScript = Breakpoints[file]
+    local breakpointsForScript: ScriptBreakpoints = Breakpoints[file] or {}
 
-    if not breakpointsForScript then
-        breakpointsForScript = {}
+    if not Breakpoints[file] then
         Breakpoints[file] = breakpointsForScript
     end
 
     breakpointsForScript[breakpoint.line] = breakpoint
 
     if State.CurrentStage == "ProjectPlaying" then
-        local realLine = ScriptEngine:SetScriptBreakpoint(Configuration.PlaytestVMName, file, breakpoint.line, breakpoint.enabled or breakpoint.conditionEnabled)
+        local realLine = scripting.setBreakpoint(Configuration.PlaytestVMName, file, breakpoint.line, breakpoint.enabled or breakpoint.conditionEnabled)
 
         if realLine == -1 then
             log.warn(`Failed to apply breakpoint { file }:{ breakpoint.line }`)
@@ -88,7 +90,7 @@ tools.onBreakpointRemoved(function(file, line)
     assert(breakpointsForScript)
 
     if State.CurrentStage == "ProjectPlaying" then
-        local realLine = ScriptEngine:SetScriptBreakpoint(Configuration.PlaytestVMName, file, line, false)
+        local realLine = scripting.setBreakpoint(Configuration.PlaytestVMName, file, line, false)
 
         if realLine == -1 then
             log.warn(`Breakpoint { file }:{ line } not present at removal`)
@@ -231,11 +233,17 @@ function ProjectEditing.Render(DeltaTime: number)
     end
 
     for vis, _ in CoreTools.VisualizationTargets do
-        if vis == CoreTools.HoveringOverCamera or not vis:HasComponent("Transform") or not world:find(scene.camera(), ecs.Transform) then
+        if vis == CoreTools.HoveringOverCamera or not vis:HasComponent("Transform") then
             continue
         end
 
-        local transparency = math.clamp(0.5 / vector.magnitude(vis.Transform.Translation - Workspace.SceneCamera.Transform.Translation)^4, 0, 1)
+        local camTrans = world:find(EditorCam, ecs.Transform)
+
+        if not camTrans then
+            break
+        end
+
+        local transparency = math.clamp(0.5 / vector.magnitude(vis.Transform.Translation - camTrans.Translation)^4, 0, 1)
 
         for _, g in vis:GetChildren() do
             if g:HasComponent("Mesh") then
@@ -344,7 +352,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
     end
 
     Engine:UnbindDataModel(State.Project.World)
-    ScriptEngine:CloseVM(Configuration.GameEditingVMName)
+    scripting.closeVM(Configuration.GameEditingVMName)
 
     State.Project.Name = "Should not be visible"
     State.Project.IsTempPath = true

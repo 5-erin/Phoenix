@@ -2876,6 +2876,59 @@
           }
         }
       },
+      "@phoenix/scripting": {
+        "Description": "Manipulating scripts",
+        "Members": {
+          "closeVM": {
+            "Description": "Closes the specified Luau VM, releasing its resources.",
+            "Type": "(vm: string) -> ()"
+          },
+          "compile": {
+            "Description": [
+              "Compiles the given Luau source code to Luau bytecode.",
+              "`optimizationLevel` and `debugLevel` should be in the range `[0..2`]."
+            ],
+            "Type": "(code: string, optimizationLevel: number?, debugLevel: number?) -> buffer"
+          },
+          "createVM": {
+            "Description": "Creates a new Luau VM with the given name.",
+            "Type": "(name: string) -> ()"
+          },
+          "detachDebugger": {
+            "Description": "Detaches the developer script debugger from a VM, if it is attached.",
+            "Type": "(vm: string) -> ()"
+          },
+          "onBreakpointMoved": {
+            "Description": [
+              "Registers a callback to be invoked when a queued breakpoint for a script is applied and the actual line number differs from the requested line number.",
+              "Returns a function that can be used to disconnect the callback."
+            ],
+            "Type": "(f: (file: string, requestedLine: number, actualLine: number) -> ...unknown) -> () -> ()"
+          },
+          "run": {
+            "Description": [
+              "Runs the given code in the specified VM.",
+              "Returns `false` and an error message upon failure or if the code does not finish executing (yield or break)."
+            ],
+            "Type": "(vm: string, code: string, chunkName: string) -> ()"
+          },
+          "setAllowedExecutionTime": {
+            "Description": [
+              "Sets how long script coroutines are allowed to run for, in seconds, before yielding.",
+              "Scripts that overrun this duration will error"
+            ],
+            "Type": "(vm: string, time: number) -> ()"
+          },
+          "setBreakpoint": {
+            "Description": [
+              "Sets the breakpoint for a given script, returning the line number it was applied to.",
+              "If the script has not loaded yet, it will queue the breakpoint and return the requested line number.",
+              "The actual line number may be different than what was requested. Changes for queued breakpoints are given by `.onBreakpointMoved`."
+            ],
+            "Type": "(vm: string, file: string, line: number, enabled: boolean) -> number"
+          }
+        }
+      },
       "@phoenix/system": {
         "Description": "Information about the player's system",
         "Members": {

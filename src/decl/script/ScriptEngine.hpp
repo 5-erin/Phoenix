@@ -11,6 +11,7 @@
 #include <nljson.hpp>
 
 #include "Reflection.hpp"
+#include "StringHash.hpp"
 
 #define ROOT_LVM_NAME "RootLVM"
 
@@ -38,7 +39,7 @@ public:
     nlohmann::json DumpApiToJson();
 
     int SetScriptBreakpoint(
-        const std::string& VM,
+        const std::string_view& VM,
         const std::string& File,
         int Line,
         bool Enabled
@@ -144,7 +145,7 @@ public:
     LuauVM& RegisterNewVM(const std::string& Name);
     ParallelVM* CreateParallelVM();
 
-    std::unordered_map<std::string, LuauVM*> VMs;
+    std::unordered_map<std::string, LuauVM*, StringHash, std::equal_to<>> VMs;
     std::vector<ParallelVM*> ParallelVMs;
     std::atomic_int ParallelVMsExecuting = 0;
 

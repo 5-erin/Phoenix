@@ -493,7 +493,6 @@
         "Camera": "Id",
         "ChildOf": "Id",
         "DirectionalLight": "Id",
-        "Disabled": "Id",
         "Exclusive": "Id",
         "Mesh": "Id",
         "Name": "Id",
@@ -691,6 +690,16 @@
       },
       "@phoenix/schedule": {
         "frame": "function"
+      },
+      "@phoenix/scripting": {
+        "closeVM": "function",
+        "compile": "function",
+        "createVM": "function",
+        "detachDebugger": "function",
+        "onBreakpointMoved": "function",
+        "run": "function",
+        "setAllowedExecutionTime": "function",
+        "setBreakpoint": "function"
       },
       "@phoenix/system": {
         "freememory": "function",

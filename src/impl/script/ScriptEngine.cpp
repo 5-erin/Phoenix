@@ -914,7 +914,7 @@ int ScriptEngine::CompileAndLoad(lua_State* L, const std::string_view& SourceCod
     return result;
 }
 
-int ScriptEngine::SetScriptBreakpoint(const std::string& VM, const std::string& Script, int Line, bool Enabled)
+int ScriptEngine::SetScriptBreakpoint(const std::string_view& VM, const std::string& Script, int Line, bool Enabled)
 {
     const auto& lvmit = VMs.find(VM);
     if (lvmit == VMs.end())

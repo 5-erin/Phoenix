@@ -1,6 +1,7 @@
 // StringHash.hpp, 30/12/2026
-
 // https://reddit.com/r/cpp_questions/s/qMqjnzHvXC
+
+#pragma once
 
 #include <string>
 
