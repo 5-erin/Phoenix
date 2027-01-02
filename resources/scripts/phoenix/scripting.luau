@@ -19,7 +19,7 @@ type scripting = {
     --- Runs the given code in the specified VM.
     ---
     --- Returns `false` and an error message upon failure or if the code does not finish executing (yield or break).
-    read run: (vm: string, code: string, chunkName: string) -> (),
+    read run: (vm: string, code: string, chunkName: string) -> (boolean, string),
     --- Sets how long script coroutines are allowed to run for, in seconds, before yielding.
     ---
     --- Scripts that overrun this duration will error

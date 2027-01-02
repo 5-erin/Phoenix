@@ -3,16 +3,18 @@ local imgui = require("@phoenix/imgui")
 local input = require("@phoenix/input")
 local scene = require("@phoenix/scene")
 local world = require("@phoenix/world")
+local tools = require("@phoenix/tools")
 local ecs = require("@phoenix/ecs")
 local log = require("@phoenix/log")
 
-local CoreTools = {}
-CoreTools.HoveringOverCamera = nil :: (GameObject & EcTransform)?
-CoreTools.VisualizationsContainer = GameObject.fromTemplate("Model")
-CoreTools.VisualizationsContainer.Parent = Workspace
-CoreTools.VisualizationTargets = {} :: { [GameObject & EcTransform]: GameObject }
+local fs = require("@std/fs")
 
-local cam = assert(AssetManager:LoadScene("./resources/scenes/camera.hxscene"))[1] :: (GameObject & EcTransform)?
+local CoreTools = {}
+CoreTools.HoveringOverCamera = nil :: ecs.Entity?
+CoreTools.VisualizationsContainer = world:entity()
+CoreTools.VisualizationTargets = {} :: { [ecs.Entity]: ecs.Entity }
+
+local cam = assert(scene.deserialize(world, fs.readFileToString("./resources/scenes/camera.hxscene")))[1]
 CoreTools.CameraModel = assert(cam)
 
 local Types = require("./Types")
@@ -21,16 +23,16 @@ local GizmoActive = true
 local GizmoMode = 1
 local GizmoMoveIncrement = 0.5
 
-local GizmoContainer = GameObject.fromTemplate("Model")
-local GizmoPrevTarget: (GameObject & EcTransform)? = nil
+local GizmoContainer = world:entity()
+local GizmoPrevTarget: ecs.Entity? = nil
 local GizmoPrevTargetTransform = Matrix.identity
-local GizmoPieceToDirection: { [GameObject]: vector } = {}
+local GizmoPieceToDirection: { [ecs.Entity]: vector } = {}
 local ShadowMeshes = {}
 
-local MoveGizmo = assert(AssetManager:LoadScene("./resources/scenes/movegizmo.hxscene"))[1] :: (GameObject & EcTransform & EcModel)?
+local MoveGizmo = assert(scene.deserialize(world, fs.readFileToString("./resources/scenes/movegizmo.hxscene")))[1]
 assert(MoveGizmo)
 
-local ScaleGizmo = assert(AssetManager:LoadScene("./resources/scenes/scalegizmo.hxscene"))[1] :: (GameObject & EcTransform & EcModel)?
+local ScaleGizmo = assert(scene.deserialize(world, fs.readFileToString("./resources/scenes/scalegizmo.hxscene")))[1]
 assert(ScaleGizmo)
 
 local Axes = {
@@ -41,49 +43,46 @@ local Axes = {
 
 for _, gizmo in { MoveGizmo, ScaleGizmo } do
     for _, axis in { "X", "Y", "Z" } do
-        local group = gizmo:FindChild(axis)
+        local group = world:lookup(axis, gizmo)
         assert(group)
 
-        local clickable = group:FindChild("Clickable")
-        assert(clickable and clickable:HasComponent("Transform") and clickable:HasComponent("RigidBody"))
+        local clickable = world:lookup("Clickable", group)
+        assert(clickable and world:get(clickable, ecs.Transform) --[[ and world:get(clickable, ecs.RigidBody) ]])
 
         GizmoPieceToDirection[clickable] = Axes[axis]
         GizmoPieceToDirection[group] = Axes[axis]
     end
 
-    for _, d in gizmo:GetDescendants() do
-        local mesh = d:AsComponent("Mesh")
-        if mesh then
+    for _, d in world:childrenOf(gizmo) do
+        if local mesh = world:find(d, ecs.Mesh) then
             local shadow = mesh:Duplicate()
             shadow.Name ..= "_Shadow"
             ShadowMeshes[shadow] = mesh
 
-            -- TODO luau
-            assert(shadow:AsComponent("Mesh")).Transparency = 0.5
-            shadow.Parent = mesh.Parent
+            world:get(shadow, ecs.Mesh).opacity = 0.5
+            world:add(shadow, ecs.pair(ecs.ChildOf, gizmo))
         end
     end
 
-    gizmo.Parent = GizmoContainer
+    world:add(gizmo, ecs.pair(ecs.ChildOf, GizmoContainer))
 end
 
-MoveGizmo.Enabled = true
-ScaleGizmo.Enabled = false
-GizmoContainer.Name = "GizmoContainer"
+-- MoveGizmo.Enabled = true
+-- ScaleGizmo.Enabled = false
+world:set(GizmoContainer, ecs.Name, "GizmoContainer")
 
 local DefaultCameraModelColors: { [string]: Color } = {}
 
-for _, g in CoreTools.CameraModel:GetChildren() do
-    if g:HasComponent("Mesh") then
-        local m = g :: EcMesh
-        DefaultCameraModelColors[g.Name] = m.Tint
+for _, g in world:childrenOf(CoreTools.CameraModel) do
+    if local mesh = world:find(g, ecs.Mesh) then
+        DefaultCameraModelColors[world:get(g, ecs.Name)] = mesh.tint
     end
 end
 
 function CoreTools.SetGizmoMode(Mode: number)
     GizmoMode = Mode
-    MoveGizmo.Enabled = Mode == 1
-    ScaleGizmo.Enabled = Mode == 2
+    -- MoveGizmo.Enabled = Mode == 1
+    -- ScaleGizmo.Enabled = Mode == 2
 end
 
 function CoreTools.RenderControls(TabButtonControl: (string, string, boolean?, boolean?, string?, string?) -> boolean)
@@ -118,13 +117,11 @@ function CoreTools.OnEditorStageChanged(NewStage)
     end
 end
 
-type GizmoDragHandle = (GameObject & EcModel & { Cone: EcMesh, Cylinder: EcMesh })?
-
 local PrevDragMousePos: vector? = nil
 local IsSurfaceDragging = false
 local IsGizmoDragging = false
 local GizmoDragAxis = vector.zero
-local GizmoDragHandle: GizmoDragHandle = nil
+local GizmoDragHandle: ecs.Entity? = nil
 local GizmoDragStartWorldPoint = nil
 local GizmoDragStartObjectPosition = nil
 local GizmoDragStartTransform = nil
@@ -132,14 +129,14 @@ local GizmoDragStartSize = vector.one
 local GizmoDragPlaneNormal = nil
 local BeganSurfaceDragAction: number? = nil
 local BeganGizmoDragAction: number? = nil
-local PrevCamPos = if local trans = world:find(scene.camera, ecs.Transform) then trans.Translation else vector.zero
+local PrevCamPos = if local trans = world:find(world:camera(), ecs.Transform) then trans.Translation else vector.zero
 
 local function roundTo(n: number, x: number): number
     return math.round(n / x) * x
 end
 
 local function resetGizmo()
-    GizmoContainer.Parent = nil
+    -- GizmoContainer.Parent = nil
     GizmoPrevTarget = nil
     GizmoPrevTargetTransform = Matrix.identity
     PrevDragMousePos = nil
@@ -188,10 +185,10 @@ local function findDxDyToKeepOnScreen(Point: vector, ViewportRenderPosition: vec
     return dx, dy
 end
 
-local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderPosition: vector, ViewportRenderSize: vector, DeltaTime: number)
+local function keepGizmoInView(target: ecs.Entity, ViewportRenderPosition: vector, ViewportRenderSize: vector, DeltaTime: number)
     assert(GizmoDragHandle)
 
-    local camTrans = world:find(scene.camera, ecs.Transform)
+    local camTrans = world:find(world:camera(), ecs.Transform)
 
     if not camTrans then
         return
@@ -199,9 +196,10 @@ local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderP
 
     local orbitSpeed = math.rad(15) -- degrees/sec
     local dx, dy = 0, 0
+    local targetTrans = world:get(target, ecs.Transform)
 
     for _, v in GizmoPieceToDirection do
-        local tdx, tdy = findDxDyToKeepOnScreen(v / 2 + target.Transform.Translation, ViewportRenderPosition, ViewportRenderSize)
+        local tdx, tdy = findDxDyToKeepOnScreen(v / 2 + targetTrans.Translation, ViewportRenderPosition, ViewportRenderSize)
 
         if math.abs(tdx) > math.abs(dx) then
             dx = tdx
@@ -215,7 +213,7 @@ local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderP
     camTrans *= Matrix.rotated(0, 0, -camTrans:ExtractAngles().z)
 
     if dx ~= 0 or dy ~= 0 then
-        GizmoDragStartObjectPosition = target.Transform.Translation
+        GizmoDragStartObjectPosition = targetTrans.Translation
     end
 
     -- local axisLocal = assert(GizmoPieceToDirection[GizmoDragHandle])
@@ -223,29 +221,27 @@ local function keepGizmoInView(target: GameObject & EcTransform, ViewportRenderP
     -- local axisWorld = vector.normalize(rotOnly * axisLocal)
     -- GizmoDragPlaneNormal = vector.normalize(vector.cross(axisWorld, cam.Transform.Forward))
 
-    world:set(scene.camera, ecs.Transform, camTrans)
+    world:set(world:camera(), ecs.Transform, camTrans)
 end
 
 local function update(Project: Types.Project, EditorPreferences, ViewportRenderPosition: vector, ViewportRenderSize: vector, DeltaTime: number)
-    if not Project.Workspace then
-        return
-    end
-
-    local camTrans = world:find(scene.camera, ecs.Transform)
+    local camTrans = world:find(world:camera(), ecs.Transform)
 
     if not camTrans then
         return
     end
 
-    local selections = DeveloperTools:GetExplorerSelections()
-    local target: (GameObject & EcTransform)? = selections[1] and selections[1]:AsComponent("Transform")
+    local selections = tools.explorerSelections()
+    local target = selections[1]
 
     if IsSurfaceDragging or IsGizmoDragging then
         if GizmoPrevTarget and (not target or target ~= GizmoPrevTarget) then
-            DeveloperTools:SetExplorerSelections({ GizmoPrevTarget })
+            tools.setExplorerSelections({ GizmoPrevTarget })
             target = GizmoPrevTarget
         end
     end
+
+    local targetTrans = world:get(target, ecs.Transform)
 
     local tryingToInteract = input.isMouseButtonPressed(Enum.MouseButton.Left)
 
@@ -257,74 +253,57 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
     local cameraHit = if not IsSurfaceDragging and not IsGizmoDragging
                         then Workspace:Raycast(camPos, mouseVector, { CoreTools.VisualizationsContainer }, false)
                         else nil
-    local camObj = if cameraHit then assert(cameraHit.Object.Parent) :: GameObject & EcTransform else nil
-    local camHitDistance = if cameraHit then vector.magnitude(cameraHit.Position - cam.Transform.Translation) else math.huge
-
-    if camObj then
-        if camObj.Enabled then
-            assert(camObj:HasComponent("Transform"))
-            local corresponding = CoreTools.VisualizationTargets[camObj]
-
-            if corresponding and not corresponding:IsDescendantOf(Project.Workspace) then
-                log.warn("Oops")
-                camObj:Destroy()
-            end
-        else
-            camObj = nil
-        end
-    end
+    local camObj = if cameraHit then assert(cameraHit.Object.Parent) else nil
+    local camHitDistance = if cameraHit then vector.magnitude(cameraHit.Position - camPos) else math.huge
 
     if cameraHit and CoreTools.HoveringOverCamera ~= camObj and camObj then
-        local hidden = vector.magnitude(Workspace.SceneCamera.Transform.Translation - camObj.Transform.Translation) < 0.5
+        local hidden = vector.magnitude(camPos - camObj.Transform.Translation) < 0.5
 
         for _, g in camObj:GetChildren() do
-            if g:HasComponent("Mesh") then
-                local m = g :: EcMesh
-                m.Material = "@_editres/materials/unlit.mtl"
-                m.Tint = Color.new(1, 1, 1)
+            if local m = world:find(g, ecs.Mesh) then
+                m.material = "@_editres/materials/unlit.mtl"
+                m.tint = Color.new(1, 1, 1)
 
                 if hidden then
-                    m.Transparency = 1
+                    m.opacity = 0
                 elseif g.Name:find("I") then
-                    m.Transparency = 0.5
+                    m.opacity = 0.5
                 end
             end
         end
 
         if CoreTools.HoveringOverCamera then
-            for _, g in CoreTools.HoveringOverCamera:GetChildren() do
-                if g:HasComponent("Mesh") then
-                    local m = g :: EcMesh
-                    m.Material = "./resources/materials/Smooth.mtl"
-                    m.Tint = DefaultCameraModelColors[g.Name]
+            for _, g in world:childrenOf(CoreTools.HoveringOverCamera) do
+                if local m = world:find(g, ecs.Mesh) then
+                    m.material = "./resources/materials/Smooth.mtl"
+                    m.tint = DefaultCameraModelColors[world:get(g, ecs.Name)]
                 end
             end
         end
     elseif not cameraHit and CoreTools.HoveringOverCamera then
-        for _, g in CoreTools.HoveringOverCamera:GetChildren() do
-            if g:HasComponent("Mesh") then
-                local m = g :: EcMesh
-                m.Material = "./resources/materials/Smooth.mtl"
-                m.Tint = DefaultCameraModelColors[g.Name]
+        for _, g in world:childrenOf(CoreTools.HoveringOverCamera) do
+            if local m = world:find(g, ecs.Mesh) then
+                m.material = "./resources/materials/Smooth.mtl"
+                m.tint = DefaultCameraModelColors[world:get(g, ecs.Name)]
             end
         end
     end
 
     if camObj and tryingToInteract then
-        DeveloperTools:SetExplorerSelections({ assert(CoreTools.VisualizationTargets[camObj]) })
+        tools.setExplorerSelections({ assert(CoreTools.VisualizationTargets[camObj]) })
     end
 
     CoreTools.HoveringOverCamera = camObj
 
-    if not target or target == scene.camera then
+    if not target or target == world:camera() then
         resetGizmo()
         return
     end
 
     if input.isKeyPressed(Enum.Key.F) then
-        local size = target.Transform.Scale
-        local pos = target.Transform.Translation - (cam.Transform.Forward * math.max(size.x, size.y, size.z) * 1.5)
-        camTrans = world:set(scene.camera, ecs.Transform, Matrix.lookAt(pos, target.Transform.Translation))
+        local size = targetTrans.Scale
+        local pos = targetTrans.Translation - (camTrans.Forward * math.max(size.x, size.y, size.z) * 1.5)
+        camTrans = world:set(world:camera(), ecs.Transform, Matrix.lookAt(pos, targetTrans.Translation))
     end
 
     local gizmoHit = if tryingToInteract
@@ -334,7 +313,7 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
     if tryingToInteract and not IsGizmoDragging and not gizmoHit then
         local worldHit = Project.Workspace:Raycast(camPos, mouseVector, if IsSurfaceDragging then { target } else {})
 
-        if worldHit and (not camObj or vector.magnitude(worldHit.Position - cam.Transform.Translation) < camHitDistance) and (IsSurfaceDragging or worldHit.Object == target) then
+        if worldHit and (not camObj or vector.magnitude(worldHit.Position - camTrans.Translation) < camHitDistance) and (IsSurfaceDragging or worldHit.Object == target) then
             assert(worldHit)
 
             if not IsSurfaceDragging then
@@ -346,7 +325,7 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
                     BeganSurfaceDragAction = History:TryBeginAction("SurfaceDrag")
                 end
 
-                target.Transform = Matrix.translated(worldHit.Position + worldHit.Normal * target.Transform.Scale / 2)
+                world:set(target, ecs.Transform, Matrix.translated(worldHit.Position + worldHit.Normal * targetTrans.Scale / 2))
             end
 
             IsSurfaceDragging = true
@@ -361,9 +340,9 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
     end
 
     if IsSurfaceDragging then
-        GizmoContainer.Parent = nil
+        -- GizmoContainer.Parent = nil
     else
-        GizmoContainer.Parent = Workspace
+        -- GizmoContainer.Parent = Workspace
     end
 
     if not GizmoActive then
@@ -371,23 +350,20 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
         return
     end
 
-    if target ~= GizmoPrevTarget or target.Transform ~= GizmoPrevTargetTransform or cam.Transform.Translation ~= PrevCamPos then
-        local scale = vector.one * vector.magnitude(cam.Transform.Translation - target.Transform.Translation) * math.rad(cam.FieldOfView) / 20
-        local gtrans = Matrix.translated(target.Transform.Translation) * Matrix.rotated(target.Transform:ExtractAngles()) * Matrix.scaled(vector.clamp(scale, vector.zero, vector.one * 1000))
-        GizmoContainer.Transform = gtrans
-        PrevCamPos = cam.Transform.Translation
+    if target ~= GizmoPrevTarget or targetTrans ~= GizmoPrevTargetTransform or camTrans.Translation ~= PrevCamPos then
+        local scale = vector.one * vector.magnitude(camTrans.Translation - targetTrans.Translation) * math.rad(world:get(cam, ecs.Camera).fieldOfView) / 20
+        local gtrans = Matrix.translated(targetTrans.Translation) * Matrix.rotated(targetTrans:ExtractAngles()) * Matrix.scaled(vector.clamp(scale, vector.zero, vector.one * 1000))
+
+        world:set(GizmoContainer, ecs.Transform, gtrans)
+        PrevCamPos = camTrans.Translation
     end
 
     GizmoPrevTarget = target
-    GizmoPrevTargetTransform = target.Transform
+    GizmoPrevTargetTransform = targetTrans
 
     if tryingToInteract then
-        if not IsGizmoDragging and gizmoHit and vector.magnitude(gizmoHit.Position - cam.Transform.Translation) < camHitDistance then
+        if not IsGizmoDragging and gizmoHit and vector.magnitude(gizmoHit.Position - camTrans.Translation) < camHitDistance then
             local hit = gizmoHit.Object
-            -- TODO luau if we leave this unannotated, even though the hover hint says `Matrix`,
-            -- indexing it will result in `never`
-            local targetTrans: Matrix = target.Transform
-
             PrevDragMousePos = cpos
 
             local axisLocal = assert(GizmoPieceToDirection[hit])
@@ -395,22 +371,21 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
             local axisWorld = vector.normalize(rotOnly * axisLocal)
 
             GizmoDragAxis = assert(GizmoPieceToDirection[hit])
-            GizmoDragHandle = assert(hit.Parent):AsComponent("Model") :: GizmoDragHandle
+            GizmoDragHandle = assert(hit.Parent):AsComponent("Model")
             assert(GizmoDragHandle)
 
             GizmoDragStartTransform = targetTrans
             GizmoDragStartObjectPosition = targetTrans.Translation
             GizmoDragStartSize = targetTrans.Scale
 
-            local camForward = cam.Transform.Forward
+            local camForward = camTrans.Forward
             GizmoDragPlaneNormal = vector.normalize(vector.cross(axisWorld, camForward))
 
             GizmoDragStartWorldPoint = rayPlaneIntersect(camPos, mouseVector, targetTrans.Translation, GizmoDragPlaneNormal)
 
-            for _, d in (if GizmoMode == 1 then MoveGizmo else ScaleGizmo):GetDescendants() do
-                local mesh = d:AsComponent("Mesh")
-                if mesh then
-                    mesh.Transparency = 0.8
+            for _, d in world:childrenOf(if GizmoMode == 1 then MoveGizmo else ScaleGizmo) do
+                if local mesh = world:find(d, ecs.Mesh) then
+                    mesh.opacity = 0.2
                 end
             end
 
@@ -421,10 +396,9 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
 
     else
         if IsGizmoDragging then
-            for _, d in (if GizmoMode == 1 then MoveGizmo else ScaleGizmo):GetDescendants() do
-                local mesh = d:AsComponent("Mesh")
-                if mesh then
-                    mesh.Transparency = if ShadowMeshes[mesh] then 0.5 else 0
+            for _, d in world:childrenOf(if GizmoMode == 1 then MoveGizmo else ScaleGizmo) do
+                if local mesh = world:find(d, ecs.Mesh) then
+                    mesh.opacity = if ShadowMeshes[mesh] then 0.5 else 1
                 end
             end
 
@@ -459,7 +433,7 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
         end
 
         if GizmoMode == 1 then
-            target.Transform = GizmoDragStartTransform * Matrix.translated(move)
+            world:set(target, ecs.Transform, GizmoDragStartTransform * Matrix.translated(move))
         else
             assert(GizmoPieceToDirection[GizmoDragHandle], GizmoDragHandle:GetFullName())
             local adjust = not input.isKeyPressed(Enum.Key.LeftShift)
@@ -468,10 +442,10 @@ local function update(Project: Types.Project, EditorPreferences, ViewportRenderP
 
             if newSize.x > 0 and newSize.y > 0 and newSize.z > 0 then
                 if adjust then
-                    target.Transform = GizmoDragStartTransform * Matrix.translated(move * 0.5)
+                    world:set(target, ecs.Transform, GizmoDragStartTransform * Matrix.translated(move * 0.5))
                 end
 
-                target.Transform = target.Transform:WithScale(newSize)
+                world:set(target, ecs.Transform, world:get(target, ecs.Transform):WithScale(newSize))
             end
         end
 

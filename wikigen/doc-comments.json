@@ -2910,7 +2910,7 @@
               "Runs the given code in the specified VM.",
               "Returns `false` and an error message upon failure or if the code does not finish executing (yield or break)."
             ],
-            "Type": "(vm: string, code: string, chunkName: string) -> ()"
+            "Type": "(vm: string, code: string, chunkName: string) -> (boolean, string)"
           },
           "setAllowedExecutionTime": {
             "Description": [

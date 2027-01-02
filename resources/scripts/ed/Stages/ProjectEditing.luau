@@ -232,23 +232,24 @@ function ProjectEditing.Render(DeltaTime: number)
         State.LastAutosaved = os.clock()
     end
 
+    local camTrans = world:find(EditorCam, ecs.Transform) or Matrix.identity
+
     for vis, _ in CoreTools.VisualizationTargets do
-        if vis == CoreTools.HoveringOverCamera or not vis:HasComponent("Transform") then
+        if vis == CoreTools.HoveringOverCamera then
             continue
         end
 
-        local camTrans = world:find(EditorCam, ecs.Transform)
+        local visTrans = world:find(vis, ecs.Transform)
 
-        if not camTrans then
-            break
+        if not visTrans then
+            continue
         end
 
-        local transparency = math.clamp(0.5 / vector.magnitude(vis.Transform.Translation - camTrans.Translation)^4, 0, 1)
+        local opacity = 1 - math.clamp(0.5 / vector.magnitude(visTrans.Translation - camTrans.Translation)^4, 0, 1)
 
-        for _, g in vis:GetChildren() do
-            if g:HasComponent("Mesh") then
-                local m = g :: EcMesh
-                m.Transparency = transparency
+        for _, g in world:childrenOf(vis) do
+            if local m = world:find(g, ecs.Mesh) then
+                m.opacity = opacity
             end
         end
     end
@@ -351,7 +352,7 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
         State:SaveProject()
     end
 
-    Engine:UnbindDataModel(State.Project.World)
+    scene.removeBackground()
     scripting.closeVM(Configuration.GameEditingVMName)
 
     State.Project.Name = "Should not be visible"
