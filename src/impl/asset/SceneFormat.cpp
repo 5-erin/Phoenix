@@ -524,6 +524,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& worl
 
     std::unordered_map<uint32_t, Id> sceneIdToEntityId;
     std::vector<Id> entities;
+    std::vector<Id> roots;
 
     sceneIdToEntityId.reserve(gameObjectsNode.size());
     entities.reserve(gameObjectsNode.size());
@@ -533,6 +534,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& worl
         const nlohmann::json& item = gameObjectsNode[itemIndex];
         Id e = createEntityFromJsonItem(world, item, itemIndex, Version);
         entities.push_back(e);
+        roots.push_back(e);
 
         /*
         if (const auto& link = item.find("$_sceneLink"); link != item.end())
@@ -680,10 +682,13 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& worl
         {
             Id e = entities.at(itemIndex);
             world.add(e, pair(Ec::ChildOf, sceneIdToEntityId.at(parentIt.value())));
+
+            if (const auto& it = std::find(roots.begin(), roots.end(), e); it != roots.end())
+                roots.erase(it);
         }
     }
 
-    return {};
+    return roots;
 }
 
 static Id findByName(const World& world, std::unordered_map<std::string, Id>& cached, const std::string& name)

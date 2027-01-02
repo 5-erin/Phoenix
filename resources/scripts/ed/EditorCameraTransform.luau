@@ -1,9 +1,11 @@
 -- SaveEditorCameraTransform.luau, 07/06/2026
 local EditorCameraTransform = {}
 
-local fs = require("@std/fs")
-
+local world = require("@phoenix/world")
 local json = require("@phoenix/json")
+local ecs = require("@phoenix/ecs")
+
+local fs = require("@std/fs")
 
 type SavedEditorCamera = {
     FieldOfView: number,
@@ -19,12 +21,13 @@ type SavedEditorCamera = {
     }
 }
 
-function EditorCameraTransform.Save(EditorCam: EcCamera & EcTransform)
-    local position = EditorCam.Transform.Translation
-    local rotation = EditorCam.Transform:ExtractAngles()
+function EditorCameraTransform.Save(EditorCam: ecs.Entity)
+    local camTrans = world:get(EditorCam, ecs.Transform)
+    local position = camTrans.Translation
+    local rotation = camTrans:ExtractAngles()
 
     local savedCamTrans: SavedEditorCamera = {
-        FieldOfView = EditorCam.FieldOfView,
+        FieldOfView = world:get(EditorCam, ecs.Camera).fieldOfView,
         Position = {
             X = position.x,
             Y = position.y,
@@ -46,7 +49,7 @@ function EditorCameraTransform.Save(EditorCam: EcCamera & EcTransform)
     fs.writeStringToFile("@project/phoenix.editor", json.encode(editordata))
 end
 
-function EditorCameraTransform.Load(EditorCam: EcCamera & EcTransform)
+function EditorCameraTransform.Load(EditorCam: ecs.Entity)
     local savedCamTrans: SavedEditorCamera = {
         FieldOfView = 90,
         Position = {
@@ -78,9 +81,13 @@ function EditorCameraTransform.Load(EditorCam: EcCamera & EcTransform)
         savedCamTrans.Rotation.Z = savedCamTrans.Rotation.Z or 0
     end
 
-    EditorCam.FieldOfView = savedCamTrans.FieldOfView
-    EditorCam.Transform = Matrix.translated(savedCamTrans.Position.X, savedCamTrans.Position.Y, savedCamTrans.Position.Z)
-                            * Matrix.rotated(savedCamTrans.Rotation.X, savedCamTrans.Rotation.Y, savedCamTrans.Rotation.Z)
+    world:get(EditorCam, ecs.Camera).fieldOfView = savedCamTrans.FieldOfView
+    world:set(
+        EditorCam,
+        ecs.Transform,
+        Matrix.translated(savedCamTrans.Position.X, savedCamTrans.Position.Y, savedCamTrans.Position.Z)
+            * Matrix.rotated(savedCamTrans.Rotation.X, savedCamTrans.Rotation.Y, savedCamTrans.Rotation.Z)
+    )
 end
 
 return EditorCameraTransform
