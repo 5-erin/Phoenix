@@ -14,7 +14,7 @@ CoreTools.HoveringOverCamera = nil :: ecs.Entity?
 CoreTools.VisualizationsContainer = world:entity()
 CoreTools.VisualizationTargets = {} :: { [ecs.Entity]: ecs.Entity }
 
-local cam = assert(scene.deserialize(world, fs.readFileToString("./resources/scenes/camera.hxscene")))[1]
+local cam = scene.deserialize(world, fs.readFileToString("./resources/scenes/camera.hxscene"))[1]
 CoreTools.CameraModel = assert(cam)
 
 local Types = require("./Types")
@@ -29,10 +29,10 @@ local GizmoPrevTargetTransform = Matrix.identity
 local GizmoPieceToDirection: { [ecs.Entity]: vector } = {}
 local ShadowMeshes = {}
 
-local MoveGizmo = assert(scene.deserialize(world, fs.readFileToString("./resources/scenes/movegizmo.hxscene")))[1]
+local MoveGizmo = scene.deserialize(world, fs.readFileToString("./resources/scenes/movegizmo.hxscene"))[1]
 assert(MoveGizmo)
 
-local ScaleGizmo = assert(scene.deserialize(world, fs.readFileToString("./resources/scenes/scalegizmo.hxscene")))[1]
+local ScaleGizmo = scene.deserialize(world, fs.readFileToString("./resources/scenes/scalegizmo.hxscene"))[1]
 assert(ScaleGizmo)
 
 local Axes = {

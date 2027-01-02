@@ -197,15 +197,15 @@ input.onScroll(function(scroll)
         return
     end
 
-    local cameraCam = world:find(scene.camera(), ecs.Camera)
-    local cameraTrans = world:find(scene.camera(), ecs.Transform)
+    local cameraCam = world:find(world:camera(), ecs.Camera)
+    local cameraTrans = world:find(world:camera(), ecs.Transform)
 
     if cameraCam and cameraTrans then
         if input.isKeyPressed(Enum.Key.LeftControl) then
             cameraCam.fieldOfView -= scroll.Delta.y * 5
         else
             local move = Workspace:ScreenPointToVector(input.cursorPosition()) * scroll.Delta.y * 5
-            world:set(scene.camera(), ecs.Transform, cameraTrans + move)
+            world:set(world:camera(), ecs.Transform, cameraTrans + move)
         end
     end
 end)
@@ -362,7 +362,7 @@ local function homeTab(_: number)
                 importedOrError.Parent = State.Project.Workspace
                 DeveloperTools:SetExplorerSelections({ importedOrError })
 
-                local camTrans = world:find(scene.camera(), ecs.Transform) or Matrix.identity
+                local camTrans = world:find(world:camera(), ecs.Transform) or Matrix.identity
                 local hit = State.Project.Workspace:Raycast(camTrans.Translation, camTrans.Forward * 50)
 
                 if hit then

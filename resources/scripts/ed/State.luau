@@ -40,7 +40,7 @@ type StateType = {
     ChangeStageTo: (Types.Stage) -> (),
 }
 
-local editorCam = scene.camera()
+local editorCam = world:camera()
 world:get(editorCam, ecs.Camera).flycam = true
 
 -- ScriptEngine:SetVMAllowedExecutionTime(_VMNAME, 0)
@@ -514,8 +514,8 @@ local State: StateType = {
         input.setCursorIcon(Enum.Cursor.NotAllowed)
 
         xpcall(openProject_, function(err)
-            local errorMessage = "Failed to open project: " .. tostring(err)
-            log.warn("Failed to open project: " .. tostring(err))
+            local errorMessage = `Failed to open project: { err }`
+            log.warn(debug.traceback(errorMessage))
 
             window.showMessage("Failed to open project", errorMessage, "ok", "error")
             State.CurrentStage = "SelectProject"
@@ -530,7 +530,10 @@ local State: StateType = {
             input.setCursorIcon(Enum.Cursor.NotAllowed)
 
             xpcall(createNewProject_, function(err)
-                window.showMessage("Failed to create project", "Failed to create new project: " .. tostring(err), "ok", "error")
+                local errorMessage = `Failed to create new project: { err }`
+                log.warn(debug.traceback(errorMessage))
+
+                window.showMessage("Failed to create project", errorMessage, "ok", "error")
             end, State)
 
             input.setCursorIcon(Enum.Cursor.Arrow)

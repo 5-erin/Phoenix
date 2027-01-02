@@ -27,9 +27,8 @@ local ProjectClosedByDataModelConnection = nil
 local LastSelectedInEditMode = {}
 local EditorCam = world:camera()
 
-local VisualizationsChangedConnections: { [GameObject]: {
+local VisualizationsChangedConnections: { [ecs.Entity]: {
     read Moved: EventConnection?,
-    read WorkspaceChanged: EventConnection?,
 } } = {}
 local NewCameraCreatedConnection: EventConnection? = nil
 
@@ -104,27 +103,22 @@ tools.onBreakpointRemoved(function(file, line)
     tools.setVisualBreakpoints(file, valuesOf(breakpointsForScript or {}))
 end)
 
-local function makeVisualizerForObject(Object: GameObject, Visualization: GameObject & EcTransform)
+local function makeVisualizerForObject(Object: ecs.Entity, Visualization: ecs.Entity)
     -- TODO luau cast
-    local vis = Visualization:Duplicate() :: GameObject & EcTransform
+    local vis = Visualization:Duplicate()
     vis.Parent = CoreTools.VisualizationsContainer
 
     local conns = {}
     VisualizationsChangedConnections[Object] = conns
 
-    if Object:HasComponent("Transform") then
-        local t = Object :: EcTransform
-        vis.Transform = t.Transform
+    if local t = world:find(Object, ecs.Transform) then
+        vis.Transform = t
 
         conns.Moved = t.OnScriptMoved:Connect(function(_, New)
             vis.Transform = New
-            vis.Enabled = Object:HasComponent("Transform")
+            vis.Enabled = world:has(Object, ecs.Transform)
         end)
     end
-
-    conns.WorkspaceChanged = Object.OnWorkspaceChanged:Connect(function(_, Current)
-        vis.Enabled = Current == State.Project.Workspace
-    end)
 
     CoreTools.VisualizationTargets[vis] = Object
 end
@@ -133,20 +127,16 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
     assert(State.Project.World)
 
     tools.setExplorerWorld(State.Project.World)
-    Engine:BindDataModel(State.Project.World, { Rendered = true, Simulated = false })
-    CoreTools.VisualizationsContainer.Enabled = true
+    scene.setBackground(State.Project.World, false)
+    -- CoreTools.VisualizationsContainer.Enabled = true
 
     for vis, _ in CoreTools.VisualizationTargets do
-        vis:Destroy()
+        world:delete(vis)
     end
 
     table.clear(CoreTools.VisualizationTargets)
 
     for _, conns in VisualizationsChangedConnections do
-        if conns.WorkspaceChanged then
-            conns.WorkspaceChanged:Disconnect()
-        end
-
         if conns.Moved then
             conns.Moved:Disconnect()
         end
@@ -159,12 +149,13 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
 
         for icon, fstype in fs.listdir("@_etextures/editor-icons") do
             if fstype == "f" and icon:find(".png") then
-                AssetManager:QueueLoadTexture(icon, false)
+                -- AssetManager:QueueLoadTexture(icon, false)
             end
         end
 
         Reimport.CheckAll()
 
+        --[[
         ProjectClosedByDataModelConnection = State.Project.DataModel.Closing:Connect(function()
             assert(ProjectClosedByDataModelConnection)
 
@@ -172,6 +163,7 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
             ProjectClosedByDataModelConnection = nil
             State.ChangeStageTo("SelectProject")
         end)
+        ]]
 
         for _, name in Preferences.DevToolsOpen do
             if table.find(tools.names, name) then -- TODO.
@@ -205,16 +197,15 @@ function ProjectEditing.Enter(PreviousStage: Types.Stage)
         table.clear(LastSelectedInEditMode)
     end
 
-    for _, g in Collections:GetObjectsWithComponent("Camera", State.Project.DataModel) do
-        -- TODO luau inferring `g` as `*error-type*`
-        -- TODO luau cast https://github.com/luau-lang/luau/issues/2456
-        --local cam: GameObject & EcTransform = CoreTools.CameraModel:Duplicate() :: any
-        makeVisualizerForObject(g, CoreTools.CameraModel)
+    for e in world:query(ecs.Camera) do
+        makeVisualizerForObject(e, CoreTools.CameraModel)
     end
 
+    --[[
     NewCameraCreatedConnection = Collections:GetComponentCreatedSignal("Camera", State.Project.DataModel):Connect(function(Camera)
         makeVisualizerForObject(Camera, CoreTools.CameraModel)
     end)
+    ]]
 
     return nil
 end
@@ -259,7 +250,7 @@ end
 
 function ProjectEditing.Leave(NextStage: Types.Stage)
     EditorCameraTransform.Save(EditorCam)
-    CoreTools.VisualizationsContainer.Enabled = false
+    -- CoreTools.VisualizationsContainer.Enabled = false
 
     if NextStage == "ProjectPlaying" then
         LastSelectedInEditMode = tools.explorerSelections()
@@ -324,15 +315,12 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
         if cs.Moved and cs.Moved.Connected then
             cs.Moved:Disconnect()
         end
-        if cs.WorkspaceChanged and cs.WorkspaceChanged.Connected then
-            cs.WorkspaceChanged:Disconnect()
-        end
     end
 
     table.clear(VisualizationsChangedConnections)
 
-    for _, g in CoreTools.VisualizationsContainer:GetChildren() do
-        g:Destroy()
+    for _, g in world:childrenOf(CoreTools.VisualizationsContainer) do
+        world:delete(g)
     end
 
     table.clear(CoreTools.VisualizationTargets)
@@ -360,4 +348,5 @@ function ProjectEditing.Leave(NextStage: Types.Stage)
     State.Project.World = nil
 end
 
+print("IM OK")
 return ProjectEditing

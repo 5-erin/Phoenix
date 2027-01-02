@@ -361,7 +361,7 @@ static void addLegacyComponentDependencies(const ObjectHandle& object)
     }
 }
 
-static Id createEntityFromJsonItem(const nlohmann::json& Item, uint32_t ItemIndex, float Version)
+static Id createEntityFromJsonItem(World& world, const nlohmann::json& Item, uint32_t ItemIndex, float Version)
 {
     if (Version == 2.f)
     {
@@ -392,7 +392,6 @@ static Id createEntityFromJsonItem(const nlohmann::json& Item, uint32_t ItemInde
             return 0;
         }
 
-        World& world = Engine::Get()->world;
         Id e = world.entity();
 
         for (auto it = components.value().begin(); it != components.value().end(); it++)
@@ -532,7 +531,7 @@ static std::expected<std::vector<Id>, std::string> loadSceneVersion2(World& worl
     for (uint32_t itemIndex = 0; itemIndex < gameObjectsNode.size(); itemIndex++)
     {
         const nlohmann::json& item = gameObjectsNode[itemIndex];
-        Id e = createEntityFromJsonItem(item, itemIndex, Version);
+        Id e = createEntityFromJsonItem(world, item, itemIndex, Version);
         entities.push_back(e);
 
         /*

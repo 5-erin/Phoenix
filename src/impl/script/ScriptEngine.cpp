@@ -43,6 +43,8 @@
 #include "Engine.hpp"
 #include "Log.hpp"
 
+LUAU_FASTFLAG(LuauExperimentalIfLocalSyntax)
+
 struct LuauType
 {
     LuauType(lua_Type BaseType)
@@ -118,6 +120,8 @@ void ScriptEngine::Initialize()
 {
     assert(!Instance);
     Instance = this;
+
+    FFlag::LuauExperimentalIfLocalSyntax.value = true;
 
     RegisterNewVM(ROOT_LVM_NAME);
 
@@ -2353,6 +2357,11 @@ void ScriptEngine::s_InitRequireConfig(luarequire_Configuration* config)
                 }
                 else if (!lua_isstring(ML, -1))
                     lua_pushstring(ML, "unknown error while running module");
+            }
+            else
+            {
+                lua_xmove(ML, L, 1);
+                lua_error(L);
             }
             
             // add ML result to L stack
